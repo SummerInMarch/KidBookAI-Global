@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>声音复刻管理</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:1280px;margin:auto;padding:24px}
+    h1,h2{margin:0 0 14px}section{margin:26px 0}.muted{font-size:13px;color:#68747c;line-height:1.6}.back{color:#166534;text-decoration:none}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}.card,.panel,.table-wrap{background:#fff;border:1px solid #dce2e6;border-radius:8px}.card{padding:16px}.card b{display:block;font-size:24px;margin-top:7px}.panel{padding:18px}.table-wrap{overflow:auto}
+    table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e7ebee;white-space:nowrap}th{background:#f8fafb}.priority{color:#9a6700;font-weight:700}
+    label{display:block;font-size:13px;color:#52606a}input,textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #bdc7ce;border-radius:5px;font:inherit}textarea{min-height:115px;resize:vertical}
+    .grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}.actions{display:flex;gap:8px;margin-top:14px;align-items:center}button{border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:9px 12px;cursor:pointer}.notice{min-height:20px;color:#166534}.danger{color:#a61b1b}
+    @media(max-width:760px){.cards,.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <h1>声音复刻管理</h1>
+  <p class="muted">录音内容不会在后台展示。录入槽位后，系统会按有效 SVIP 优先、其余按提交时间的顺序自动训练。</p>
+
+  <section><div class="cards">
+    <div class="card">排队中<b id="queuedCount">-</b></div>
+    <div class="card">SVIP 优先<b id="svipCount">-</b></div>
+    <div class="card">空闲槽位<b id="freeSlots">-</b></div>
+    <div class="card">最早剩余时间<b id="deadlineHours">-</b></div>
+  </div></section>
+
+  <section>
+    <h2>采购建议</h2>
+    <div class="panel" id="purchasePlan">正在加载采购建议…</div>
+  </section>
+
+  <section>
+    <h2>录入已购买槽位</h2>
+    <form class="panel" id="slotForm">
+      <div class="grid">
+        <label>speaker_id（每行一个，也可用逗号分隔）<textarea id="speakerIds" required placeholder="speaker_001&#10;speaker_002"></textarea></label>
+        <label>采购批次号<input id="batchNo" maxlength="48" placeholder="例如 20260808-A"></label>
+        <label>单槽成本（元）<input id="unitPrice" type="number" min="0" step="0.01" placeholder="138"></label>
+      </div>
+      <div class="actions"><button type="submit">保存槽位并开始处理队列</button><span class="notice" id="slotNotice"></span></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>复刻队列</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>队列顺序</th><th>申请 ID</th><th>账号 ID</th><th>音色名称</th><th>会员</th><th>优先级</th><th>状态</th><th>提交时间（北京时间）</th><th>最晚处理时间（北京时间）</th><th>槽位</th><th>批次</th><th>操作</th></tr></thead>
+      <tbody id="queueRows"><tr><td colspan="12">正在加载…</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+<script>
+const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+const nativeFetch=window.fetch.bind(window);
+window.fetch=(resource,options={})=>{const method=String(options.method||(resource instanceof Request&&resource.method)||'GET').toUpperCase();if(!['GET','HEAD','OPTIONS','TRACE'].includes(method)){const headers=new Headers(options.headers||(resource instanceof Request?resource.headers:undefined));headers.set('X-CSRF-Token',csrfToken);options={...options,headers}}return nativeFetch(resource,options)};
+const queuedCount=document.getElementById('queuedCount');
+const svipCount=document.getElementById('svipCount');
+const freeSlots=document.getElementById('freeSlots');
+const deadlineHours=document.getElementById('deadlineHours');
+const purchasePlan=document.getElementById('purchasePlan');
+const queueRows=document.getElementById('queueRows');
+const slotForm=document.getElementById('slotForm');
+const speakerIds=document.getElementById('speakerIds');
+const batchNo=document.getElementById('batchNo');
+const unitPrice=document.getElementById('unitPrice');
+const slotNotice=document.getElementById('slotNotice');
+const esc=value=>{const el=document.createElement('span');el.textContent=String(value??'');return el.innerHTML};
+const money=cents=>`¥${((Number(cents)||0)/100).toFixed(2)}`;
+const dateTime=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'}):'-';
+async function requestJson(url,options){const response=await fetch(url,options);const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'操作失败');return data}
+function planText(plan){
+  if(!plan.should_order){
+    if(plan.reason==='slots_available')return '当前空闲槽位足够，录入后系统会自动开始训练。';
+    if(plan.reason==='none')return '当前没有待处理的声音复刻申请。';
+    const hint=plan.next_tier_hint||{};return `当前尚未触发采购。距下一采购档位还差 ${hint.need_more??'-'} 个申请。`;
+  }
+  const item=plan.plan||{};const urgency=plan.reason==='deadline'?'最早申请即将到期':'已达到批量采购条件';
+  return `${urgency}：建议采购 ${item.quantity??0} 个槽位，单槽 ${money(item.unit_price_cents)}，合计 ${money(item.total_cents)}${item.saving_cents?`，预计节省 ${money(item.saving_cents)}`:''}。`;
+}
+async function loadDashboard(){
+  try{
+    const [plan,queue]=await Promise.all([requestJson('/api/admin/voice-slots/plan'),requestJson('/api/admin/voice-clone/requests')]);
+    queuedCount.textContent=queue.queued_count;svipCount.textContent=queue.svip_priority_count;freeSlots.textContent=plan.free_slots;
+    deadlineHours.textContent=plan.hours_to_deadline==null?'-':`${Math.max(0,plan.hours_to_deadline).toFixed(1)} 小时`;
+    purchasePlan.textContent=planText(plan);
+    queueRows.innerHTML=(queue.requests||[]).map((item,index)=>`<tr><td>${index+1}</td><td>${item.id}</td><td>${item.user_id}</td><td>${esc(item.voice_name)}</td><td>${esc(item.membership_level)}</td><td class="${item.priority==='svip'?'priority':''}">${item.priority==='svip'?'SVIP 优先':'普通'}</td><td>${esc(item.status)}</td><td>${dateTime(item.created_at)}</td><td>${dateTime(item.deadline_at)}</td><td>${esc(item.speaker_id||'-')}</td><td>${esc(item.batch_no||'-')}</td><td>${item.status==='failed'?`<button type="button" class="retry-btn" data-request-id="${item.id}">重试</button>`:'-'}</td></tr>`).join('')||'<tr><td colspan="12">暂无声音复刻申请。</td></tr>';
+  }catch(error){purchasePlan.innerHTML=`<span class="danger">${esc(error.message)}</span>`;queueRows.innerHTML=`<tr><td colspan="12">${esc(error.message)}</td></tr>`}
+}
+queueRows.addEventListener('click',async event=>{
+  const button=event.target.closest('.retry-btn');
+  if(!button||button.disabled)return;
+  if(!confirm('确认重试这条声音复刻申请吗？将复用已分配的槽位。'))return;
+  button.disabled=true;button.textContent='重试中…';
+  try{
+    const data=await requestJson(`/api/admin/voice-clone/requests/${encodeURIComponent(button.dataset.requestId)}/retry`,{method:'POST'});
+    slotNotice.textContent=`已发起重试；本次训练成功 ${data.trained||0} 条，失败 ${data.failed||0} 条。`;
+    await loadDashboard();
+  }catch(error){slotNotice.innerHTML=`<span class="danger">${esc(error.message)}</span>`;button.disabled=false;button.textContent='重试'}
+});
+slotForm.addEventListener('submit',async event=>{event.preventDefault();slotNotice.textContent='';try{const data=await requestJson('/api/admin/voice-slots',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({speaker_ids:speakerIds.value,batch_no:batchNo.value,unit_price_cents:Math.round((Number(unitPrice.value)||0)*100)})});slotNotice.textContent=`已新增 ${data.added} 个槽位；已训练 ${data.trained} 个申请。`;speakerIds.value='';await loadDashboard()}catch(error){slotNotice.innerHTML=`<span class="danger">${esc(error.message)}</span>`}});
+loadDashboard();
+</script></body></html>

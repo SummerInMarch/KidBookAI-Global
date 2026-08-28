@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+envs/
+.venv/
+venv/
+.env/
+
+# Environment variables
+.env
+
+# Secrets - WeChat Pay private keys, certificates
+secrets/
+*.pem
+*.key
+*.p12
+
+# Data files - generated at runtime
+data/
+output/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak
+
+# Windows
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Logs
+*.log
+logs/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+/code.zip
+
+# Local models
+models/
+
+# JavaScript dependencies are restored locally from package-lock.json.
+node_modules/

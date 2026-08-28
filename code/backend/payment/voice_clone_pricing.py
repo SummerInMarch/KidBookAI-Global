@@ -1,0 +1,50 @@
+"""声音复刻加购的定价规则。"""
+
+import os
+from dataclasses import dataclass
+from typing import Optional
+
+
+VOICE_CLONE_PRODUCT_CODE = "voice_clone_slot"
+VOICE_CLONE_BASE_CENTS = max(
+    1,
+    int(os.environ.get("PRICE_VOICE_CLONE_CENTS", "26900")),
+)
+SVIP_CLONE_DISCOUNT_OPTIONS = (
+    (9000, "9折"),
+    (8000, "8折"),
+    (7000, "7折"),
+)
+
+
+@dataclass(frozen=True)
+class VoiceCloneOffer:
+    amount_cents: int
+    discount_bps: int
+    discount_label: str
+
+
+def is_voice_clone_product(product_code: str) -> bool:
+    return str(product_code or "") == VOICE_CLONE_PRODUCT_CODE
+
+
+def voice_clone_offer(level: str, discount_bps: Optional[int] = None) -> VoiceCloneOffer:
+    """返回有效会员可购买的声音复刻报价。
+
+    VIP 固定原价；SVIP 可使用一张 9/8/7 折优惠券。优惠券由服务端签发，
+    调用方不能自行指定一个未抽到的折扣。
+    """
+    level = str(level or "normal")
+    if level not in {"vip", "svip"}:
+        raise ValueError("声音复刻仅限有效 VIP 或 SVIP 购买")
+
+    if level == "vip":
+        return VoiceCloneOffer(VOICE_CLONE_BASE_CENTS, 10000, "VIP 固定价")
+
+    if discount_bps is None:
+        return VoiceCloneOffer(VOICE_CLONE_BASE_CENTS, 10000, "SVIP 专属优惠待抽取")
+    labels = dict(SVIP_CLONE_DISCOUNT_OPTIONS)
+    if int(discount_bps) not in labels:
+        raise ValueError("SVIP 优惠无效，请重新抽取")
+    amount = (VOICE_CLONE_BASE_CENTS * int(discount_bps) + 5000) // 10000
+    return VoiceCloneOffer(amount, int(discount_bps), labels[int(discount_bps)])

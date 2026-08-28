@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>账号管理</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:680px;margin:auto;padding:24px}.back{color:#166534;text-decoration:none}.muted{color:#68747c;line-height:1.6}.panel{margin-top:22px;padding:20px;background:#fff;border:1px solid #dce2e6;border-radius:8px}label{display:block;margin-top:14px;font-size:13px;color:#52606a}input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid #bdc7ce;border-radius:5px;font:inherit}button{margin-top:18px;border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:9px 12px;cursor:pointer}.danger{color:#a61b1b}.success{color:#166534}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <h1>创建账号</h1>
+  <p class="muted">此处创建的账号不绑定手机号，可直接使用账号和密码登录网站或小程序。请通过安全渠道将初始密码交给用户。</p>
+  <section class="panel">
+    <label for="account">登录账号</label>
+    <input id="account" maxlength="40" autocomplete="username" placeholder="3 至 40 个字符，不含空格">
+    <label for="password">初始密码</label>
+    <input id="password" type="password" minlength="6" autocomplete="new-password" placeholder="至少 6 位">
+    <button id="createButton" type="button">创建账号</button>
+    <p id="notice" class="muted" aria-live="polite"></p>
+  </section>
+</main>
+<script>
+const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+const account=document.getElementById('account');const password=document.getElementById('password');const button=document.getElementById('createButton');const notice=document.getElementById('notice');
+function showNotice(message,isError=false){notice.className=isError?'danger':'success';notice.textContent=message}
+button.addEventListener('click',async()=>{const accountValue=account.value.trim();const passwordValue=password.value;if(!accountValue||!passwordValue){showNotice('请填写账号和初始密码。',true);return}button.disabled=true;showNotice('正在创建…');try{const response=await fetch('/api/admin/users',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({account:accountValue,password:passwordValue})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'创建失败');showNotice(`账号 ${data.user.account} 已创建（内部 ID：${data.user.id}），未绑定手机号。`);password.value=''}catch(error){showNotice(error.message||'创建失败',true)}finally{button.disabled=false}});
+</script></body></html>

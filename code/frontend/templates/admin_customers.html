@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>客户管理</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:1280px;margin:auto;padding:28px 24px}.back{color:#166534;text-decoration:none}.muted{color:#68747c;line-height:1.6}.panel,.table-wrap{background:#fff;border:1px solid #dce2e6;border-radius:8px}.panel{padding:16px;margin:18px 0}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e7ebee;white-space:nowrap}th{background:#f8fafb}input,select,button{padding:8px;border:1px solid #bdc7ce;border-radius:5px}button{cursor:pointer;background:#166534;color:#fff;border-color:#166534}.filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.filters label{font-size:13px;color:#52606a}.filters input,.filters select{display:block;margin-top:5px;min-width:180px}.pagination{display:flex;align-items:center;gap:12px;margin-top:16px}.pagination a{color:#166534;text-decoration:none}.empty{padding:24px;text-align:center;color:#68747c}@media(max-width:600px){main{padding:20px 12px}}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <h1>客户管理</h1>
+  <p class="muted">共 {{ total }} 位客户。仅展示运营所需的匿名标识、消费与会员汇总；不显示儿童信息、地址、完整手机号或支付凭据。</p>
+
+  <form class="panel filters" method="get" action="/internal/admin/customers">
+    <label>查询方式
+      <select name="query_type">
+        <option value="default" {% if query_type != 'phone' %}selected{% endif %}>客户 ID / 匿名标识</option>
+        <option value="phone" {% if query_type == 'phone' %}selected{% endif %}>手机号</option>
+      </select>
+    </label>
+    <label>查询内容
+      <input name="q" value="{{ query }}" maxlength="64" placeholder="手机号需输入完整 11 位">
+    </label>
+    <label>排序方式
+      <select name="sort">
+        <option value="spend" {% if sort == 'spend' %}selected{% endif %}>累计有效消费（高到低）</option>
+        <option value="registered" {% if sort == 'registered' %}selected{% endif %}>注册时间（新到旧）</option>
+        <option value="last_paid" {% if sort == 'last_paid' %}selected{% endif %}>最近消费（新到旧）</option>
+        <option value="orders" {% if sort == 'orders' %}selected{% endif %}>支付订单数（多到少）</option>
+      </select>
+    </label>
+    <button type="submit">查询</button>
+  </form>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>客户</th><th>匿名标识</th><th>累计有效消费</th><th>支付订单数</th><th>最近消费（北京时间）</th><th>会员</th><th>注册时间（北京时间）</th><th>最近在线（北京时间）</th></tr></thead>
+    <tbody>
+      {% for customer in customers %}
+      <tr>
+        <td>用户 #{{ customer.id }}</td>
+        <td>{{ customer.public_id }}…</td>
+        <td>¥{{ '%.2f'|format(customer.spend_cents / 100) }}</td>
+        <td>{{ customer.paid_order_count }}</td>
+        <td>{{ customer.last_paid_at|china_datetime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ customer.membership_level }}{% if customer.membership_expires_at %}<br><span class="muted">至 {{ customer.membership_expires_at|china_datetime('%Y-%m-%d') }}</span>{% endif %}</td>
+        <td>{{ customer.registered_at|china_datetime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ customer.last_seen_at|china_datetime('%Y-%m-%d %H:%M') }}</td>
+      </tr>
+      {% else %}
+      <tr><td class="empty" colspan="8">未找到符合条件的客户。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+
+  <div class="pagination">
+    {% if page > 1 %}<a href="/internal/admin/customers?page={{ page - 1 }}&sort={{ sort }}&query_type={{ query_type }}&q={{ query }}">← 上一页</a>{% endif %}
+    <span class="muted">第 {{ page }} / {{ total_pages }} 页</span>
+    {% if page < total_pages %}<a href="/internal/admin/customers?page={{ page + 1 }}&sort={{ sort }}&query_type={{ query_type }}&q={{ query }}">下一页 →</a>{% endif %}
+  </div>
+</main></body>
+</html>

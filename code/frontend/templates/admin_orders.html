@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>订单管理</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:1280px;margin:auto;padding:24px}h1,h2{margin:0 0 16px}section{margin-bottom:30px}.back{color:#166534;text-decoration:none}
+    .table-wrap,.panel{overflow:auto;background:#fff;border:1px solid #dce2e6;border-radius:7px}.panel{padding:18px;margin-bottom:14px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e7ebee;white-space:nowrap}th{background:#f8fafb}.status{font-weight:650}
+    button{border:1px solid #aeb9c0;background:#fff;border-radius:5px;padding:7px 10px;cursor:pointer}.danger{color:#a61b1b}.primary{background:#166534;color:#fff;border-color:#166534}.form-actions{display:flex;gap:8px;align-items:end}.muted{color:#68747c;font-size:13px}.bill{line-height:1.55}label{font-size:13px;color:#52606a}input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #bdc7ce;border-radius:5px}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <h1>订单管理</h1>
+  <form class="panel" method="get" action="/internal/admin/orders">
+    <label for="orderDate">订单付款日期</label>
+    <div class="form-actions"><input id="orderDate" name="date" type="date" value="{{ selected_date }}"><button class="primary" type="submit">查询当日订单</button></div>
+    <label for="orderId" style="margin-top:12px;display:block">订单 ID（用于运营待办跳转）</label>
+    <div class="form-actions"><input id="orderId" name="order_id" inputmode="numeric" value="{{ selected_order_id }}" placeholder="输入订单 ID"><button class="primary" type="submit">查询订单</button></div>
+    <div class="form-actions" style="margin-top:12px"><button class="primary" name="view" value="physical" type="submit">查看纸质订单</button>{% if selected_view == 'physical' %}<a class="back" href="/internal/admin/orders">返回普通订单视图</a>{% endif %}</div>
+    <p class="muted">首次打开不会加载订单；纸质订单视图默认显示最近 500 笔，已发货或印厂标记已完成的订单归入已完成。</p>
+    {% if date_error %}<p class="danger">{{ date_error }}</p>{% endif %}
+  </form>
+  <section><h2>{{ '未完成纸质订单' if selected_view == 'physical' else '待处理订单' }}</h2><div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>订单号</th><th>金额</th><th>账单</th><th>付款时间（北京时间）</th><th>页数</th><th>状态</th><th>任务</th><th>打印店</th><th>操作</th></tr></thead><tbody>
+    {% for order in pending_orders %}{% set bill=(order.metadata or {}).get('shipping_quote') %}
+      <tr data-queue="pending" data-order-id="{{ order.id }}"><td>{{ order.id }}</td><td>{{ order.order_no }}</td><td>¥{{ "%.2f"|format(order.amount_cents/100) }}</td><td class="bill">{% if bill %}商品 ¥{{ "%.2f"|format(bill.product_amount_cents/100) }}<br>运费 ¥{{ "%.2f"|format(bill.shipping_amount_cents/100) }} · {{ bill.print_shop.name }}{% else %}-{% endif %}</td><td>{{ order.paid_at|china_datetime }}</td><td>{{ order.page_count }}</td><td class="status">{{ '已终止' if order.status == 'cancelled' else order.status }}</td><td>{{ order.task.task_id if order.task else '-' }} / {{ order.task.status if order.task else '-' }}</td><td>{% if order.edition == 'physical' and order.task and order.task.status == 'done' and order.task.print_pdf_path %}<select id="shop-{{ order.id }}"><option value="">未分配</option>{% for shop in print_shops %}<option value="{{ shop.id }}" {% if order.print_shop_id == shop.id %}selected{% endif %}>{{ shop.name }}</option>{% endfor %}</select><button onclick="assignShop({{ order.id }})">分配</button>{% elif order.edition == 'physical' %}<span class="muted">等待印厂 PDF</span>{% else %}-{% endif %}</td><td>{% if order.task %}<button onclick="act('/internal/admin/orders/{{ order.id }}/retry')">重试</button>{% if order.task.status not in ('done','cancelled') %}<button class="danger" onclick="act('/internal/admin/orders/{{ order.id }}/cancel')">终止运行</button>{% endif %}{% endif %}<button class="danger" onclick="act('/internal/admin/orders/{{ order.id }}/pending-refund')">标记待退款</button>{% if order.task and order.task.status=='done' %}<a href="/internal/admin/orders/{{ order.id }}/download">下载PDF</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="10">{% if selected_view == 'physical' %}没有未完成的纸质订单。{% else %}请选择日期后查看；该日期没有待处理订单。{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></section>
+  <section><h2>{{ '已完成纸质订单' if selected_view == 'physical' else '已处理订单' }}</h2><div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>订单号</th><th>金额</th><th>付款时间（北京时间）</th><th>版本</th><th>订单状态</th><th>任务状态</th><th>操作</th></tr></thead><tbody>
+    {% for order in processed_orders %}<tr data-queue="processed" data-order-id="{{ order.id }}"><td>{{ order.id }}</td><td>{{ order.order_no }}</td><td>¥{{ "%.2f"|format(order.amount_cents/100) }}</td><td>{{ order.paid_at|china_datetime }}</td><td>{{ order.edition }}</td><td class="status">{{ '已终止' if order.status == 'cancelled' else order.status }}</td><td>{{ order.task.status if order.task else '-' }}</td><td>{% if order.task and order.task.status=='done' %}<a href="/internal/admin/orders/{{ order.id }}/download">下载PDF</a>{% else %}-{% endif %}</td></tr>
+    {% else %}<tr><td colspan="8">{% if selected_view == 'physical' %}没有已完成的纸质订单。{% else %}请选择日期后查看；该日期没有已处理订单。{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></section>
+  <section><h2>告警</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>级别</th><th>类型</th><th>订单</th><th>任务</th><th>状态</th><th>内容</th></tr></thead><tbody>{% for alert in alerts %}<tr><td>{{ alert.id }}</td><td>{{ alert.severity }}</td><td>{{ alert.alert_type }}</td><td>{{ alert.order_id or '-' }}</td><td>{{ alert.task_id or '-' }}</td><td>{{ alert.status }}</td><td>{{ alert.message }}</td></tr>{% endfor %}</tbody></table></div></section>
+</main><script>
+const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+const nativeFetch=window.fetch.bind(window);
+window.fetch=(resource,options={})=>{const method=String(options.method||(resource instanceof Request&&resource.method)||'GET').toUpperCase();if(!['GET','HEAD','OPTIONS','TRACE'].includes(method)){const headers=new Headers(options.headers||(resource instanceof Request?resource.headers:undefined));headers.set('X-CSRF-Token',csrfToken);options={...options,headers}}return nativeFetch(resource,options)};
+async function act(url){if(!confirm('确认执行此操作？'))return;try{const response=await fetch(url,{method:'POST'});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'操作失败');location.reload()}catch(error){alert(error.message)}}
+async function assignShop(orderId){const select=document.getElementById('shop-'+orderId);try{const response=await fetch('/api/admin/orders/'+orderId+'/print-shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({print_shop_id:select.value})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'分配失败');alert('打印店分配成功')}catch(error){alert(error.message)}}
+</script></body></html>

@@ -1,0 +1,108 @@
+# payment/membership_pricing.py
+# ============================================================
+# 会员（VIP / SVIP）定价与周期
+#
+# 价格全部可通过 .env 覆盖，方便调价不改代码。
+# 默认值是占位价，正式定价请在 .env 里设置。
+# ============================================================
+
+import os
+from dataclasses import dataclass
+from typing import Dict, List, Optional
+
+
+def _cents(env_name: str, default: int) -> int:
+    """从环境变量读价格（单位：分），非法值回落到默认值。"""
+    raw = os.environ.get(env_name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+@dataclass(frozen=True)
+class MembershipPlan:
+    code: str            # 商品编码，写入订单 product_code
+    level: str           # "vip_daily" | "vip" | "svip"
+    period: str          # "monthly" | "yearly"
+    days: int            # 有效期天数
+    amount_cents: int
+    label: str
+
+
+# 会员等级顺序，用于比较升降级
+LEVEL_ORDER = {"normal": 0, "vip_daily": 1, "vip": 2, "svip": 3}
+
+MEMBERSHIP_PLANS: Dict[str, MembershipPlan] = {
+    "vip_daily": MembershipPlan(
+        code="vip_daily", level="vip_daily", period="daily", days=1,
+        amount_cents=600, label="一日会员",
+    ),
+    "vip_monthly": MembershipPlan(
+        code="vip_monthly", level="vip", period="monthly", days=31,
+        amount_cents=_cents("PRICE_VIP_MONTHLY_CENTS", 6990), label="VIP 包月",
+    ),
+    "vip_yearly": MembershipPlan(
+        code="vip_yearly", level="vip", period="yearly", days=366,
+        amount_cents=_cents("PRICE_VIP_YEARLY_CENTS", 69990), label="VIP 包年",
+    ),
+    "svip_monthly": MembershipPlan(
+        code="svip_monthly", level="svip", period="monthly", days=31,
+        amount_cents=_cents("PRICE_SVIP_MONTHLY_CENTS", 12990), label="SVIP 包月",
+    ),
+    "svip_yearly": MembershipPlan(
+        code="svip_yearly", level="svip", period="yearly", days=366,
+        amount_cents=_cents("PRICE_SVIP_YEARLY_CENTS", 129990), label="SVIP 包年",
+    ),
+}
+
+# SVIP 需要声音复刻能力，复刻注册接口未对接前不对外售卖
+SVIP_SALES_ENABLED = os.environ.get("SVIP_SALES_ENABLED", "true").lower() in {
+    "1", "true", "yes", "on"
+}
+
+
+def get_membership_plan(code: str, allow_unavailable_svip: bool = False) -> MembershipPlan:
+    plan = MEMBERSHIP_PLANS.get(str(code or "").strip())
+    if not plan:
+        raise ValueError("会员套餐不存在")
+    if plan.level == "svip" and not SVIP_SALES_ENABLED and not allow_unavailable_svip:
+        raise ValueError("SVIP 暂未开放购买")
+    return plan
+
+
+def membership_price_for_user(plan: MembershipPlan, current_level: str = "normal") -> int:
+    """VIP 升级 SVIP 月卡时，首月只收两档月卡的差价。"""
+    if str(current_level or "normal") == "vip" and plan.code == "svip_monthly":
+        vip_monthly = MEMBERSHIP_PLANS["vip_monthly"]
+        return max(0, plan.amount_cents - vip_monthly.amount_cents)
+    return plan.amount_cents
+
+
+def list_membership_plans() -> List[dict]:
+    """列出可售会员套餐，供前端渲染。"""
+    plans = []
+    for plan in MEMBERSHIP_PLANS.values():
+        if plan.level == "svip" and not SVIP_SALES_ENABLED:
+            continue
+        plans.append({
+            "code": plan.code,
+            "level": plan.level,
+            "period": plan.period,
+            "period_label": {"daily": "24 小时", "monthly": "按自然月", "yearly": "按自然年"}.get(plan.period, ""),
+            "days": plan.days,
+            "amount_cents": plan.amount_cents,
+            "label": plan.label,
+        })
+    return plans
+
+
+def is_membership_product(product_code: str) -> bool:
+    return str(product_code or "") in MEMBERSHIP_PLANS
+
+
+def level_rank(level: str) -> int:
+    return LEVEL_ORDER.get(str(level or "normal"), 0)

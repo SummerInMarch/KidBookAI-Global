@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} - KidBookAI</title>
+  <style>
+    :root{--ink:#243043;--muted:#637085;--paper:#fffdf8;--line:#e6ded1;--accent:#d66a4f}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#fff6e9,#eff7f4);color:var(--ink);font:16px/1.8 "Microsoft YaHei",sans-serif}
+    main{width:min(880px,calc(100% - 32px));margin:36px auto 64px;padding:34px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px rgba(76,57,36,.09)}
+    a{color:#1e6793} h1{font-size:30px;line-height:1.3;margin:0 0 4px} h2{font-size:20px;margin:34px 0 8px} h3{font-size:17px;margin:22px 0 6px}.meta{color:var(--muted);font-size:14px}.notice{padding:14px 16px;background:#fff1dd;border-radius:12px}.table{width:100%;border-collapse:collapse;font-size:14px}.table th,.table td{padding:10px;border:1px solid var(--line);vertical-align:top;text-align:left}.table th{background:#f7f1e8}ul{padding-left:22px}.back{display:inline-block;margin-bottom:18px;text-decoration:none;font-weight:700}
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">← 返回 KidBookAI</a>
+    <h1>{{ title }}</h1>
+    <p class="meta">运营者：{{ entity_name }} ｜ 生效版本：{{ policy_version }} ｜ 隐私联系邮箱：{{ contact_email }}</p>
+
+    {% if document == 'privacy' %}
+    <p class="notice">我们仅在提供个性化绘本、账号、订单、语音和客服服务所必需的范围内处理信息。请在上传孩子照片或声音前阅读本政策及儿童个人信息保护规则。</p>
+    <h2>1. 我们处理的信息与用途</h2>
+    <table class="table"><tr><th>信息类型</th><th>用途</th><th>主要保存方式</th></tr><tr><td>账号、密码摘要、手机号</td><td>注册、登录、账号安全与联系</td><td>账号存续期间；注销后按本网站的数据删除说明处理</td></tr><tr><td>孩子昵称、年龄、兴趣、故事素材、照片</td><td>生成个性化绘本和卡通角色</td><td>用于生成和用户选择保存的绘本；可通过删除绘本或注销申请处理</td></tr><tr><td>语音提问、讲解文本、复刻样本</td><td>语音识别、讲解合成及用户主动申请的声音复刻</td><td>仅在功能所需范围内保存；用户可请求删除复刻资料</td></tr><tr><td>收货地址、订单、支付状态</td><td>实物绘本履约、售后及财务对账</td><td>按履约及法律法规要求保存</td></tr><tr><td>反馈内容与联系方式</td><td>答复意见、改进服务</td><td>处理反馈所需期间</td></tr></table>
+    <h2>2. 委托处理与共享</h2><p>为提供服务，我们会在必要范围内调用 AI 文本/图像服务、火山引擎语音服务、微信支付和企业微信客服能力。我们不会将孩子照片、声音或账号资料用于公开展示、广告营销或模型训练，除非另行取得明确同意或法律法规另有要求。</p>
+    <h2>3. 您的权利与联系我们</h2><p>您可以请求查阅、更正、删除个人信息、撤回授权或注销账号。请发送邮件至 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>，邮件请说明账号、请求内容和可核验的联系方式；我们核验身份后及时处理。</p>
+
+    {% elif document == 'agreement' %}
+    <h2>1. 服务内容</h2><p>KidBookAI 为监护人提供个性化儿童绘本创作、保存、讲解及相关会员服务。AI 生成内容可能存在不准确、重复或不符合预期的情况，请在向孩子展示、印刷或传播前自行确认。</p>
+    <h2>2. 用户承诺</h2><ul><li>上传孩子照片、声音、家庭成员信息前，您应是监护人或已获得相应授权。</li><li>不得上传违法、有害、侵权、含有他人隐私或不适合儿童处理的内容。</li><li>不得利用本服务侵犯他人肖像、著作权、隐私或其他合法权益。</li></ul>
+    <h2>3. 会员、订单与售后</h2><p>会员权益、保存数量和有效期以购买页面及订单为准；实物绘本以用户确认的收货地址和订单信息为准。因支付渠道、物流、第三方服务或不可抗力导致的异常，我们会按实际情况协助处理。</p>
+    <h2>4. 规则变更与联系</h2><p>功能或法律要求发生重大变化时，我们会更新本协议并在网站公示。对本协议有疑问，请联系 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>。</p>
+
+    {% elif document == 'children' %}
+    <p class="notice">儿童照片、声音、昵称、年龄和故事资料可能构成儿童个人信息。上传前请确认您是监护人或已获得监护人明确授权。</p>
+    <h2>1. 专门规则</h2><p>我们仅为生成、保存和讲解儿童绘本处理上述信息，并采取最小必要原则。未满十四周岁未成年人的个人信息按敏感个人信息进行更严格保护。</p>
+    <h2>2. 照片与声音</h2><ul><li>孩子照片为可选项，不上传也可生成绘本。</li><li>照片仅用于本次个性化创作及用户选择保存的绘本，不用于公开展示、营销或模型训练。</li><li>语音提问仅用于识别问题；声音复刻仅在用户主动开通并提交样本后进行。</li></ul>
+    <h2>3. 监护人的权利</h2><p>监护人可以通过 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> 请求查阅、更正、删除儿童信息或撤回授权。撤回授权或注销账号后，我们将停止相应处理，并按数据删除说明处理可删除信息。</p>
+
+    {% else %}
+    <h2>1. 可自行删除的内容</h2><p>您可在“我的绘本”中删除不再需要保存的绘本；可在个人中心删除收货地址；如已使用声音复刻功能，可在“我的声音”中删除复刻声音。</p>
+    <h2>2. 注销账号或删除资料</h2><p>如需注销账号、删除孩子照片、语音资料、绘本或反馈内容，请发送邮件至 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>。请提供账号、希望删除的内容及可核验的联系方式。为保护账号安全，我们会先核验请求人身份。</p>
+    <h2>3. 处理范围</h2><p>核验通过后，我们将删除或匿名化可删除的账号资料、孩子资料、绘本及关联文件，并停止对相关资料的处理。已完成的订单、支付和依法必须保存的记录，会在法律法规要求的最短必要期限内保留；这些记录将不再用于其他目的。</p>
+    <h2>4. 反馈与进度</h2><p>我们会在收到请求后及时确认并处理。如您对处理结果有疑问，请继续通过 <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> 联系我们。</p>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# requirements.txt
+# 儿童绘本生成系统 - Python 依赖
+
+# HTTP 框架
+flask>=2.0.0
+
+# 大模型 API
+openai>=1.0.0
+dashscope>=1.14.0
+
+# 图像处理
+pillow>=10.0.0
+
+# 支付二维码（Native 扫码支付）
+qrcode[pil]>=7.4.2
+
+# PDF 生成
+reportlab>=4.0.0
+pymupdf>=1.24.0
+
+# HTTP 请求
+requests>=2.28.0
+
+# WebSocket 客户端（豆包语音合成 2.0 流式协议）
+websockets>=13.0
+
+# XML 解析（defusedxml 用于安全解析微信/企业微信回调等不可信 XML）
+xmltodict>=0.13.0
+defusedxml>=0.7.1
+
+# 环境变量
+python-dotenv>=1.0.0
+
+# 数据库、任务队列与支付验签
+sqlalchemy>=2.0.0
+psycopg[binary]>=3.1.0
+redis>=5.0.0
+rq>=2.0.0
+cryptography>=42.0.0
+tencentcloud-sdk-python>=3.0.0
+
+# 生产WSGI服务
+gunicorn>=22.0.0

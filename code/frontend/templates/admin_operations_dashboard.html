@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>运营看板</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:1180px;margin:auto;padding:28px 24px}.back{color:#166534;text-decoration:none}.muted{color:#68747c;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}.card,.panel{background:#fff;border:1px solid #dce2e6;border-radius:10px}.card{padding:18px}.clickable{display:block;color:inherit;text-decoration:none;transition:.15s}.clickable:hover{border-color:#78a98b;box-shadow:0 4px 14px rgba(22,101,52,.1);transform:translateY(-1px)}.clickable:focus{outline:3px solid rgba(22,101,52,.25);outline-offset:2px}.label{font-size:13px;color:#52606a}.value{font-size:28px;font-weight:750;margin-top:8px}.panel{padding:20px;margin-top:16px}.task-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.task{padding:14px;background:#f8fafb;border-radius:7px}.task strong{font-size:22px;display:block;margin-top:6px}.drill-hint{font-size:12px;color:#166534;margin-top:8px}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.button{background:#166534;color:#fff;text-decoration:none;border-radius:6px;padding:9px 13px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7ebee;white-space:nowrap}th{background:#f8fafb}.todo-link{color:#166534;text-decoration:none;font-weight:650}.empty{padding:16px;color:#68747c}@media(max-width:760px){.grid,.task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.grid,.task-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <h1>运营看板</h1>
+  <p class="muted">数据生成于 {{ dashboard.generated_at|china_datetime }}（北京时间）。收入和注册按北京时间自然日统计。</p>
+
+  <div class="grid">
+    <a class="card clickable" href="/internal/admin/operations-dashboard/detail?metric=online_users"><div class="label">当前在线</div><div class="value">{{ dashboard.online_users }}</div><div class="muted">已登录网页用户</div><div class="drill-hint">查看用户明细 →</div></a>
+    <a class="card clickable" href="/internal/admin/operations-dashboard/detail?metric=active_today"><div class="label">今日活跃</div><div class="value">{{ dashboard.active_today }}</div><div class="muted">今日访问的已登录用户</div><div class="drill-hint">查看用户明细 →</div></a>
+    <a class="card clickable" href="/internal/admin/operations-dashboard/detail?metric=registrations_today"><div class="label">今日新增注册</div><div class="value">{{ dashboard.registrations_today }}</div><div class="muted">今日创建网站账号的去重用户</div><div class="drill-hint">查看用户明细 →</div></a>
+    <a class="card clickable" href="/internal/admin/operations-dashboard/detail?metric=revenue_today"><div class="label">今日有效收款</div><div class="value">¥{{ '%.2f'|format(dashboard.revenue_today_cents / 100) }}</div><div class="muted">{{ dashboard.paid_orders_today }} 笔确认支付</div><div class="drill-hint">查看订单与套餐 →</div></a>
+    <a class="card clickable" href="/internal/admin/operations-dashboard/detail?metric=refunded_today"><div class="label">今日已退款金额</div><div class="value">¥{{ '%.2f'|format(dashboard.refunded_today_cents / 100) }}</div><div class="muted">按订单当前退款状态</div><div class="drill-hint">查看退款订单 →</div></a>
+    <a class="card clickable" href="/internal/admin/operations-dashboard/detail?metric=total_revenue"><div class="label">累计有效收款</div><div class="value">¥{{ '%.2f'|format(dashboard.total_valid_revenue_cents / 100) }}</div><div class="muted">不含已退款订单</div><div class="drill-hint">查看订单与套餐 →</div></a>
+  </div>
+
+  <section class="panel">
+    <h2>用户分层（累计去重）</h2>
+    <div class="task-grid">
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=visitor_users"><span class="label">历史匿名访客</span><strong>{{ dashboard.user_segments.visitors }}</strong><span class="drill-hint">查看用户明细 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=registered_users"><span class="label">注册用户</span><strong>{{ dashboard.user_segments.registered }}</strong><span class="drill-hint">查看用户明细 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=paid_users"><span class="label">付费用户</span><strong>{{ dashboard.user_segments.paid }}</strong><span class="drill-hint">查看用户明细 →</span></a>
+    </div>
+    <p class="muted">历史匿名访客仅统计注册限制上线前的旧记录；现在访问主站必须登录或注册，因此该数字不会继续增长。付费用户按有有效付款订单统计，因此可能同时属于注册用户。</p>
+  </section>
+
+  <section class="panel">
+    <h2>绘本生成任务</h2>
+    <div class="task-grid">
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=tasks_queued"><span class="label">排队中</span><strong>{{ dashboard.tasks.queued }}</strong><span class="drill-hint">查看任务 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=tasks_running"><span class="label">生成中</span><strong>{{ dashboard.tasks.running }}</strong><span class="drill-hint">查看任务 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=tasks_done"><span class="label">已完成</span><strong>{{ dashboard.tasks.done }}</strong><span class="drill-hint">查看用户与套餐 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=tasks_attention"><span class="label">需关注</span><strong>{{ dashboard.tasks.needs_attention }}</strong><span class="drill-hint">查看任务 →</span></a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>今日经营漏斗</h2>
+    <div class="task-grid">
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=registrations_today"><span class="label">新增注册</span><strong>{{ dashboard.funnel.registrations }}</strong><span class="drill-hint">查看用户 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=funnel_pending_payment"><span class="label">创建待支付订单</span><strong>{{ dashboard.funnel.pending_payment }}</strong><span class="drill-hint">查看订单 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=funnel_confirmed_paid"><span class="label">确认支付</span><strong>{{ dashboard.funnel.confirmed_paid }}</strong><span class="drill-hint">查看订单与套餐 →</span></a>
+      <a class="task clickable" href="/internal/admin/operations-dashboard/detail?metric=funnel_completed"><span class="label">绘本完成</span><strong>{{ dashboard.funnel.completed }}</strong><span class="drill-hint">查看用户与套餐 →</span></a>
+    </div>
+    <p class="muted">{{ dashboard.definitions.funnel }}</p>
+  </section>
+
+  <section class="panel">
+    <h2>待支付订单</h2>
+    <div class="table-wrap"><table><thead><tr><th>订单</th><th>金额</th><th>支付渠道</th><th>创建时间（北京时间）</th><th>等待时长</th><th>操作</th></tr></thead><tbody>
+      {% for order in dashboard.pending_payments %}
+      <tr><td>{{ order.order_no }}</td><td>¥{{ '%.2f'|format(order.amount_cents / 100) }}</td><td>{{ order.provider }}</td><td>{{ order.created_at|china_datetime }}</td><td>{{ ((dashboard.generated_at - order.created_at).total_seconds() // 60)|int }} 分钟</td><td><a class="todo-link" href="/internal/admin/orders?order_id={{ order.id }}">查看订单</a></td></tr>
+      {% else %}<tr><td class="empty" colspan="6">当前没有待支付订单。</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>运营待办</h2>
+    <p class="muted">已收款未建任务 {{ dashboard.todo_counts.paid_without_task }} · 生成失败/人工审核 {{ dashboard.todo_counts.generation_attention }} · 超过 20 分钟未完成 {{ dashboard.todo_counts.generation_overdue }} · 实体书待发货 {{ dashboard.todo_counts.awaiting_shipment }}。{{ dashboard.definitions.generation_overdue }}</p>
+    <div class="table-wrap"><table><thead><tr><th>类型</th><th>订单</th><th>状态</th><th>发生/更新时间（北京时间）</th><th>操作</th></tr></thead><tbody>
+      {% for todo in dashboard.todos %}
+      <tr><td>{% if todo.category == 'paid_without_task' %}已收款未建任务{% elif todo.category == 'generation_attention' %}生成失败/人工审核{% elif todo.category == 'generation_overdue' %}生成超时{% else %}实体书待发货{% endif %}</td><td>{{ todo.order_no }}</td><td>{{ todo.task_status or todo.status }}</td><td>{{ (todo.updated_at or todo.paid_at or todo.created_at)|china_datetime }}</td><td>{% if todo.order_id or todo.id %}<a class="todo-link" href="/internal/admin/orders?order_id={{ todo.order_id or todo.id }}">处理订单</a>{% else %}-{% endif %}</td></tr>
+      {% else %}<tr><td class="empty" colspan="5">当前没有需要人工处理的待办。</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>统计口径</h2>
+    <p class="muted">在线用户：{{ dashboard.definitions.online_users }}。今日活跃：{{ dashboard.definitions.active_today }}。今日有效收款：{{ dashboard.definitions.revenue_today }}。</p>
+    <p class="muted">匿名访客：{{ dashboard.definitions.visitors }}。注册用户：{{ dashboard.definitions.registered_users }}。付费用户：{{ dashboard.definitions.paid_users }}。</p>
+    <p class="muted">本页不记录访问页面、搜索词或客户内容；只维护已登录用户的最近活动时间。匿名访问和小程序用户暂不计入在线人数。</p>
+    <div class="links"><a class="button" href="/internal/admin/customers">查看客户</a><a class="button" href="/internal/admin/orders">处理订单</a></div>
+  </section>
+</main></body>
+</html>

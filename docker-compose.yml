@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kidbook
+      POSTGRES_USER: kidbook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kidbook -d kidbook"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - code/.env
+    environment:
+      # DATABASE_MODE is selected in code/.env. Keep the remote URL there;
+      # this value is only the Compose-local PostgreSQL endpoint.
+      DATABASE_URL_LOCAL: postgresql+psycopg://kidbook:${POSTGRES_PASSWORD}@postgres:5432/kidbook
+      REDIS_URL: redis://redis:6379/0
+      QUEUE_MODE: rq
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./data:/app/data
+      - ./secrets:/app/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "worker.py"]
+    env_file:
+      - code/.env
+    environment:
+      DATABASE_URL_LOCAL: postgresql+psycopg://kidbook:${POSTGRES_PASSWORD}@postgres:5432/kidbook
+      REDIS_URL: redis://redis:6379/0
+      QUEUE_MODE: rq
+      WORKER_CONCURRENCY: 2
+      DATA_DIR: /app/data
+      SERVICE_TYPE: worker
+    # Worker does not expose HTTP; the web service in this edition listens on :5001.
+    healthcheck:
+      disable: true
+    volumes:
+      - ./data:/app/data
+      - ./secrets:/app/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:

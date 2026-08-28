@@ -1,0 +1,2 @@
+# Local-only quality tools. Runtime integrations remain mocked in tests.
+ruff>=0.12,<0.13

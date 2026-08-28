@@ -1,0 +1,120 @@
+# ============================================
+# Docker 构建上下文排除清单
+# Dockerfile 里是 `COPY code/ /app/`，任何未在此排除的文件
+# 都会被原样烤进镜像层，即使后续 RUN rm 也删不掉历史层。
+# ============================================
+
+# ---- 密钥与证书（最高优先级，绝不能进镜像）----
+# Docker 的 .dockerignore 按完整相对路径匹配，单个 `.env` 只命中根目录，
+# 因此这里对根、code/ 和任意层级都显式列出。
+.env
+**/.env
+*.env
+**/*.env
+code/.env
+!.env.example
+!code/.env.example
+secrets/
+code/secrets/
+secrets/
+code/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+apiclient_*.*
+
+# ---- 运行时数据（体积大且含用户隐私）----
+data/
+code/data/
+output/
+code/output/
+uploads/
+code/uploads/
+*.sqlite3
+*.sqlite
+*.db
+
+# ---- 版本控制与 CI ----
+.git/
+.gitignore
+.gitattributes
+.github/
+.dockerignore
+
+# ---- Python 缓存与虚拟环境 ----
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+envs/
+code/envs/
+.venv/
+venv/
+ENV/
+.pytest_cache/
+code/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ---- 构建产物与压缩包 ----
+dist/
+build/
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+code.zip
+
+# ---- 本地模型（体积极大）----
+models/
+code/models/
+*.safetensors
+*.ckpt
+*.onnx
+*.bin
+
+# ---- 日志 ----
+*.log
+logs/
+code/logs/
+
+# ---- IDE / 编辑器 ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak
+*~
+
+# ---- 操作系统 ----
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# ---- 文档与本地脚本（不影响运行，减小镜像）----
+*.md
+**/*.md
+DEPLOYMENT.md
+启动.bat
+install.bat
+code/启动.bat
+
+# ---- 临时调试脚本（不应进生产镜像）----
+code/test_api.py
+code/test_fix.py
+code/test_parallel_image.py
+
+# ---- 小程序脚手架（独立工程，不属于后端镜像）----
+Test/
+node_modules/
+**/node_modules/

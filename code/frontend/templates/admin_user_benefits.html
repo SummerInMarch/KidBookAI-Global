@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>用户权益管理</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:760px;margin:auto;padding:24px}.back{color:#166534;text-decoration:none}.muted{color:#68747c;line-height:1.6}
+    .panel{margin-top:22px;padding:20px;background:#fff;border:1px solid #dce2e6;border-radius:8px}label{font-size:13px;color:#52606a}input,select{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid #bdc7ce;border-radius:5px;font:inherit}.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}button{border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:9px 12px;cursor:pointer}button[disabled]{opacity:.5;cursor:not-allowed}.secondary{background:#fff;color:#166534}.danger{color:#a61b1b}.success{color:#166534}.account{display:none;margin-top:18px;padding:14px;background:#f8fafb;border-radius:6px;line-height:1.8}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <h1>用户权益管理</h1>
+  <p class="muted">先选择搜索方式，再输入对应内容精确查询。可为账号设置多次免费购买资格，用户每次购买自动核销一次。</p>
+  <section class="panel">
+    <label for="lookupType">搜索方式</label>
+    <select id="lookupType"><option value="account">登录账号</option><option value="phone">手机号</option><option value="internal_id">内部 ID</option><option value="public_id">public_id</option></select>
+    <label for="accountId" id="lookupValueLabel">登录账号</label>
+    <input id="accountId" maxlength="80" autocomplete="off" placeholder="请输入登录账号">
+    <div class="actions"><button class="secondary" id="lookupButton" type="button">查询账号</button></div>
+    <div class="account" id="accountResult"></div>
+    <label for="grantQuantity">本次发放次数</label>
+    <input id="grantQuantity" type="number" min="1" max="100" value="1" disabled>
+    <div class="actions"><button id="grantButton" type="button" disabled>发放免费购买资格</button></div>
+    <p id="notice" class="muted"></p>
+  </section>
+</main>
+<script>
+const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+const nativeFetch=window.fetch.bind(window);
+window.fetch=(resource,options={})=>{const method=String(options.method||(resource instanceof Request&&resource.method)||'GET').toUpperCase();if(!['GET','HEAD','OPTIONS','TRACE'].includes(method)){const headers=new Headers(options.headers||(resource instanceof Request?resource.headers:undefined));headers.set('X-CSRF-Token',csrfToken);options={...options,headers}}return nativeFetch(resource,options)};
+let selectedUser=null;
+const accountIdField=document.getElementById('accountId');
+const lookupTypeField=document.getElementById('lookupType');
+const lookupValueLabel=document.getElementById('lookupValueLabel');
+const lookupButton=document.getElementById('lookupButton');
+const grantButton=document.getElementById('grantButton');
+const grantQuantity=document.getElementById('grantQuantity');
+const accountResult=document.getElementById('accountResult');
+const notice=document.getElementById('notice');
+const esc=value=>{const el=document.createElement('span');el.textContent=String(value??'');return el.innerHTML};
+const formatTime=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'}):'-';
+async function requestJson(url,options){const response=await fetch(url,options);const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'操作失败');return data}
+function showNotice(message,isError=false){notice.className=isError?'danger':'success';notice.textContent=message}
+function renderAccount(data){
+  const free=data.free_purchase||{remaining_uses:0,consumed_uses:0};
+  accountResult.style.display='block';accountResult.innerHTML=`<b>已找到账号</b><br>内部 ID：${data.user.id}<br>public_id：${esc(data.user.public_id||'-')}<br>账号状态：${esc(data.user.status||'-')}<br>免费购买剩余次数：<b>${free.remaining_uses||0}</b><br>已核销次数：${free.consumed_uses||0}${free.latest_granted_at?`<br>最近发放时间：${formatTime(free.latest_granted_at)}`:''}`;
+}
+const lookupLabels={account:['登录账号','请输入登录账号'],phone:['手机号','请输入 11 位手机号'],internal_id:['内部 ID','请输入系统内部数字 ID'],public_id:['public_id','请输入 public_id']};
+function setGrantEnabled(enabled){grantButton.disabled=!enabled;grantQuantity.disabled=!enabled}
+function refreshLookupInput(){const [label,placeholder]=lookupLabels[lookupTypeField.value];lookupValueLabel.textContent=label;accountIdField.placeholder=placeholder;accountIdField.value='';selectedUser=null;setGrantEnabled(false);accountResult.style.display='none';showNotice('')}
+lookupTypeField.addEventListener('change',refreshLookupInput);
+lookupButton.addEventListener('click',async()=>{const value=accountIdInput();if(!value)return;selectedUser=null;setGrantEnabled(false);accountResult.style.display='none';showNotice('');try{const data=await requestJson(`/api/admin/users/lookup?lookup_type=${encodeURIComponent(lookupTypeField.value)}&account_id=${encodeURIComponent(value)}`);selectedUser=data.user;renderAccount(data);setGrantEnabled(true)}catch(error){showNotice(error.message,true)}});
+function accountIdInput(){const value=accountIdField.value.trim();if(!value){showNotice(`请输入${lookupLabels[lookupTypeField.value][0]}。`,true);return ''}return value}
+grantButton.addEventListener('click',async()=>{if(!selectedUser)return;const quantity=Number(grantQuantity.value);if(!Number.isInteger(quantity)||quantity<1||quantity>100){showNotice('发放次数必须是 1 到 100 的整数。',true);return}if(!confirm(`确认向账号 ${selectedUser.id} 发放 ${quantity} 次免费购买任意服务的资格？`))return;setGrantEnabled(false);try{const data=await requestJson('/api/admin/free-purchase-grants',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:String(selectedUser.id),quantity})});renderAccount({user:data.user,free_purchase:data.free_purchase});showNotice(`已发放 ${data.granted_uses} 次免费购买资格。`);setGrantEnabled(true)}catch(error){showNotice(error.message,true);setGrantEnabled(true)}});
+</script></body></html>

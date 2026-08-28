@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>确认绘本信息</title>
+  <style>
+    *{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f4f6f8;color:#172027;margin:0}
+    main{max-width:760px;margin:0 auto;padding:24px 16px 56px}header{margin-bottom:20px}
+    h1{font-size:26px;margin:0 0 8px}.meta{color:#596771;font-size:14px}
+    form{background:#fff;border:1px solid #dfe4e8;border-radius:8px;padding:22px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:flex;flex-direction:column;gap:7px}
+    .wide{grid-column:1/-1}label{font-size:14px;font-weight:650}input,textarea,select{font:inherit;border:1px solid #bdc7ce;border-radius:5px;padding:10px 12px;background:#fff}
+    textarea{min-height:84px;resize:vertical}.consent{margin:18px 0;font-size:14px;line-height:1.5}
+    button{border:0;border-radius:6px;padding:13px 18px;background:#166534;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.status{margin-top:18px;padding:16px;background:#eef5ef;border-left:4px solid #166534;display:none}
+    @media(max-width:620px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>确认绘本信息</h1>
+    <div class="meta">订单 {{ order.order_no }} · {{ order.page_count }}页 · ¥{{ "%.2f"|format(order.amount_cents / 100) }} · 页数已锁定</div>
+  </header>
+  {% if task %}
+  <div class="status" style="display:block">该订单已经提交，任务状态：{{ task.status }}。请勿重复提交。</div>
+  {% else %}
+  <form id="confirmForm" enctype="multipart/form-data">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="grid">
+      <div class="field wide"><label>绘本名称</label><input name="book_title" maxlength="60" value="{{ draft.get('book_title','') }}" placeholder="如：小明的森林奇遇"></div>
+      <div class="field"><label>孩子姓名 *</label><input name="child_name" required value="{{ draft.get('child_name','') }}"></div>
+      <div class="field"><label>年龄 *</label><input name="child_age" required value="{{ draft.get('child_age','') }}"></div>
+      <div class="field"><label>性别 *</label><select name="child_gender" required><option value="">请选择</option><option value="男" {% if draft.get('child_gender') == '男' %}selected{% endif %}>男</option><option value="女" {% if draft.get('child_gender') == '女' %}selected{% endif %}>女</option></select></div>
+      <div class="field"><label>性格特点</label><input name="child_personality" value="{{ draft.get('child_personality','') }}"></div>
+      <div class="field wide"><label>兴趣爱好</label><input name="child_hobbies" value="{{ draft.get('child_hobbies','') }}"></div>
+      <div class="field wide"><label>最近经历</label><textarea name="recent_experience">{{ draft.get('recent_experience','') }}</textarea></div>
+      <div class="field wide"><label>故事主题</label><input name="story_theme" value="{{ draft.get('story_theme','') }}"></div>
+      <div class="field wide"><label>补充要求</label><textarea name="supplementary_requirements">{{ draft.get('supplementary_requirements','') }}</textarea></div>
+      <div class="field wide"><label>孩子照片（可选，最多2张）</label><input name="photos" type="file" accept="image/*" multiple></div>
+    </div>
+    <label class="consent"><input type="checkbox" name="guardian_consent" value="yes"> 我是孩子的监护人或已获得监护人授权，并同意仅将照片用于本次绘本生成及后续保存。</label>
+    <button id="submitButton" type="submit">确认并提交生成</button>
+    <div id="status" class="status"></div>
+  </form>
+  {% endif %}
+</main>
+<script>
+const form=document.getElementById('confirmForm');
+if(form){form.addEventListener('submit',async(e)=>{
+  e.preventDefault();const button=document.getElementById('submitButton');const status=document.getElementById('status');
+  const files=form.querySelector('[name=photos]').files;
+  if(files.length>2){status.textContent='最多上传2张照片';status.style.display='block';return}
+  if(files.length>0&&!form.querySelector('[name=guardian_consent]').checked){status.textContent='上传照片前请确认监护人授权';status.style.display='block';return}
+  button.disabled=true;status.textContent='正在提交并进行照片审核...';status.style.display='block';
+  try{
+    const response=await fetch(location.href,{method:'POST',body:new FormData(form)});
+    const data=await response.json();
+    if(!response.ok||!data.success)throw new Error(data.error||'提交失败');
+    status.textContent=`已进入队列，前面还有 ${data.queue_position} 本，预计等待约 ${Math.max(1,Math.ceil(data.estimated_wait_seconds/60))} 分钟。`;
+    button.style.display='none';
+    if(data.status_url)poll(data.status_url,status);
+  }catch(error){status.textContent=error.message;button.disabled=false}
+})}
+async function poll(url,node){
+  try{
+    const response=await fetch(url);const data=await response.json();const task=data.task||{};
+    if(task.status==='done'){node.textContent='绘本已经生成完成，文件将通过微信客服发送给您。';return}
+    if(task.status==='needs_manual_review'){node.textContent='生成遇到问题，系统已通知工作人员处理。';return}
+    const wait=task.estimated_wait_seconds?`，预计等待约 ${Math.max(1,Math.ceil(task.estimated_wait_seconds/60))} 分钟`:'';
+    node.textContent=`正在处理：${task.step||task.status||'排队中'}${wait}`;
+  }catch(_){}
+  setTimeout(()=>poll(url,node),8000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>操作教程管理</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}main{max-width:980px;margin:auto;padding:36px 24px}.back{color:#166534;text-decoration:none}.muted{color:#68747c;line-height:1.6}.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.module-list{display:grid;gap:16px;margin-top:22px}.module{padding:20px;background:#fff;border:1px solid #dce2e6;border-radius:12px}.module-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.module h2{margin:0;font-size:20px}.status{font-size:13px;color:#52705a}.status.off{color:#9a5a25}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.full{grid-column:1/-1}label{display:grid;gap:6px;font-size:14px;font-weight:600}input,textarea{box-sizing:border-box;width:100%;padding:9px;border:1px solid #cbd5dc;border-radius:7px;font:inherit;font-weight:400}textarea{min-height:90px;resize:vertical}.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.row label{display:flex;align-items:center;gap:7px}.row input[type=checkbox]{width:auto}.save{border:0;border-radius:7px;padding:10px 16px;background:#166534;color:#fff;font:inherit;cursor:pointer}.save:disabled{opacity:.55;cursor:wait}.notice{min-height:22px;color:#166534;font-size:14px}.error{color:#b42318}@media(max-width:700px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+  </style>
+</head>
+<body><main>
+  <p><a class="back" href="/internal/admin">← 返回后台功能入口</a></p>
+  <div class="toolbar"><div><h1>操作教程管理</h1><p class="muted">修改后保存即可更新网站教程和教程问答使用的知识内容。</p></div><button class="save" type="button" onclick="loadTutorials()">刷新内容</button></div>
+  <div id="notice" class="notice"></div><div id="modules" class="module-list">正在加载教程模块…</div>
+</main>
+<script>
+const csrfToken=document.querySelector('meta[name="csrf-token"]').content;
+const modulesBox=document.getElementById('modules');const notice=document.getElementById('notice');
+function escapeHtml(value){const node=document.createElement('div');node.textContent=String(value||'');return node.innerHTML}
+function arrayText(items){return (Array.isArray(items)?items:[]).join('\n')}
+function faqText(items){return (Array.isArray(items)?items:[]).map(item=>`${item.question||''}\n${item.answer||''}`).join('\n\n')}
+function parseLines(value){return String(value||'').split(/\r?\n/).map(item=>item.trim()).filter(Boolean)}
+function parseFaqs(value){return String(value||'').split(/\r?\n\s*\r?\n/).map(block=>{const lines=block.split(/\r?\n/).map(item=>item.trim()).filter(Boolean);return {question:lines.shift()||'',answer:lines.join('\n')}}).filter(item=>item.question)}
+function renderModules(modules){modulesBox.innerHTML=modules.map(module=>{const content=module.content||{};return `<section class="module" data-slug="${escapeHtml(module.slug)}"><div class="module-head"><h2>${escapeHtml(module.icon)} ${escapeHtml(module.title)}</h2><span class="status ${module.is_published?'':'off'}">${module.is_published?'已发布':'未发布'}</span></div><div class="grid"><label>图标<input data-field="icon" maxlength="16" value="${escapeHtml(module.icon)}"></label><label>排序<input data-field="sort_order" type="number" value="${Number(module.sort_order)||0}"></label><label class="full">模块名称<input data-field="title" maxlength="80" value="${escapeHtml(module.title)}"></label><label class="full">简短说明<input data-field="summary" maxlength="300" value="${escapeHtml(module.summary)}"></label><label class="full">模块介绍<textarea data-field="intro">${escapeHtml(content.intro)}</textarea></label><label>操作步骤（每行一项）<textarea data-field="steps">${escapeHtml(arrayText(content.steps))}</textarea></label><label>使用提示（每行一项）<textarea data-field="tips">${escapeHtml(arrayText(content.tips))}</textarea></label><label class="full">常见问题（每组两行：第一行问题、后续行为答案；空行分隔）<textarea data-field="faqs">${escapeHtml(faqText(content.faqs))}</textarea></label></div><div class="row"><label><input data-field="is_published" type="checkbox" ${module.is_published?'checked':''}> 在网站发布</label><button class="save" type="button" onclick="saveModule('${escapeHtml(module.slug)}')">保存此模块</button></div></section>`}).join('')||'暂无教程模块';}
+function valueOf(card,field){const el=card.querySelector(`[data-field="${field}"]`);return el?el.value:''}
+async function loadTutorials(){notice.textContent='正在加载…';notice.className='notice';try{const response=await fetch('/api/admin/tutorials');const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'加载失败');renderModules(data.modules||[]);notice.textContent='';}catch(error){notice.textContent=error.message||'加载失败';notice.className='notice error';}}
+async function saveModule(slug){const card=modulesBox.querySelector(`[data-slug="${slug}"]`);if(!card)return;const button=card.querySelector('.save');const content={intro:valueOf(card,'intro').trim(),steps:parseLines(valueOf(card,'steps')),tips:parseLines(valueOf(card,'tips')),faqs:parseFaqs(valueOf(card,'faqs'))};const payload={icon:valueOf(card,'icon').trim(),sort_order:Number(valueOf(card,'sort_order'))||0,title:valueOf(card,'title').trim(),summary:valueOf(card,'summary').trim(),content,is_published:card.querySelector('[data-field="is_published"]').checked};button.disabled=true;notice.textContent='正在保存…';notice.className='notice';try{const response=await fetch('/api/admin/tutorials/'+encodeURIComponent(slug),{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'保存失败');notice.textContent='已保存，网站教程和问答会使用最新内容。';await loadTutorials();}catch(error){notice.textContent=error.message||'保存失败';notice.className='notice error';}finally{button.disabled=false;}}
+loadTutorials();
+</script></body></html>

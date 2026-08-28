@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KidBookAI 管理后台</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#182026}
+    main{max-width:1000px;margin:auto;padding:48px 24px}.muted{color:#68747c;line-height:1.6}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+    .card{display:block;padding:22px;background:#fff;border:1px solid #dce2e6;border-radius:10px;color:inherit;text-decoration:none}
+    .card:hover{border-color:#166534;box-shadow:0 4px 16px #1f29370d}.card h2{margin:0 0 10px;font-size:20px}.card p{margin:0;color:#52606a;line-height:1.6}
+    @media(max-width:760px){.cards{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main>
+  <h1>管理后台</h1>
+  <p class="muted">请选择要处理的业务功能。</p>
+  <div class="cards">
+    <a class="card" href="/internal/admin/operations-dashboard">
+      <h2>运营看板</h2>
+      <p>查看在线用户、今日收入、注册与订单、生成任务状态，以及明确的统计口径。</p>
+    </a>
+    <a class="card" href="/internal/admin/customers">
+      <h2>客户管理</h2>
+      <p>按累计消费、注册时间、最近消费或订单数排序查看客户，不展示儿童和收货隐私信息。</p>
+    </a>
+    <a class="card" href="/internal/admin/orders">
+      <h2>订单管理</h2>
+      <p>查询订单、处理订单异常、退款标记与运营告警。</p>
+    </a>
+    <a class="card" href="/internal/admin/print-shops">
+      <h2>打印店管理</h2>
+      <p>维护合作打印店、配送范围及实物版运费参数。</p>
+    </a>
+    <a class="card" href="/internal/admin/voice-clone">
+      <h2>声音复刻管理</h2>
+      <p>查看排队与优先级、采购建议，并录入已购买的声音槽位。</p>
+    </a>
+    <a class="card" href="/internal/admin/user-benefits">
+      <h2>用户权益</h2>
+      <p>按账号 ID 查询账号，并发放一次免费购买任意服务的资格。</p>
+    </a>
+    <a class="card" href="/internal/admin/users">
+      <h2>账号管理</h2>
+      <p>创建不绑定手机号的账号，供用户使用账号和密码登录。</p>
+    </a>
+    <a class="card" href="/internal/admin/tutorials">
+      <h2>操作教程</h2>
+      <p>维护家长操作教程的模块内容，并控制是否在网站中发布。</p>
+    </a>
+  </div>
+</main></body>
+</html>

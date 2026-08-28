@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模拟微信支付</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#f4f6f8;color:#172027;margin:0;padding:24px}
+    main{max-width:520px;margin:8vh auto;background:#fff;border:1px solid #dfe4e8;border-radius:8px;padding:28px}
+    dl{display:grid;grid-template-columns:100px 1fr;gap:12px;margin:24px 0}dt{color:#68747d}dd{margin:0}
+    button{width:100%;border:0;border-radius:6px;padding:14px;background:#07c160;color:#fff;font-size:16px;font-weight:650;cursor:pointer}
+    .note{font-size:13px;color:#68747d;line-height:1.6}
+  </style>
+</head>
+<body>
+<main>
+  <h1>模拟微信支付</h1>
+  <p class="note">仅用于本地联调，不会产生真实扣款。</p>
+  <dl>
+    <dt>订单号</dt><dd>{{ order.order_no }}</dd>
+    <dt>绘本页数</dt><dd>{{ order.page_count }}页</dd>
+    <dt>支付金额</dt><dd>¥{{ "%.2f"|format(order.amount_cents / 100) }}</dd>
+  </dl>
+  <form method="post"><button type="submit">模拟支付成功</button></form>
+</main>
+</body>
+</html>
