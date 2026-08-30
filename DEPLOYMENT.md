@@ -6,23 +6,25 @@
 没有设置 `DATABASE_URL` 时会自动使用 `data/kidbookai.sqlite3`。
 
 ```powershell
-cd D:\KidBookAI\code
+cd D:\KidBookAI\KidBookAI-Global\code
 python backend\app.py
 ```
 
-内测网页：`http://localhost:5000/?token=<INTERNAL_WEB_TOKEN>`
+内测网页：`http://localhost:5001/?token=<INTERNAL_WEB_TOKEN>`
 
 模拟微信客服消息：
 
 ```powershell
 Invoke-RestMethod -Method Post `
-  -Uri "http://localhost:5000/api/wecom/mock/message" `
+  -Uri "http://localhost:5001/api/wecom/mock/message" `
   -Headers @{"X-Internal-Token"="<INTERNAL_WEB_TOKEN>"} `
   -ContentType "application/json" `
   -Body '{"external_user_id":"test-user","content":"你好"}'
 ```
 
 ## Docker Compose
+
+模板默认使用 5001 端口。GLOBAL_FREE_BETA=true 仅用于限时免费电子版活动：不会创建支付单，订单实收为 0；活动结束、恢复正常支付前必须改回 false。
 
 1. 将 `code/.env.example` 复制为 `code/.env`，替换所有必要的 `*`。
 2. 在项目根目录设置 `POSTGRES_PASSWORD`。

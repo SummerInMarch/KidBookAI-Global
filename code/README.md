@@ -69,12 +69,14 @@ cd D:\KidBookAI\KidBookAI-Global\code
 ## 本地启动
 
 ```powershell
-cd D:\KidBookAI\code
+cd D:\KidBookAI\KidBookAI-Global\code
 Copy-Item .env.example .env
 ..\envs\KidBookAI\python.exe backend\app.py
 ```
 
 本地联调使用：
+
+Global 免费 Beta 仅用于限时免费电子版活动：设置 GLOBAL_FREE_BETA=true 后，订单仍锁定商品原价但实收为 0，且不会创建支付单。活动结束、恢复正常支付前必须设回 false。
 
 ```dotenv
 MOCK_WECHAT_PAY=true
@@ -83,10 +85,10 @@ QUEUE_MODE=thread
 PHOTO_MODERATION_MODE=mock
 ```
 
-网页端直接访问 `http://localhost:5000/` 即可。内部管理与 mock 回调接口需要带 `INTERNAL_WEB_TOKEN`：
+网页端直接访问 `http://localhost:5001/` 即可。内部管理与 mock 回调接口需要带 `INTERNAL_WEB_TOKEN`：
 
 ```text
-http://localhost:5000/admin?token=<INTERNAL_WEB_TOKEN>
+http://localhost:5001/admin?token=<INTERNAL_WEB_TOKEN>
 ```
 
 自动化测试：

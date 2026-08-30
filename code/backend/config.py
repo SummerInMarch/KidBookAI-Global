@@ -155,6 +155,8 @@ INTERNAL_TEST_ACCOUNTS = tuple(
     item.strip() for item in os.environ.get("INTERNAL_TEST_ACCOUNTS", "520").split(",") if item.strip()
 )
 ENABLE_TEST_GENERATION = os.environ.get("ENABLE_TEST_GENERATION", "true").lower() in {"1", "true", "yes", "on"}
+# 海外内测期间，电子绘本免费生成；PayPal 上线后应关闭。
+GLOBAL_FREE_BETA = os.environ.get('GLOBAL_FREE_BETA', 'false').lower() in {'1', 'true', 'yes', 'on'}
 MOCK_WECHAT_PAY = os.environ.get("MOCK_WECHAT_PAY", "true").lower() in {"1", "true", "yes", "on"}
 # 支付渠道开关与 MOCK_* 独立：关闭后不展示入口，也拒绝创建新订单。
 WECHAT_PAY_ENABLED = os.environ.get("WECHAT_PAY_ENABLED", "true").lower() in {"1", "true", "yes", "on"}

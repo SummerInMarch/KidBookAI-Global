@@ -27,7 +27,7 @@ USER appuser
 
 # 7. Web服务健康检查（仅Web使用，Worker已在compose中禁用）
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')" || exit 1
 
 WORKDIR /app/backend
 # 8. 统一启动入口，根据SERVICE_TYPE自动选择启动web还是worker

@@ -501,17 +501,21 @@
 
 <div class="modal-overlay" id="paymentMethodModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="paymentMethodTitle">
   <div class="modal-card" style="max-width:380px">
-    <div class="m-head"><h3 id="paymentMethodTitle">选择支付方式</h3><span class="m-close" onclick="cancelPaymentMethod()">✕</span></div>
-    <p style="font-size:.9rem;color:var(--t2);margin:4px 0 14px">请选择一种支付方式后继续提交订单</p>
+    <div class="m-head"><h3 id="paymentMethodTitle">{% if global_free_beta %}Free beta{% else %}选择支付方式{% endif %}</h3><span class="m-close" onclick="cancelPaymentMethod()">✕</span></div>
+    <p style="font-size:.9rem;color:var(--t2);margin:4px 0 14px">{% if global_free_beta %}Free electronic books are available during the beta period.{% else %}请选择一种支付方式后继续提交订单{% endif %}</p>
     <div style="display:grid;gap:10px">
+      {% if global_free_beta %}
+      <button type="button" class="btn btn-submit" style="padding:14px;text-align:left" onclick="selectPaymentMethod('free_beta')">Start free beta<span style="float:right">›</span></button>
+      {% else %}
       {% if wechat_pay_enabled %}
       <button type="button" class="btn btn-submit" style="padding:14px;text-align:left" onclick="selectPaymentMethod('wechat')">💚 微信支付<span style="float:right">›</span></button>
       {% endif %}
       {% if alipay_enabled %}
       <button type="button" class="btn btn-outline" style="padding:14px;text-align:left" onclick="selectPaymentMethod('alipay')">🔷 支付宝支付<span style="float:right">›</span></button>
       {% endif %}
+      {% endif %}
     </div>
-    <button type="button" class="btn btn-outline" style="margin-top:12px;padding:10px" onclick="cancelPaymentMethod()">取消</button>
+    <button type="button" class="btn btn-outline" style="margin-top:12px;padding:10px" onclick="cancelPaymentMethod()">{% if global_free_beta %}Cancel{% else %}取消{% endif %}</button>
   </div>
 </div>
 
@@ -975,6 +979,7 @@ var fabTipShown=false, fabTipTimer=null;
 var readerBook=null, readerPageIndex=0, readerScope='auto', lastCompletedTaskId=null;
 var readerSwipeStartX=0, readerSwipeStartY=0, readerSwipeActive=false, readerSwipeSuppressClick=false;
 var userAddresses=[], editingAddressId=null, pendingSubmitPayload=null, pendingSubmitButton=null, selectedShippingAddressId='', selectedFlowerCouponCode='';
+var globalFreeBeta={{ 'true' if global_free_beta else 'false' }};
 var shippingDrawToken='', shippingDrawLabel='', shippingDrawMembership='';
 var shippingDrawPending=false;
 var fortuneAudioContext=null, fortuneSoundTimer=null, fortuneOutputGain=null, fortuneCompressor=null;
@@ -1209,6 +1214,7 @@ var BOOK_PRICES = {
   }
 };
 function selectedEdition(){
+  if(globalFreeBeta) return 'electronic';
   var input=document.querySelector('input[name="edition"]:checked');
   return input&&input.value==='physical'?'physical':'electronic';
 }
@@ -1845,6 +1851,7 @@ function showPaymentMethod(payload, btn, submitter, onCancel){
 function selectPaymentMethod(provider){
   if(!pendingPaymentPayload||!pendingPaymentButton) return;
   pendingPaymentProvider=provider;
+  if(provider==='free_beta'){ continueGuestPayment(); return; }
   fetch('/api/web/status').then(function(r){ return r.json(); }).then(function(d){
     if(d.success && d.status && d.status.is_guest){
       document.getElementById('paymentMethodModal').style.display='none';
@@ -1910,7 +1917,7 @@ function cancelPaymentMethod(){
 function submitGeneration(p, btn){
   if(btn.disabled) return;
   btn.disabled=true;
-  btn.textContent='正在审核并创建支付订单...';
+  btn.textContent=globalFreeBeta?'Creating your free beta book...':'正在审核并创建支付订单...';
   fetch('/api/web/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(r){return r.json()}).then(function(d){
     btn.disabled=false;
     if(!d.success){ alert(d.error||'生成失败'); btn.textContent='✨ 提交并生成绘本'; return; }

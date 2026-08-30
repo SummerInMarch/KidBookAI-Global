@@ -278,7 +278,7 @@ https://你的域名/api/miniapp/login
 https://你的域名/api/miniapp/books
 ```
 
-正式微信小程序通常要求配置 HTTPS 合法域名；直接使用公网 IP 加 `:5000` 仅适合临时调试。
+正式微信小程序通常要求配置 HTTPS 合法域名；直接使用公网 IP 加 `:5001` 仅适合临时调试。
 
 类型检查命令：
 
@@ -333,7 +333,7 @@ worker    RQ Worker
 ```bash
 docker compose ps
 docker compose logs --tail=100 web worker
-curl http://127.0.0.1:5000/health
+curl http://127.0.0.1:5001/health
 ```
 
 ## 10. 配置与密钥：`.env`、`secrets/`、`.dockerignore`

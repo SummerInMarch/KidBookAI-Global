@@ -2618,6 +2618,11 @@ class AppDatabase:
         return or_(Order.paid_at.is_not(None), Order.status.in_(paid_statuses))
 
     @staticmethod
+    def _non_beta_order_condition():
+        """Exclude free beta orders from real-payment metrics."""
+        return Order.provider != "free_beta"
+
+    @staticmethod
     def _charged_amount_expression():
         """实际收款额；历史订单尚未迁移时回退到原金额字段。"""
         return func.coalesce(Order.charged_amount_cents, Order.amount_cents)
@@ -2680,7 +2685,11 @@ class AppDatabase:
             real_task = ~BookTask.user_id.in_(internal_user_ids) if internal_user_ids else text("TRUE")
             registered_user = self._registered_user_condition()
             web_guest_user = self._web_guest_user_condition()
-            paid_user = User.id.in_(select(Order.user_id).where(valid_paid, real_order))
+            paid_user = User.id.in_(
+                select(Order.user_id).where(
+                    valid_paid, real_order, self._non_beta_order_condition()
+                )
+            )
             visitor_users = int(session.scalar(
                 select(func.count(User.id)).where(web_guest_user, real_user)
             ) or 0)
@@ -2706,13 +2715,13 @@ class AppDatabase:
             charged_amount = self._charged_amount_expression()
             paid_orders, paid_amount_cents, refunded_amount_cents = session.execute(
                 select(
-                    func.coalesce(func.sum(case((and_(paid_today, real_order), 1), else_=0)), 0),
-                    func.coalesce(func.sum(case((and_(paid_today, real_order, Order.status != "refunded"), charged_amount), else_=0)), 0),
-                    func.coalesce(func.sum(case((and_(paid_today, real_order, Order.status == "refunded"), charged_amount), else_=0)), 0),
+                    func.coalesce(func.sum(case((and_(paid_today, real_order, self._non_beta_order_condition()), 1), else_=0)), 0),
+                    func.coalesce(func.sum(case((and_(paid_today, real_order, self._non_beta_order_condition(), Order.status != "refunded"), charged_amount), else_=0)), 0),
+                    func.coalesce(func.sum(case((and_(paid_today, real_order, self._non_beta_order_condition(), Order.status == "refunded"), charged_amount), else_=0)), 0),
                 )
             ).one()
             total_valid_revenue = int(session.scalar(
-                select(func.coalesce(func.sum(case((and_(valid_paid, real_order), charged_amount), else_=0)), 0))
+                select(func.coalesce(func.sum(case((and_(valid_paid, real_order, self._non_beta_order_condition()), charged_amount), else_=0)), 0))
             ) or 0)
             task_rows = session.execute(
                 select(BookTask.status, func.count(BookTask.id)).where(real_task).group_by(BookTask.status)
@@ -2728,7 +2737,7 @@ class AppDatabase:
                 )
             ) or 0)
             funnel_confirmed_paid = int(session.scalar(
-                select(func.count(Order.id)).where(paid_today, real_order)
+                select(func.count(Order.id)).where(paid_today, real_order, self._non_beta_order_condition())
             ) or 0)
             funnel_completed = int(session.scalar(
                 select(func.count(BookTask.id)).where(
@@ -2891,7 +2900,11 @@ class AppDatabase:
                 elif metric == "registered_users":
                     statement = statement.where(self._registered_user_condition(), real_user)
                 else:
-                    paid_user = User.id.in_(select(Order.user_id).where(valid_paid, real_order))
+                    paid_user = User.id.in_(
+                        select(Order.user_id).where(
+                            valid_paid, real_order, self._non_beta_order_condition()
+                        )
+                    )
                     statement = statement.where(paid_user, real_user)
                 statement = statement.order_by(
                     (UserActivity.last_seen_at if metric in {"online_users", "active_today"} else User.created_at).desc()
@@ -2927,18 +2940,18 @@ class AppDatabase:
                 statement = select(Order, User).join(User, User.id == Order.user_id)
                 if metric == "revenue_today":
                     statement = statement.where(
-                        paid, Order.paid_at.is_not(None), Order.paid_at >= day_start, Order.status != "refunded", real_order
+                        paid, Order.paid_at.is_not(None), Order.paid_at >= day_start, Order.status != "refunded", real_order, self._non_beta_order_condition()
                     )
                 elif metric == "refunded_today":
                     statement = statement.where(
-                        Order.status == "refunded", Order.paid_at.is_not(None), Order.paid_at >= day_start, real_order
+                        Order.status == "refunded", Order.paid_at.is_not(None), Order.paid_at >= day_start, real_order, self._non_beta_order_condition()
                     )
                 elif metric == "total_revenue":
-                    statement = statement.where(valid_paid, real_order)
+                    statement = statement.where(valid_paid, real_order, self._non_beta_order_condition())
                 elif metric == "funnel_pending_payment":
                     statement = statement.where(Order.status == "pending_payment", Order.created_at >= day_start, real_order)
                 elif metric == "funnel_confirmed_paid":
-                    statement = statement.where(paid, Order.paid_at.is_not(None), Order.paid_at >= day_start, real_order)
+                    statement = statement.where(paid, Order.paid_at.is_not(None), Order.paid_at >= day_start, real_order, self._non_beta_order_condition())
                 statement = statement.order_by(Order.paid_at.desc(), Order.created_at.desc())
                 total = int(session.scalar(select(func.count()).select_from(statement.subquery())) or 0)
                 rows = session.execute(statement.offset((page - 1) * page_size).limit(page_size)).all()
@@ -2987,9 +3000,11 @@ class AppDatabase:
         selected_query_type = query_type if query_type in {"default", "phone"} else "default"
         paid = self._confirmed_payment_condition()
         valid_paid = and_(paid, Order.status != "refunded")
-        spend = func.coalesce(func.sum(case((valid_paid, self._charged_amount_expression()), else_=0)), 0).label("spend_cents")
-        paid_order_count = func.coalesce(func.sum(case((paid, 1), else_=0)), 0).label("paid_order_count")
-        last_paid_at = func.max(case((paid, Order.paid_at), else_=None)).label("last_paid_at")
+        real_paid = and_(paid, self._non_beta_order_condition())
+        real_valid_paid = and_(valid_paid, self._non_beta_order_condition())
+        spend = func.coalesce(func.sum(case((real_valid_paid, self._charged_amount_expression()), else_=0)), 0).label("spend_cents")
+        paid_order_count = func.coalesce(func.sum(case((real_paid, 1), else_=0)), 0).label("paid_order_count")
+        last_paid_at = func.max(case((real_paid, Order.paid_at), else_=None)).label("last_paid_at")
 
         sort_columns = {
             "spend": spend.desc(),

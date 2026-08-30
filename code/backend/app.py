@@ -29,7 +29,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 # 添加项目根目录到路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from config import SERVER_HOST, SERVER_PORT, OUTPUT_DIR, LOG_LEVEL, LOG_FORMAT, SECRET_KEY, UPLOAD_DIR, ALLOWED_EXTENSIONS, MAX_CONTENT_LENGTH, DATA_DIR, BASE_DIR, FRONTEND_DIR, ADMIN_USERNAME, ADMIN_PASSWORD, INTERNAL_WEB_TOKEN, INTERNAL_TEST_ACCOUNTS, MOCK_WECHAT_PAY, WECHAT_PAY_ENABLED, WECHAT_PAY_MCH_ID, ENABLE_TEST_GENERATION, IS_PRODUCTION, CUSTOMER_SERVICE_URL, ASR_MAX_AUDIO_BYTES, ASR_MAX_AUDIO_SECONDS, MOCK_ASR, CLONE_MAX_AUDIO_BYTES, VOICE_CLONE_RECORDING_TEXT, VOLCANO_CLONE_DEMO_TEXT, CLONE_MAX_WAIT_HOURS, ENABLE_VOICE_CLONE, LEGAL_ENTITY_NAME, PRIVACY_CONTACT_EMAIL, LEGAL_POLICY_VERSION, RATE_LIMIT_DEFAULT_PER_MINUTE, RATE_LIMIT_AUTH_PER_15_MINUTES, RATE_LIMIT_SMS_PER_HOUR, RATE_LIMIT_CHAT_PER_HOUR, RATE_LIMIT_VOICE_PER_MINUTE, RATE_LIMIT_UPLOAD_PER_HOUR, READER_MEDIA_BANDWIDTH_BYTES_PER_SECOND, TRUSTED_PROXY_COUNT, SMS_CODE_TTL_SECONDS, PUBLIC_BASE_URL, WECHAT_WEB_APP_ID, WECHAT_WEB_APP_SECRET, WECHAT_WEB_JSAPI_ENABLED, WECHAT_WEB_OAUTH_DOMAINS, WECHAT_WEB_OAUTH_CALLBACK_DOMAIN, SESSION_COOKIE_DOMAIN
+from config import SERVER_HOST, SERVER_PORT, OUTPUT_DIR, LOG_LEVEL, LOG_FORMAT, SECRET_KEY, UPLOAD_DIR, ALLOWED_EXTENSIONS, MAX_CONTENT_LENGTH, DATA_DIR, BASE_DIR, FRONTEND_DIR, ADMIN_USERNAME, ADMIN_PASSWORD, INTERNAL_WEB_TOKEN, INTERNAL_TEST_ACCOUNTS, GLOBAL_FREE_BETA, MOCK_WECHAT_PAY, WECHAT_PAY_ENABLED, WECHAT_PAY_MCH_ID, ENABLE_TEST_GENERATION, IS_PRODUCTION, CUSTOMER_SERVICE_URL, ASR_MAX_AUDIO_BYTES, ASR_MAX_AUDIO_SECONDS, MOCK_ASR, CLONE_MAX_AUDIO_BYTES, VOICE_CLONE_RECORDING_TEXT, VOLCANO_CLONE_DEMO_TEXT, CLONE_MAX_WAIT_HOURS, ENABLE_VOICE_CLONE, LEGAL_ENTITY_NAME, PRIVACY_CONTACT_EMAIL, LEGAL_POLICY_VERSION, RATE_LIMIT_DEFAULT_PER_MINUTE, RATE_LIMIT_AUTH_PER_15_MINUTES, RATE_LIMIT_SMS_PER_HOUR, RATE_LIMIT_CHAT_PER_HOUR, RATE_LIMIT_VOICE_PER_MINUTE, RATE_LIMIT_READER_MEDIA_PER_MINUTE, RATE_LIMIT_UPLOAD_PER_HOUR, READER_MEDIA_BANDWIDTH_BYTES_PER_SECOND, TRUSTED_PROXY_COUNT, SMS_CODE_TTL_SECONDS, PUBLIC_BASE_URL, WECHAT_WEB_APP_ID, WECHAT_WEB_APP_SECRET, WECHAT_WEB_JSAPI_ENABLED, WECHAT_WEB_OAUTH_DOMAINS, WECHAT_WEB_OAUTH_CALLBACK_DOMAIN, SESSION_COOKIE_DOMAIN
 from config import ALIPAY_ENABLED, MOCK_ALIPAY_PAY
 from api import WeChatHandler
 from api.miniapp import create_miniapp_blueprint
@@ -898,6 +898,7 @@ def _render_index_page(active_page: str = "home", initial_book_task_id: str = ""
             customer_service_url=CUSTOMER_SERVICE_URL,
             wechat_pay_enabled=WECHAT_PAY_ENABLED,
             alipay_enabled=ALIPAY_ENABLED,
+            global_free_beta=GLOBAL_FREE_BETA,
             active_page=active_page,
             initial_book_task_id=initial_book_task_id,
             web_session_authenticated=web_session_authenticated,
@@ -2033,20 +2034,19 @@ def web_generate():
         user_id = session.get('web_user_id')
         if not user_id:
             return jsonify({"success": False, "error": "请先初始化会话"}), 401
-        default_provider = "alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat"
-        payment_provider = str(data.get("payment_provider", default_provider) or default_provider).strip().lower()
-        if payment_provider not in {"wechat", "alipay"}:
-            return jsonify({"success": False, "error": "不支持的支付方式"}), 400
-        if payment_provider == "wechat" and not WECHAT_PAY_ENABLED:
-            return jsonify({"success": False, "error": "微信支付暂未启用，请选择支付宝支付"}), 503
-        if payment_provider == "alipay" and not ALIPAY_ENABLED:
-            return jsonify({
-                "success": False,
-                "error": "支付宝支付暂未启用，请选择微信支付",
-            }), 503
-        payment_is_mock = (
-            MOCK_ALIPAY_PAY if payment_provider == "alipay" else MOCK_WECHAT_PAY
-        )
+        if GLOBAL_FREE_BETA:
+            payment_provider = "free_beta"
+            payment_is_mock = True
+        else:
+            default_provider = "alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat"
+            payment_provider = str(data.get("payment_provider", default_provider) or default_provider).strip().lower()
+            if payment_provider not in {"wechat", "alipay"}:
+                return jsonify({"success": False, "error": "不支持的支付方式"}), 400
+            if payment_provider == "wechat" and not WECHAT_PAY_ENABLED:
+                return jsonify({"success": False, "error": "微信支付暂未启用，请选择支付宝支付"}), 503
+            if payment_provider == "alipay" and not ALIPAY_ENABLED:
+                return jsonify({"success": False, "error": "支付宝支付暂未启用，请选择微信支付"}), 503
+            payment_is_mock = MOCK_ALIPAY_PAY if payment_provider == "alipay" else MOCK_WECHAT_PAY
         chat_session_id = str(data.get("session_id", "")).strip()
         chat_context = {"photo_paths": [], "collected_info": {}}
         if chat_session_id:
@@ -2098,7 +2098,7 @@ def web_generate():
             return blocked
 
         page_count = int(data.get('page_count', 12))
-        edition = str(data.get('edition', 'electronic'))
+        edition = 'electronic' if GLOBAL_FREE_BETA else str(data.get('edition', 'electronic'))
         if edition not in ("electronic", "physical"):
             edition = "electronic"
         binding_type = str(data.get("binding_type", "") or "").strip().lower()
@@ -2175,7 +2175,7 @@ def web_generate():
         metadata = {
             "source": "web",
             "payment_provider": payment_provider,
-            "payment_mode": _web_payment_mode(payment_provider),
+            "payment_mode": "free_beta" if GLOBAL_FREE_BETA else _web_payment_mode(payment_provider),
         }
         if binding_type:
             metadata["binding_type"] = binding_type
@@ -2203,7 +2203,8 @@ def web_generate():
                 return jsonify({"success": False, "error": "该草稿已不可编辑，请刷新绘本馆后重试"}), 409
 
         base_amount_cents = shipping_quote["total_amount_cents"] if shipping_quote else price.amount_cents
-        flower_coupon_code = str(data.get("flower_coupon_code", "") or "").strip().upper()
+        # Beta 订单保留锁定原价用于校验，但不参与优惠券校验、预留或核销。
+        flower_coupon_code = "" if GLOBAL_FREE_BETA else str(data.get("flower_coupon_code", "") or "").strip().upper()
         flower_coupon = None
         flower_discount_cents = 0
         if flower_coupon_code:
@@ -2226,7 +2227,7 @@ def web_generate():
                 "discount_cents": flower_discount_cents,
             }
         amount_cents = base_amount_cents - flower_discount_cents
-        provider_code = "mock" if payment_is_mock else ("alipay" if payment_provider == "alipay" else "wechat_pay")
+        provider_code = "free_beta" if GLOBAL_FREE_BETA else ("mock" if payment_is_mock else ("alipay" if payment_provider == "alipay" else "wechat_pay"))
         can_reuse_draft_order = bool(
             existing_draft_order
             and existing_draft_order.get("provider") == provider_code
@@ -2245,6 +2246,7 @@ def web_generate():
             app_db.update_order(
                 order_id,
                 amount_cents=amount_cents,
+                charged_amount_cents=0 if GLOBAL_FREE_BETA else amount_cents,
                 page_count=page_count,
                 edition=edition,
                 draft=draft,
@@ -2258,6 +2260,7 @@ def web_generate():
                 user_id=user_id,
                 status="pending_payment",
                 amount_cents=amount_cents,
+                charged_amount_cents=0 if GLOBAL_FREE_BETA else None,
                 provider=provider_code,
                 product_code="book_generation",
                 page_count=page_count,
@@ -2271,6 +2274,31 @@ def web_generate():
                 app_db.reserve_flower_coupon(int(user_id), flower_coupon_code, order_id)
             except ValueError as exc:
                 return jsonify({"success": False, "error": str(exc)}), 409
+
+        if GLOBAL_FREE_BETA:
+            # Beta 订单直接进入正常生成流程；不创建支付单，也不触碰免单资格。
+            app_db.mark_order_paid(
+                order_id, provider_trade_no=f"free_beta_{uuid.uuid4().hex[:16]}"
+            )
+            prepared = book_service.prepare_paid_generation(
+                user_source="web",
+                external_user_id=str(user_id),
+                order_id=order_id,
+                book_request=draft,
+                user_id=user_id,
+            )
+            queue_details = generation_queue.enqueue(prepared.task_id)
+            return jsonify({
+                "success": True,
+                "requires_payment": False,
+                "payment_provider": "free_beta",
+                "task_id": prepared.task_id,
+                "order_id": order_id,
+                "amount_cents": 0,
+                "locked_amount_cents": amount_cents,
+                "bill": customer_shipping_quote(shipping_quote),
+                **queue_details,
+            })
 
         free_purchase = _redeem_free_purchase(user_id, order_id)
         if free_purchase:
@@ -2643,7 +2671,6 @@ def web_membership_order():
             },
         )
         order = app_db.get_order(order_id)
-
         free_purchase = _redeem_free_purchase(user_id, order_id)
         if free_purchase:
             result = app_db.grant_membership(user_id, plan.level, plan.days, plan.period)

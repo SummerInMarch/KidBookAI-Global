@@ -62,7 +62,7 @@ from backend.user import EntitlementService
 from backend.core.redaction import redact_text
 from backend.user.sms_service import PhoneVerificationService
 from backend.core.queue_service import GenerationQueue
-from backend.core.datastore import Asset, BookTask
+from backend.core.datastore import Asset, BookTask, FlowerCoupon
 from backend.book.reader_service import BookReaderService
 from backend.book.book_service import BookGenerationService
 from backend.book.generate_book import _extract_generated_book_title
@@ -1226,6 +1226,85 @@ class PlatformFlowTest(unittest.TestCase):
         self.assertEqual(order["amount_cents"], 1990)
         self.assertEqual(order["charged_amount_cents"], 0)
 
+    def test_global_free_beta_book_skips_entitlements_coupons_and_revenue(self):
+        client = app_module.app.test_client()
+        user_id = app_module.app_db.ensure_user("test", f"free-beta-{uuid.uuid4().hex}")
+        csrf_token = "test-free-beta-csrf"
+        coupon_code = f"BETA{uuid.uuid4().hex[:12].upper()}"
+        with client.session_transaction() as session_data:
+            session_data["csrf_token"] = csrf_token
+            session_data["web_user_id"] = user_id
+        app_module.app_db.grant_free_purchase(user_id)
+        with app_module.app_db.session_scope() as db_session:
+            db_session.add(FlowerCoupon(
+                user_id=user_id,
+                code=coupon_code,
+                coupon_type="discount_5",
+                discount_cents=500,
+                min_order_cents=5000,
+                status="active",
+                expires_at=datetime.utcnow() + timedelta(days=1),
+            ))
+        dashboard_before = app_module.app_db.get_admin_dashboard()
+
+        with (
+            patch.object(app_module, "GLOBAL_FREE_BETA", True),
+            patch.object(
+                app_module.generation_queue,
+                "enqueue",
+                return_value={"queue_position": 1, "estimated_wait_seconds": 0},
+            ),
+            patch.object(app_module.app_db, "get_usable_flower_coupon") as coupon_lookup,
+            patch.object(app_module.app_db, "reserve_flower_coupon") as coupon_reserve,
+        ):
+            response = client.post(
+                "/api/web/generate",
+                json={
+                    "child_name": "Beta Mina",
+                    "child_age": "6",
+                    "child_gender": "女",
+                    "page_count": 12,
+                    "edition": "physical",
+                    "binding_type": "wireless",
+                    "payment_provider": "alipay",
+                    "flower_coupon_code": coupon_code,
+                },
+                headers={"X-CSRF-Token": csrf_token},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertTrue(payload["success"])
+        self.assertFalse(payload["requires_payment"])
+        self.assertEqual(payload["amount_cents"], 0)
+        self.assertEqual(payload["locked_amount_cents"], 1990)
+        self.assertIsNotNone(app_module.app_db.get_book_task(payload["task_id"]))
+        order = app_module.app_db.get_order(payload["order_id"])
+        self.assertEqual(order["edition"], "electronic")
+        self.assertEqual(order["provider"], "free_beta")
+        self.assertEqual(order["amount_cents"], 1990)
+        self.assertEqual(order["charged_amount_cents"], 0)
+        self.assertTrue(order["provider_trade_no"].startswith("free_beta_"))
+        self.assertEqual(app_module.app_db.get_free_purchase_summary(user_id)["remaining_uses"], 1)
+        coupon_lookup.assert_not_called()
+        coupon_reserve.assert_not_called()
+        with app_module.app_db.session_scope() as db_session:
+            coupon = db_session.scalar(select(FlowerCoupon).where(FlowerCoupon.code == coupon_code))
+            self.assertEqual(coupon.status, "active")
+
+        dashboard = app_module.app_db.get_admin_dashboard()
+        self.assertNotIn(
+            user_id,
+            [item["user_id"] for item in app_module.app_db.get_admin_dashboard_detail("paid_users")["items"]],
+        )
+        self.assertEqual(dashboard["user_segments"]["paid"], dashboard_before["user_segments"]["paid"])
+        self.assertEqual(dashboard["paid_orders_today"], dashboard_before["paid_orders_today"])
+        self.assertEqual(dashboard["revenue_today_cents"], dashboard_before["revenue_today_cents"])
+        self.assertEqual(dashboard["total_valid_revenue_cents"], dashboard_before["total_valid_revenue_cents"])
+        customer = app_module.app_db.list_admin_customers(query=str(user_id))["customers"][0]
+        self.assertEqual(customer["spend_cents"], 0)
+        self.assertEqual(customer["paid_order_count"], 0)
+
     def test_free_physical_book_validates_locked_total_not_zero_charge(self):
         user_id = app_module.app_db.ensure_user("test", f"free-print-{uuid.uuid4().hex}")
         shipping_quote = {
@@ -1640,6 +1719,7 @@ class PlatformFlowTest(unittest.TestCase):
             expires_in_seconds=1800,
         )
         with (
+            patch.object(app_module, "GLOBAL_FREE_BETA", False),
             patch.object(app_module, "ALIPAY_ENABLED", True),
             patch.object(app_module, "MOCK_ALIPAY_PAY", False),
             patch.object(app_module.alipay_payments, "create_web_payment", return_value=link) as create,
@@ -2101,6 +2181,13 @@ class PlatformFlowTest(unittest.TestCase):
         )
         app_module.app_db.update_book_task(task_id, status="done", output_pdf_path=str(pdf_path))
 
+        with patch.object(
+            app_module.rate_limiter,
+            "check",
+            return_value=SimpleNamespace(allowed=False, retry_after=10),
+        ):
+            limited = client.get(f"/api/web/books/{task_id}/pages/1")
+        self.assertEqual(limited.status_code, 429)
         detail = client.get(f"/api/web/books/{task_id}/detail")
         self.assertEqual(detail.status_code, 200)
         book = detail.get_json()["book"]
@@ -2295,6 +2382,7 @@ class CommunityFlowTest(unittest.TestCase):
         user_id = app_module.app_db.ensure_user("web", f"community-flower-{uuid.uuid4().hex[:10]}")
         client = self._client_for(user_id)
         with (
+            patch.object(app_module, "GLOBAL_FREE_BETA", False),
             patch.object(app_module, "ALIPAY_ENABLED", True),
             patch.object(app_module, "MOCK_ALIPAY_PAY", True),
         ):
