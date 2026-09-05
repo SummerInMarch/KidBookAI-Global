@@ -136,6 +136,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .hero-greeting i{color:#e8a73e;font-style:normal}
 .hero-kicker{display:block;margin-bottom:9px;padding:0;border-radius:0;background:transparent;color:#987952;font-size:.75rem;font-weight:800;letter-spacing:.12em;transform:none}
 .hero-text h1{max-width:520px;margin-bottom:16px;color:#30372d;font-family:'STKaiti','KaiTi','Songti SC',serif;font-size:clamp(2.25rem,3.25vw,3.3rem);font-weight:700;line-height:1.14;letter-spacing:-.035em}
+html[lang="en"] .hero-text h1,html[lang="en"] .journey-head h2{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.03em}
 .hero-text h1 span{display:block;margin-top:5px;color:#bb654f}
 .hero-text>p{max-width:490px;margin-bottom:22px;color:#69695d;font-size:.94rem;line-height:1.72}
 .btn-hero{

@@ -1,24 +1,27 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>绘芽 - 儿童绘本定制</title>
+<title>StorySprout — Personalized Storybooks for Children</title>
 <link rel="stylesheet" href="/static/style.css?v=20260816-community-reader-1">
-<link rel="stylesheet" href="/static/ui-refresh.css?v=20260818-mobile-nav-3">
-<script src="/static/i18n.js?v=20260826-global-1" defer></script>
+<link rel="stylesheet" href="/static/ui-refresh.css?v=20260830-global-1">
+<script src="/static/i18n.js?v=20260830-global-17" defer></script>
 <script src="/static/address_regions.js?v=20260727-1"></script>
 </head>
 <body class="page-{{ active_page|default('home') }}{% if not web_session_authenticated %} auth-required{% endif %}">
-<a class="brand-corner-logo global-brand" href="/" aria-label="StorySprout home">✦ StorySprout</a>
+<a class="brand-corner-logo global-brand" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
+  <img src="/static/images/truemiwa-wordmark.png?v=20260830-1" alt="TrueMiwa">
+</a>
 <style>
-  .brand-corner-logo{position:fixed;top:128px;left:max(24px,calc(50% - 870px));z-index:1000;display:block;width:100px;height:100px;opacity:.5;transition:opacity .2s ease,transform .2s ease}
-  .brand-corner-logo:hover,.brand-corner-logo:focus-visible{opacity:.8;transform:scale(1.04)}
-  .global-brand{display:flex;align-items:center;justify-content:center;width:auto;height:auto;padding:8px 11px;border:1px solid rgba(49,92,73,.22);border-radius:999px;background:rgba(255,253,248,.88);color:#315c49;font-size:.76rem;font-weight:700;text-decoration:none;white-space:nowrap}
+  .brand-corner-logo{position:fixed;top:128px;left:max(24px,calc(50% - 870px));z-index:1000;display:flex;align-items:center;justify-content:center;width:142px;height:50px;opacity:.78;transition:opacity .2s ease,transform .2s ease}
+  .brand-corner-logo:hover,.brand-corner-logo:focus-visible{opacity:1;transform:scale(1.04)}
+  .global-brand{padding:7px 12px;border:1px solid rgba(49,92,73,.22);border-radius:999px;background:rgba(255,253,248,.9);box-shadow:0 7px 18px rgba(60,74,48,.1);text-decoration:none}
+  .global-brand img{display:block;width:118px;height:auto}
   body.auth-required .brand-corner-logo,body.auth-required .nav,body.auth-required #mainContent,body.auth-required .modal-overlay:not(#authModal){display:none!important}
   body.auth-required #authModal{display:flex!important}
-  @media (max-width:640px){.brand-corner-logo{top:84px;left:12px;width:56px;height:56px}}
+  @media (max-width:640px){.brand-corner-logo{top:84px;left:12px;width:112px;height:40px}.global-brand{padding:5px 9px}.global-brand img{width:92px}}
 </style>
 
 <!-- 导航 -->
@@ -38,7 +41,7 @@
       <label class="locale-switcher" title="Language"><span aria-hidden="true">🌐</span><select id="localeSelector" onchange="window.KidBookI18n.setLocale(this.value)"><option value="en">English</option><option value="zh-CN">中文</option></select></label>
       <button class="nav-pill nav-pill-vip" type="button" onclick="openMembership()">✨ VIP</button>
       <button class="nav-pill" id="navUserBtn" onclick="toggleAccount()">👤 我的</button>
-      <button class="nav-pill nav-pill-outline" onclick="toggleFeedback()">💬 反馈</button>
+      <button class="nav-pill nav-pill-outline" onclick="toggleFeedback()">💬 Feedback</button>
     </div>
     <button class="nav-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
   </div>
@@ -60,7 +63,7 @@
           <a class="btn btn-hero" href="#" onclick="go('create');return false"><span class="hero-cta-icon" aria-hidden="true">✦</span> 变出我们的故事 <span aria-hidden="true">→</span></a>
           <div class="hero-trust" aria-label="服务特点"><span>7 分钟完成设定</span><span>孩子专属主角</span><span>可印刷收藏</span></div>
         </div>
-        <div class="hero-visual"><img src="/static/hero-magic-book.png?v=20260811-home-restore-1" alt="孩子和森林小狐狸围坐在发光的魔法绘本前"><span class="hero-magic-note">✦ 今日魔法已就绪</span></div>
+        <div class="hero-visual"><img src="/static/images/hero-story-world.png?v=20260905-1" alt="一本发光的故事书展开奇幻冒险世界"><span class="hero-magic-note">✦ 今日魔法已就绪</span></div>
       </div>
       <div class="journey-head"><span>小小冒险，只要三步</span><h2>一起完成第一本专属故事</h2><p>不会写故事也没关系，小绘会一路陪着你。</p></div>
       <div class="steps">
@@ -79,19 +82,19 @@
   <section class="page {% if active_page == 'community' %}active{% endif %}" id="pg-community">
     <div class="pg-inner community-page">
       <div class="community-hero">
-        <div class="community-hero-copy"><span class="page-eyebrow">STORY GARDEN</span><h2>把温暖的故事，<em>种进社区</em></h2><p>在这里遇见其他家庭的完整绘本，读到喜欢的故事，就送上一朵花吧。</p><div class="community-hero-tags"><span>✦ 完整公开</span><span>🌼 友善互动</span><span>📖 一起共读</span></div></div>
-        <div class="community-hero-art" aria-hidden="true"><i>🌼</i><i>✦</i><i>☁</i><span>故事<br>花园</span></div>
+        <div class="community-hero-copy"><span class="page-eyebrow">STORY GARDEN</span><h2>Plant warm <em>stories in the community</em></h2><p>Discover full storybooks from other families and send a flower to stories you love.</p><div class="community-hero-tags"><span>✦ Shared in full</span><span>🌼 Kind interactions</span><span>📖 Read together</span></div></div>
+        <div class="community-hero-art" aria-hidden="true"><i>🌼</i><i>✦</i><i>☁</i><span>Story<br>Garden</span></div>
         <div class="flower-panel">
-          <div class="flower-count"><span>我的花朵</span><strong id="flowerBalance">—</strong><small>朵</small></div>
-          <button class="btn btn-sm-rose" id="dailyFlowerBtn" type="button" onclick="claimDailyFlower()">领取今日 1 朵花</button><button class="btn btn-sm-lav" type="button" onclick="buyFlowerPack()">1 元购买 10 朵</button>
+          <div class="flower-count"><span>My flowers</span><strong id="flowerBalance">—</strong><small>flowers</small></div>
+          <button class="btn btn-sm-rose" id="dailyFlowerBtn" type="button" onclick="claimDailyFlower()">Claim today&apos;s flower</button><button class="btn btn-sm-lav" type="button" onclick="buyFlowerPack()">Buy 10 flowers for ¥1</button>
         </div>
       </div>
       <div class="flower-actions-panel">
-        <div class="flower-actions-intro"><span class="flower-title-icon">✿</span><div><strong>花朵小铺</strong><span>花朵不可提现，可用于送花或下次购买时兑换优惠。</span></div></div>
+        <div class="flower-actions-intro"><span class="flower-title-icon">✿</span><div><strong>Flower shop</strong><span>Flowers cannot be redeemed for cash. Use them to support stories or unlock a discount on a future purchase.</span></div></div>
         <div class="flower-offers">
-          <button type="button" data-redeem-flower="shipping_3"><b>30 朵</b><span>运费减 3 元 · 实物版满39元</span></button>
-          <button type="button" data-redeem-flower="discount_5"><b>50 朵</b><span>5 元优惠券 · 满50元</span></button>
-          <button type="button" data-redeem-flower="discount_99"><b>100 朵</b><span>9.9 元优惠券 · 满99元</span></button>
+          <button type="button" data-redeem-flower="shipping_3"><b>30 flowers</b><span>¥3 off shipping · printed books from ¥39</span></button>
+          <button type="button" data-redeem-flower="discount_5"><b>50 flowers</b><span>¥5 coupon · orders from ¥50</span></button>
+          <button type="button" data-redeem-flower="discount_99"><b>100 flowers</b><span>¥9.9 coupon · orders from ¥99</span></button>
         </div>
         <div class="flower-coupons" id="flowerCoupons"></div>
       </div>
@@ -145,13 +148,13 @@
           </div>
           <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handleUpload(event)">
           <div class="photo-preview" id="photoPreview"></div>
-          <label class="consent"><input type="checkbox" id="guardianConsent"> 我是孩子的监护人或已获监护人授权，并同意按<a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童个人信息保护规则</a>处理照片</label>
+          <label class="consent"><input type="checkbox" id="guardianConsent"> 我是孩子的监护人或已获监护人授权，并同意按<a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童隐私规则</a>处理照片。</label>
           <div class="photo-status" id="photoStatus"></div>
         </div>
 
         <div class="submit-area">
           <div class="page-selector">
-            <label style="font-weight:600;margin-bottom:10px;display:block">📦 选择绘本套餐</label>
+            <label style="font-weight:600;margin-bottom:10px;display:block">📦 Choose your storybook</label>
             <div style="margin-bottom:14px">
               <label style="font-weight:600;display:block;margin-bottom:8px">版本选择</label>
               <div class="edition-toggle" role="group" aria-label="版本选择">
@@ -163,7 +166,7 @@
                 </label>
                 <label class="edition-option active" id="editionPhysical">
                   <input type="radio" name="edition" value="physical" hidden checked onchange="onEditionChange()">
-                  <span class="edition-icon">印</span>
+                  <span class="edition-icon">🖨️</span>
                   <span class="edition-label">实物版+电子版</span>
                   <span class="edition-desc">印刷邮寄 + PDF</span>
                 </label>
@@ -222,11 +225,11 @@
             </div>
             <div class="price-detail" id="priceDetail" style="margin-top:8px;font-size:.82rem;color:var(--t2)"></div>
             <div class="shipping-note" id="shippingNote" style="display:block;margin-top:8px;font-size:.8rem;color:#888;background:#f9f7f1;padding:8px 12px;border-radius:8px">
-              📦 实物版价格不含运费。提交纸质版绘本时可先抽取本单运费折扣。
+              📦 Shipping is not included for printed books. You can draw for a shipping discount before ordering.
             </div>
             <div id="flowerCouponCheckout" style="display:none;margin-top:10px;font-size:.8rem;color:var(--t2)"></div>
           </div>
-          <button class="btn btn-submit" id="btnSubmit" onclick="doSubmit()">✨ 提交并生成绘本</button>
+          <button class="btn btn-submit" id="btnSubmit" onclick="doSubmit()">✨ Create my storybook</button>
         </div>
 
       </div>
@@ -249,7 +252,7 @@
           <input type="file" id="chatPhotoInput" accept="image/*" multiple style="display:none" onchange="uploadChatPhoto()">
           <button class="chat-upload-btn" onclick="document.getElementById('chatPhotoInput').click()" title="上传照片">📎</button>
           <input type="text" class="chat-input" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendChat()">
-          <button class="chat-send" onclick="sendChat()">发送</button>
+          <button class="chat-send" onclick="sendChat()">Send</button>
         </div>
       </div>
     </div>
@@ -260,35 +263,35 @@
   <section class="page {% if active_page == 'tutorial' %}active{% endif %}" id="pg-tutorial">
     <div class="pg-inner tutorial-page">
       <div class="tutorial-heading">
-        <span class="page-eyebrow">HOW TO USE HUIYA</span>
-        <h2>操作教程</h2>
-        <p>按模块了解绘芽的每一项功能，也可以查看绘本社区的分享与花朵使用说明。</p>
+        <span class="page-eyebrow">HOW TO USE STORYSPROUT</span>
+        <h2>How it works</h2>
+        <p>Explore each StorySprout feature and learn how sharing and flowers work in the community.</p>
       </div>
       <div class="tutorial-main">
         <div class="tutorial-content">
           <div id="tutorialHomeView">
-            <div class="tutorial-welcome"><span>🧭</span><div><strong>从想了解的功能开始吧</strong><p>点击下方模块，查看清晰的操作步骤和使用提示。</p></div></div>
-            <div id="tutorialModuleGrid" class="tutorial-module-grid"><div class="loading">正在准备教程...</div></div>
+            <div class="tutorial-welcome"><span>🧭</span><div><strong>Start with what you would like to learn</strong><p>Choose a module below for clear steps and helpful tips.</p></div></div>
+            <div id="tutorialModuleGrid" class="tutorial-module-grid"><div class="loading">Preparing the guide...</div></div>
           </div>
           <div id="tutorialDetailView" style="display:none">
-            <button class="tutorial-back" type="button" onclick="showTutorialHome()">← 返回教程首页</button>
+            <button class="tutorial-back" type="button" onclick="showTutorialHome()">← Back to the guide</button>
             <div id="tutorialDetail"></div>
           </div>
         </div>
         <aside class="tutorial-ask-card">
           <span class="tutorial-ask-icon">✨</span>
-          <h3>还有其他问题？</h3>
-          <p>问问教程助手，它会根据当前操作教程为你解答。</p>
+          <h3>Have another question?</h3>
+          <p>Ask the guide assistant. It will answer using the guide you are viewing.</p>
           <div class="tutorial-quick-questions">
-            <button type="button" onclick="askTutorialQuick('怎么查看绘本生成进度？')">查看生成进度</button>
-            <button type="button" onclick="askTutorialQuick('怎样公开绘本到社区？')">公开绘本</button>
-            <button type="button" onclick="askTutorialQuick('花朵可以提现吗？')">花朵使用</button>
-            <button type="button" onclick="askTutorialQuick('声音复刻怎么使用？')">声音复刻</button>
-            <button type="button" onclick="askTutorialQuick('怎样下载 PDF？')">下载 PDF</button>
+            <button type="button" onclick="askTutorialQuick('How can I check my storybook creation progress?')">Check creation progress</button>
+            <button type="button" onclick="askTutorialQuick('How do I share a storybook with the community?')">Share a storybook</button>
+            <button type="button" onclick="askTutorialQuick('How do flowers work?')">How flowers work</button>
+            <button type="button" onclick="askTutorialQuick('How do I use voice cloning?')">Use voice cloning</button>
+            <button type="button" onclick="askTutorialQuick('How do I download a PDF?')">Download a PDF</button>
           </div>
-          <label class="sr-only" for="tutorialQuestion">输入操作问题</label>
-          <textarea id="tutorialQuestion" maxlength="500" placeholder="例如：怎样修改收货地址？"></textarea>
-          <button id="tutorialAskButton" class="btn btn-submit tutorial-ask-button" type="button" onclick="askTutorialQuestion()">询问教程助手</button>
+          <label class="sr-only" for="tutorialQuestion">Ask a question about using StorySprout</label>
+          <textarea id="tutorialQuestion" maxlength="500" placeholder="For example: How do I edit a shipping address?"></textarea>
+          <button id="tutorialAskButton" class="btn btn-submit tutorial-ask-button" type="button" onclick="askTutorialQuestion()">Ask the guide</button>
           <div id="tutorialAnswer" class="tutorial-answer" style="display:none" aria-live="polite"></div>
         </aside>
       </div>
@@ -308,7 +311,7 @@
           <button class="library-filter" type="button" data-filter="expired" onclick="filterLibrary('expired',this)">过期绘本</button>
           <button class="library-filter" type="button" data-filter="draft" onclick="filterLibrary('draft',this)">草稿箱</button>
         </div>
-        <a class="library-create-link" href="#" onclick="go('create');return false">＋ 创作新故事</a>
+        <a class="library-create-link" href="#" onclick="go('create');return false">＋ Create a new story</a>
       </div>
       <div class="books-grid" id="booksGrid"><div class="loading">正在打开故事书架...</div></div>
     </div>
@@ -316,15 +319,15 @@
 
   <!-- ===== 我的订单 ===== -->
   <section class="page {% if active_page == 'orders' %}active{% endif %}" id="pg-orders">
-    <div class="pg-inner orders-page"><div class="page-heading"><span class="page-eyebrow">BOOK JOURNEY</span><h2 class="sec-title">我的订单</h2><p>从印刷到送达，随时看看绘本走到哪里啦。</p></div><div class="orders-list" id="ordersList"><div class="loading">正在查看订单...</div></div></div>
+    <div class="pg-inner orders-page"><div class="page-heading"><span class="page-eyebrow">BOOK JOURNEY</span><h2 class="sec-title">My orders</h2><p>From printing to delivery, keep track of where your storybook is at any time.</p></div><div class="orders-list" id="ordersList"><div class="loading">Loading orders...</div></div></div>
   </section>
 </main>
 
 <footer class="site-legal-footer">
-  <span>© 杭州萨摩智能科技有限公司</span>
+  <span>© Samoye AI Technology Co., Ltd.</span>
   <a href="/legal/agreement" target="_blank" rel="noopener noreferrer">用户协议</a>
   <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">隐私政策</a>
-  <a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童个人信息保护规则</a>
+  <a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童隐私规则</a>
   <a href="/legal/data-rights" target="_blank" rel="noopener noreferrer">数据删除与注销说明</a>
 </footer>
 
@@ -337,7 +340,7 @@
     <div class="prog-track"><div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div><p class="prog-pct" id="progPct">0%</p></div>
     <div class="magic-play"><div><strong>等待时收集魔法星尘</strong><span id="magicDustLabel">点一点星星，让故事更闪亮</span></div><div class="magic-buttons" aria-label="收集魔法星尘"><button type="button" onclick="collectMagicDust(this)" aria-label="收集星星">✦</button><button type="button" onclick="collectMagicDust(this)" aria-label="收集星星">★</button><button type="button" onclick="collectMagicDust(this)" aria-label="收集星星">✧</button></div></div>
     <div id="progDone" style="display:none">
-      <a class="btn btn-dl" id="dlLink" href="#">📥 下载 PDF</a>
+      <a class="btn btn-dl" id="dlLink" href="#">📥 Download PDF</a>
       <button class="btn btn-outline" id="viewDoneBookBtn" onclick="openCompletedBook()">查看绘本</button>
     </div>
     <div id="progErr" style="display:none">
@@ -351,38 +354,38 @@
 <!-- 声音复刻弹窗（SVIP） -->
 <div class="modal-overlay" id="cloneModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="cloneTitle">
   <div class="modal-card" style="max-width:400px">
-    <div class="m-head"><h3 id="cloneTitle">🎙️ 我的声音</h3><span class="m-close" onclick="closeClone()">✕</span></div>
+    <div class="m-head"><h3 id="cloneTitle">🎙️ My voice</h3><span class="m-close" onclick="closeClone()">✕</span></div>
     <div id="cloneStatus" style="font-size:.85rem;color:var(--t2);margin-bottom:12px">加载中...</div>
 
     <div id="clonePurchaseBox" style="display:none;padding:12px;border:1px solid rgba(145,105,255,.28);border-radius:12px;background:rgba(145,105,255,.06);margin-bottom:12px">
       <div id="clonePurchaseHint" style="font-size:.84rem;line-height:1.6;margin-bottom:10px"></div>
-      <button id="cloneDiscountBtn" class="btn btn-outline" style="display:none;width:100%;padding:10px;margin-bottom:8px" type="button" onclick="drawCloneDiscount()">🎁 抽取 SVIP 专属优惠</button>
-      <button id="clonePurchaseBtn" class="btn btn-submit" style="width:100%;padding:11px" type="button" onclick="goToMembershipForClone()">前往会员中心购买</button>
+      <button id="cloneDiscountBtn" class="btn btn-outline" style="display:none;width:100%;padding:10px;margin-bottom:8px" type="button" onclick="drawCloneDiscount()">🎁 Draw an SVIP offer</button>
+      <button id="clonePurchaseBtn" class="btn btn-submit" style="width:100%;padding:11px" type="button" onclick="goToMembershipForClone()">Go to membership</button>
     </div>
 
     <div id="cloneRecordBox" style="display:none">
-      <p style="font-size:.85rem;margin-bottom:8px">请在安静环境下，照着下面这段文字完整朗读：</p>
+      <p style="font-size:.85rem;margin-bottom:8px">In a quiet place, read the text below all the way through:</p>
       <p id="cloneRefText" style="font-size:.95rem;padding:12px;background:rgba(0,0,0,.04);border-radius:10px;margin-bottom:12px;line-height:1.6"></p>
       <button id="cloneRecordBtn" type="button" style="width:100%;padding:14px;border:1px dashed var(--line,#ddd);border-radius:10px;background:transparent;color:inherit;font-size:.9rem;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none">
-        🎤 <span id="cloneRecordLabel">按住录音</span>
+        🎤 <span id="cloneRecordLabel">Hold to record</span>
       </button>
-      <p style="font-size:.75rem;color:var(--t2);margin-top:8px">建议录 20~30 秒；请自然朗读、不要着急，录音越清晰效果越好</p>
+      <p style="font-size:.75rem;color:var(--t2);margin-top:8px">Record for 20–30 seconds. Read naturally and clearly for the best result.</p>
       <label style="display:flex;gap:7px;align-items:flex-start;font-size:.75rem;line-height:1.55;color:var(--t2);margin-top:10px">
         <input id="cloneConsent" type="checkbox" style="margin-top:3px">
-        <span>我确认已获录音者授权，允许仅用于本次声音复刻。原始录音将在训练完成后自动删除；训练前可删除复刻声音及待训练录音。</span>
+        <span>我确认已获得录音者授权，录音仅用于本次声音复刻。原始录音将在训练完成后自动删除；训练前可删除复刻声音及待训练录音。</span>
       </label>
       <div id="cloneLocalPreviewBox" style="display:none;margin-top:12px;padding:12px;border:1px solid rgba(45,125,210,.25);border-radius:10px;background:rgba(45,125,210,.08)">
         <p style="font-size:.82rem;line-height:1.55;margin-bottom:8px">先试听刚录好的内容，确认清晰完整后再提交。</p>
         <audio id="cloneLocalAudio" controls style="width:100%;margin-bottom:10px"></audio>
-        <button id="cloneSubmitRecordingBtn" class="btn btn-submit" style="width:100%;padding:10px;margin-bottom:8px" type="button" onclick="submitPendingCloneSample()">确认并提交排队</button>
-        <button class="btn btn-outline" style="width:100%;padding:9px" type="button" onclick="discardPendingCloneRecording()">重新录音</button>
+        <button id="cloneSubmitRecordingBtn" class="btn btn-submit" style="width:100%;padding:10px;margin-bottom:8px" type="button" onclick="submitPendingCloneSample()">Confirm and submit</button>
+        <button class="btn btn-outline" style="width:100%;padding:9px" type="button" onclick="discardPendingCloneRecording()">Record again</button>
       </div>
     </div>
 
     <div id="cloneQueuedBox" style="display:none;margin-top:12px">
       <div id="cloneQueueInfo" style="padding:12px;border:1px solid rgba(45,125,210,.25);border-radius:10px;background:rgba(45,125,210,.08);font-size:.82rem;line-height:1.6"></div>
       <audio id="cloneQueuedAudio" controls preload="metadata" style="display:none;width:100%;margin-top:10px"></audio>
-      <button class="btn btn-outline" style="width:100%;padding:10px;margin-top:10px" type="button" onclick="editQueuedCloneRecording()">重新录音并替换</button>
+      <button class="btn btn-outline" style="width:100%;padding:10px;margin-top:10px" type="button" onclick="editQueuedCloneRecording()">Record again and replace</button>
     </div>
 
     <div id="clonePreviewBox" style="display:none;margin-top:12px">
@@ -390,38 +393,38 @@
         <p style="font-size:.82rem;line-height:1.6">⚠️ 请先试听效果。<strong>确认启用后才会开始计费</strong>，不满意可以重录。</p>
       </div>
       <audio id="cloneDemoAudio" controls style="width:100%;margin-bottom:10px"></audio>
-      <button class="btn btn-submit" style="width:100%;padding:12px;margin-bottom:8px" type="button" onclick="confirmClonedVoice()">✅ 满意，启用这个声音</button>
+      <button class="btn btn-submit" style="width:100%;padding:12px;margin-bottom:8px" type="button" onclick="confirmClonedVoice()">✅ Activate this voice</button>
       <button class="btn btn-outline" style="width:100%;padding:10px" type="button" onclick="showCloneRecorder()">重新录制</button>
     </div>
 
     <div id="cloneActiveBox" style="display:none;margin-top:12px">
       <button class="btn btn-outline" style="width:100%;padding:10px;margin-bottom:8px" type="button" onclick="showCloneRecorder()">重新录制</button>
-      <button class="btn btn-outline" style="width:100%;padding:10px" type="button" onclick="deleteClonedVoice()">删除复刻声音及待训练录音</button>
+      <button class="btn btn-outline" style="width:100%;padding:10px" type="button" onclick="deleteClonedVoice()">Delete cloned voice and pending recordings</button>
     </div>
   </div>
 </div>
 
-<!-- 会员弹窗 -->
+<!-- Membership modal -->
 <div class="modal-overlay" id="membershipModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="membershipTitle">
   <div class="modal-card" style="max-width:400px">
-    <div class="m-head"><h3 id="membershipTitle">✨ 会员</h3><span class="m-close" onclick="closeMembership()">✕</span></div>
-    <div id="membershipStatus" style="font-size:.85rem;color:var(--t2);margin-bottom:12px">加载中...</div>
+    <div class="m-head"><h3 id="membershipTitle">✨ Membership</h3><span class="m-close" onclick="closeMembership()">✕</span></div>
+    <div id="membershipStatus" style="font-size:.85rem;color:var(--t2);margin-bottom:12px">Loading...</div>
     <div id="membershipPlans"></div>
     <div id="membershipAddons"></div>
-    <button type="button" class="btn btn-outline" style="width:100%;padding:11px;margin-top:4px" onclick="openMembershipBenefits()">📖 查看会员权益说明</button>
-    <button type="button" class="btn btn-outline" style="width:100%;padding:11px;margin-top:8px" onclick="openMembershipQuota()">⏱️ 查看当前语音额度</button>
+    <button type="button" class="btn btn-outline" style="width:100%;padding:11px;margin-top:4px" onclick="openMembershipBenefits()">📖 View membership benefits</button>
+    <button type="button" class="btn btn-outline" style="width:100%;padding:11px;margin-top:8px" onclick="openMembershipQuota()">⏱️ View current voice allowance</button>
     <div id="legacyMembershipBenefits" style="display:none;gap:8px;font-size:.82rem;line-height:1.65">
       <div style="padding:10px;border:1px solid var(--line,#e5e5e5);border-radius:10px">
-        <strong>免费版</strong><br>
-        绘本生成不限数量；最多保存 5 本，未超出上限可长期保存；超出时可在 3 天内自主选择删除。<br>
-        可各体验 3 次语音提问和语音讲解。
+        <strong>Free plan</strong><br>
+        Create unlimited storybooks; keep up to 5 storybooks. If you exceed the limit, choose books to delete within 3 days.<br>
+        Includes 3 trial uses each for voice questions and voice narration.
       </div>
       <div style="padding:10px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.35);border-radius:10px">
         <strong>VIP</strong><br>
-        绘本生成不限数量；会员期内最多保存 15 本，未超出上限可长期保存；到期后容量额外保留 7 天。<br>
-        不限次数使用语音提问、文字讲解和语音讲解，可选择讲解音色。
+        Create unlimited storybooks; keep up to 15 during membership, with 7 extra days of storage after expiry.<br>
+        Use voice questions, text explanations, and voice narration without limits, with VIP voice options.
       </div>
-      <p style="margin:0;color:var(--t2)">声音复刻功能暂未开放，首发阶段不包含在会员权益内。</p>
+      <p style="margin:0;color:var(--t2)">Voice cloning is not yet available as a membership benefit.</p>
     </div>
   </div>
 </div>
@@ -430,9 +433,9 @@
 <div class="modal-overlay fortune-overlay" id="voiceClonePurchaseModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="voiceClonePurchaseTitle">
   <div class="modal-card fortune-card">
     <button class="fortune-close" type="button" onclick="closeVoiceClonePurchase()" aria-label="关闭声音复刻购买弹窗">×</button>
-    <div class="fortune-kicker">专属声音签 · VOICE FORTUNE</div>
-    <h3 id="voiceClonePurchaseTitle">开启专属声音复刻</h3>
-    <p class="fortune-intro" id="voiceClonePurchaseIntro">购买后即可提交录音，训练完成后用自己的声音讲绘本。</p>
+    <div class="fortune-kicker">PERSONAL VOICE · OFFER DRAW</div>
+    <h3 id="voiceClonePurchaseTitle">Start personal voice cloning</h3>
+    <p class="fortune-intro" id="voiceClonePurchaseIntro">Purchase to submit a recording, then tell storybooks in your own voice after training.</p>
     <div class="fortune-stage" id="voiceCloneFortuneStage" aria-live="polite">
       <div class="fortune-cloud cloud-left">✦</div>
       <div class="fortune-cloud cloud-right">✧</div>
@@ -445,47 +448,47 @@
       <div class="fortune-stick"><span>专属声音</span></div>
     </div>
     <div class="fortune-result" id="voiceCloneFortuneResult" style="display:none">
-      <span class="fortune-result-label">抽到的专属优惠</span>
+      <span class="fortune-result-label">Your personal offer</span>
       <strong id="voiceCloneFortuneValue">—</strong>
-      <small id="voiceCloneFortuneHint">本次价格将在支付时锁定</small>
+      <small id="voiceCloneFortuneHint">This price is locked at payment</small>
     </div>
     <p class="fortune-status" id="voiceCloneFortuneStatus"></p>
-    <button class="btn btn-submit fortune-draw-btn" id="voiceCloneFortuneDrawBtn" type="button" onclick="startVoiceCloneDraw()">摇签抽专属优惠</button>
-    <button class="btn btn-submit fortune-confirm-btn" id="voiceClonePurchaseBtn" type="button" onclick="buyVoiceClone(this)" style="display:none">确认购买</button>
+    <button class="btn btn-submit fortune-draw-btn" id="voiceCloneFortuneDrawBtn" type="button" onclick="startVoiceCloneDraw()">Draw a personal offer</button>
+    <button class="btn btn-submit fortune-confirm-btn" id="voiceClonePurchaseBtn" type="button" onclick="buyVoiceClone(this)" style="display:none">Confirm purchase</button>
   </div>
 </div>
 
 <!-- 语音额度查看弹窗 -->
 <div class="modal-overlay" id="membershipQuotaModal" style="display:none;z-index:210" role="dialog" aria-modal="true" aria-labelledby="membershipQuotaTitle">
   <div class="modal-card" style="max-width:430px;max-height:82vh;overflow:auto">
-    <div class="m-head"><h3 id="membershipQuotaTitle">⏱️ 当前语音额度</h3><span class="m-close" onclick="closeMembershipQuota()">✕</span></div>
-    <div id="membershipQuotaContent" style="font-size:.85rem;line-height:1.65">加载中...</div>
+    <div class="m-head"><h3 id="membershipQuotaTitle">⏱️ Current voice allowance</h3><span class="m-close" onclick="closeMembershipQuota()">✕</span></div>
+    <div id="membershipQuotaContent" style="font-size:.85rem;line-height:1.65">Loading...</div>
   </div>
 </div>
 
 <!-- 支付方式与支付结果弹窗 -->
-<!-- 会员权益说明弹窗 -->
+<!-- Membership benefits modal -->
 <div class="modal-overlay" id="membershipBenefitsModal" style="display:none;z-index:210" role="dialog" aria-modal="true" aria-labelledby="membershipBenefitsTitle">
   <div class="modal-card" style="max-width:430px;max-height:82vh;overflow:auto">
-    <div class="m-head"><h3 id="membershipBenefitsTitle">📖 会员权益说明</h3><span class="m-close" onclick="closeMembershipBenefits()">✕</span></div>
+    <div class="m-head"><h3 id="membershipBenefitsTitle">📖 Membership benefits</h3><span class="m-close" onclick="closeMembershipBenefits()">✕</span></div>
     <div style="display:grid;gap:10px;font-size:.85rem;line-height:1.65">
       <div style="padding:10px;border:1px solid var(--line,#e5e5e5);border-radius:10px">
-        <strong>普通用户</strong><br>
-        文字讲解；语音提问和语音讲解各可体验 3 次；最多保存 5 本绘本，未超出上限可长期保存；超出后可在 3 天内选择删除，否则系统清理最早绘本；纸质版运费 15 元。
+        <strong>Free plan</strong><br>
+        Text explanations; 3 trial uses each for voice questions and voice narration; store up to 5 storybooks; choose books to delete within 3 days when over the limit; printed editions have a ¥15 delivery fee.
       </div>
       <div style="padding:10px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.35);border-radius:10px">
-        <strong>一日会员｜6 元/天</strong><br>
-        有效期 1 天；继承 VIP 功能并可使用 VIP 音色；每日语音提问 22.5 分钟、语音播放 45 分钟；每月语音提问 600 分钟 + 语音播放 1200 分钟；最多保存 22 本，未超出上限可长期保存；到期后容量额外保留 7 天；运费抽签可抽 5 折、6 折或 7 折。
+        <strong>One-day membership | ¥6/day</strong><br>
+        Valid for one day with VIP features and voices; 22.5 minutes of voice questions and 45 minutes of voice playback daily; store up to 22 storybooks, with 7 extra days after expiry; delivery draws can offer 50%, 60%, or 70% off.
       </div>
       <div style="padding:10px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.35);border-radius:10px">
         <strong>VIP</strong><br>
-        每日语音提问 15 分钟、语音播放 30 分钟；每月语音提问 400 分钟 + 语音播放 800 分钟；最多保存 15 本，未超出上限可长期保存；到期后容量额外保留 7 天；可使用 VIP 音色；可 269 元一次性加购声音复刻；运费抽签可抽 77 折、88 折、66 折或 9 折。
+        15 minutes of voice questions and 30 minutes of voice playback daily; store up to 15 storybooks, with 7 extra days after expiry; includes VIP voices; voice cloning is available as a ¥269 one-time add-on; delivery draws can offer 77%, 88%, 66%, or 90% off.
       </div>
       <div style="padding:10px;background:rgba(145,105,255,.1);border:1px solid rgba(145,105,255,.3);border-radius:10px">
         <strong>SVIP</strong><br>
-        VIP 额度 4 倍：每日语音提问 60 分钟、语音播放 120 分钟；每月语音提问 1600 分钟 + 语音播放 3200 分钟；最多保存 30 本，未超出上限可长期保存；到期后容量额外保留 7 天；运费需参与抽签，可抽 1 折、2 折或 3 折；包含 VIP 音色；声音复刻可抽 9 折、8 折或 7 折，并享优先处理。
+        Four times the VIP allowance: 60 minutes of voice questions and 120 minutes of voice playback daily; store up to 30 storybooks, with 7 extra days after expiry; delivery draws can offer 10%, 20%, or 30% off; includes VIP voices and priority voice-cloning processing.
       </div>
-      <p style="margin:0;color:var(--t2)">语音播放包含绘本朗读和问题语音回答，额度按累计秒数计算；字数按正常语速约 240 字/分钟估算。</p>
+      <p style="margin:0;color:var(--t2)">Voice playback includes storybook narration and spoken answers. Allowances are measured in cumulative seconds.</p>
     </div>
   </div>
 </div>
@@ -501,17 +504,17 @@
 
 <div class="modal-overlay" id="paymentMethodModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="paymentMethodTitle">
   <div class="modal-card" style="max-width:380px">
-    <div class="m-head"><h3 id="paymentMethodTitle">{% if global_free_beta %}Free beta{% else %}选择支付方式{% endif %}</h3><span class="m-close" onclick="cancelPaymentMethod()">✕</span></div>
-    <p style="font-size:.9rem;color:var(--t2);margin:4px 0 14px">{% if global_free_beta %}Free electronic books are available during the beta period.{% else %}请选择一种支付方式后继续提交订单{% endif %}</p>
+    <div class="m-head"><h3 id="paymentMethodTitle">{% if global_free_beta %}Free beta{% else %}Choose a payment method{% endif %}</h3><span class="m-close" onclick="cancelPaymentMethod()">✕</span></div>
+    <p style="font-size:.9rem;color:var(--t2);margin:4px 0 14px">{% if global_free_beta %}Free electronic books are available during the beta period.{% else %}Choose a payment method to continue placing your order.{% endif %}</p>
     <div style="display:grid;gap:10px">
       {% if global_free_beta %}
       <button type="button" class="btn btn-submit" style="padding:14px;text-align:left" onclick="selectPaymentMethod('free_beta')">Start free beta<span style="float:right">›</span></button>
       {% else %}
       {% if wechat_pay_enabled %}
-      <button type="button" class="btn btn-submit" style="padding:14px;text-align:left" onclick="selectPaymentMethod('wechat')">💚 微信支付<span style="float:right">›</span></button>
+      <button type="button" class="btn btn-submit" style="padding:14px;text-align:left" onclick="selectPaymentMethod('wechat')">💚 WeChat Pay<span style="float:right">›</span></button>
       {% endif %}
       {% if alipay_enabled %}
-      <button type="button" class="btn btn-outline" style="padding:14px;text-align:left" onclick="selectPaymentMethod('alipay')">🔷 支付宝支付<span style="float:right">›</span></button>
+      <button type="button" class="btn btn-outline" style="padding:14px;text-align:left" onclick="selectPaymentMethod('alipay')">🔷 Alipay<span style="float:right">›</span></button>
       {% endif %}
       {% endif %}
     </div>
@@ -522,42 +525,42 @@
 <!-- 游客支付前提醒：不阻止创作，只说明账号与后续查看服务的关系。 -->
 <div class="modal-overlay" id="guestPaymentReminderModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="guestPaymentReminderTitle">
   <div class="modal-card" style="max-width:380px">
-    <div class="m-head"><h3 id="guestPaymentReminderTitle">登录后可查看绘本</h3><span class="m-close" onclick="continueGuestPayment()">✕</span></div>
-    <p style="font-size:.95rem;line-height:1.65;color:var(--t1);margin:8px 0 16px">当前以游客身份创建绘本。付款后若未注册或登录账号，将无法享受我们的绘本查看服务。建议先登录或注册，方便随时查看你的绘本。</p>
+    <div class="m-head"><h3 id="guestPaymentReminderTitle">Sign in to access your storybooks</h3><span class="m-close" onclick="continueGuestPayment()">✕</span></div>
+    <p style="font-size:.95rem;line-height:1.65;color:var(--t1);margin:8px 0 16px">You are creating as a guest. After payment, you need an account to access your storybooks. Sign in or create an account first so you can view them anytime.</p>
     <div style="display:grid;gap:10px">
-      <button type="button" class="btn btn-submit" onclick="loginBeforePayment()">登录 / 注册</button>
-      <button type="button" class="btn btn-outline" onclick="continueGuestPayment()">仍然继续付款</button>
+      <button type="button" class="btn btn-submit" onclick="loginBeforePayment()">Sign in / Create account</button>
+      <button type="button" class="btn btn-outline" onclick="continueGuestPayment()">Continue to payment</button>
     </div>
   </div>
 </div>
 
 <div class="modal-overlay" id="payModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="payTitle">
   <div class="modal-card" style="max-width:380px;text-align:center">
-    <div class="m-head"><h3 id="payTitle">💳 微信支付</h3><span class="m-close" onclick="closePayModal()">✕</span></div>
-    <p style="font-size:.9rem;color:var(--t2);margin-bottom:4px">订单号 <span id="payOrderNo"></span></p>
+    <div class="m-head"><h3 id="payTitle">💳 Payment</h3><span class="m-close" onclick="closePayModal()">✕</span></div>
+    <p style="font-size:.9rem;color:var(--t2);margin-bottom:4px">Order number <span id="payOrderNo"></span></p>
     <p style="font-size:1.6rem;font-weight:700;color:var(--accent,#07C160);margin:6px 0 14px">¥<span id="payAmount">0.00</span></p>
 
     <!-- 扫码支付 -->
     <div id="payNativeBox" style="display:none">
-      <img id="payQrImg" alt="微信支付二维码" width="220" height="220"
+      <img id="payQrImg" alt="Payment QR code" width="220" height="220"
            style="width:220px;height:220px;border-radius:12px;border:1px solid var(--line,#eee);background:#fff">
-      <p style="font-size:.85rem;color:var(--t2);margin-top:10px">请用微信扫描二维码完成支付</p>
+      <p style="font-size:.85rem;color:var(--t2);margin-top:10px">Scan the QR code with WeChat to complete payment</p>
     </div>
 
     <!-- H5 跳转支付 -->
     <div id="payH5Box" style="display:none">
-      <a id="payH5Link" href="#" target="_blank" rel="noopener" class="btn btn-submit" style="display:block;padding:12px;text-decoration:none">前往支付</a>
-      <p style="font-size:.85rem;color:var(--t2);margin-top:10px">支付完成后请返回本页面</p>
+      <a id="payH5Link" href="#" target="_blank" rel="noopener" class="btn btn-submit" style="display:block;padding:12px;text-decoration:none">Go to payment</a>
+      <p style="font-size:.85rem;color:var(--t2);margin-top:10px">Return to this page after payment.</p>
     </div>
 
     <!-- 微信内公众号 JSAPI 支付 -->
     <div id="payJsapiBox" style="display:none">
-      <p style="font-size:.95rem;color:var(--t1);margin:18px 0 6px">正在唤起微信支付…</p>
+      <p style="font-size:.95rem;color:var(--t1);margin:18px 0 6px">Opening WeChat Pay...</p>
       <p style="font-size:.85rem;color:var(--t2);margin-top:10px">如未自动弹出，请稍等片刻后重试</p>
     </div>
 
-    <p id="payHint" style="font-size:.85rem;color:var(--t2);margin-top:12px">⏳ 等待支付结果...</p>
-    <button class="btn btn-outline" style="margin-top:8px;padding:10px" onclick="closePayModal()">取消支付</button>
+    <p id="payHint" style="font-size:.85rem;color:var(--t2);margin-top:12px">⏳ Waiting for payment...</p>
+    <button class="btn btn-outline" style="margin-top:8px;padding:10px" onclick="closePayModal()">Cancel payment</button>
   </div>
 </div>
 
@@ -565,47 +568,47 @@
 <div class="reader-overlay" id="bookReaderModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
   <section class="reader-voice-gate" id="readerVoiceGate" aria-labelledby="readerVoiceGateTitle">
     <header class="reader-header">
-      <div class="reader-heading"><h2 id="readerVoiceGateTitle">选择陪读声音</h2><span>选好后就可以开始读绘本啦</span></div>
-      <button class="reader-icon-btn" type="button" onclick="closeBookReader()" title="关闭" aria-label="关闭">✕</button>
+      <div class="reader-heading"><h2 id="readerVoiceGateTitle">Choose a reading voice</h2><span>Choose a voice, then start reading.</span></div>
+      <button class="reader-icon-btn" type="button" onclick="closeBookReader()" title="Close" aria-label="Close">✕</button>
     </header>
     <div class="reader-voice-gate-content">
-      <div class="reader-voice-gate-intro"><span>🎧</span><div><strong>让故事从声音开始</strong><p>小雪姐姐已为新绘本提前准备好朗读，选择她可直接播放。</p></div></div>
-      <div class="reader-voice-cards" id="readerVoiceCards"><div class="reader-loading">正在准备音色...</div></div>
-      <button class="reader-skip-voice" type="button" onclick="enterBookReader(false)">暂不使用语音，直接进入阅读</button>
+      <div class="reader-voice-gate-intro"><span>🎧</span><div><strong>Let the story begin with a voice</strong><p>A reading voice is ready for your new storybook. Select it to play.</p></div></div>
+      <div class="reader-voice-cards" id="readerVoiceCards"><div class="reader-loading">Preparing voices...</div></div>
+      <button class="reader-skip-voice" type="button" onclick="enterBookReader(false)">Read without audio</button>
     </div>
   </section>
   <div class="reader-shell" id="readerShell" style="display:none">
     <header class="reader-header">
       <div class="reader-heading">
-        <h2 id="readerTitle">绘本</h2>
+        <h2 id="readerTitle">Storybook</h2>
         <span id="readerPageCounter">第 1 / 1 页</span>
       </div>
       <div class="reader-header-actions">
-        <button class="reader-icon-btn" id="readerFeatureBtn" type="button" onclick="toggleReaderFeatureMenu()" title="功能选择" aria-label="功能选择" aria-expanded="false">☰</button>
-        <button class="reader-icon-btn" type="button" onclick="closeBookReader()" title="关闭阅读器" aria-label="关闭阅读器">✕</button>
+        <button class="reader-icon-btn" id="readerFeatureBtn" type="button" onclick="toggleReaderFeatureMenu()" title="Features" aria-label="Features" aria-expanded="false">☰</button>
+        <button class="reader-icon-btn" type="button" onclick="closeBookReader()" title="Close reader" aria-label="Close reader">✕</button>
       </div>
     </header>
     <div class="reader-layout">
       <section class="reader-book-area">
-        <div class="reader-stage" id="readerStage" onclick="if(!readerSwipeSuppressClick) resumeReaderNarration(); readerSwipeSuppressClick=false" title="点击可继续朗读">
+        <div class="reader-stage" id="readerStage" onclick="if(!readerSwipeSuppressClick) resumeReaderNarration(); readerSwipeSuppressClick=false" title="Click to resume narration">
           <div class="reader-book">
             <div class="reader-book-spine" aria-hidden="true"></div>
             <div class="reader-book-page">
-              <div class="reader-loading" id="readerLoading">正在打开绘本...</div>
+              <div class="reader-loading" id="readerLoading">Opening storybook...</div>
               <img id="readerImage" alt="" style="display:none">
             </div>
           </div>
         </div>
         <div class="reader-nav">
-          <button class="reader-nav-btn" id="readerPrev" type="button" onclick="turnReaderPage(-1)" title="上一页" aria-label="上一页">‹</button>
+          <button class="reader-nav-btn" id="readerPrev" type="button" onclick="turnReaderPage(-1)" title="Previous page" aria-label="Previous page">‹</button>
           <div class="reader-dots" id="readerDots" aria-hidden="true"></div>
-          <button class="reader-nav-btn" id="readerNext" type="button" onclick="turnReaderPage(1)" title="下一页" aria-label="下一页">›</button>
+          <button class="reader-nav-btn" id="readerNext" type="button" onclick="turnReaderPage(1)" title="Next page" aria-label="Next page">›</button>
         </div>
       </section>
       <aside class="reader-explain-panel">
-        <div class="reader-narration-status" id="readerNarrationStatus">轻扫翻页，开始阅读吧</div>
+        <div class="reader-narration-status" id="readerNarrationStatus">Swipe to turn pages and start reading.</div>
         <div class="reader-assistant" aria-live="polite">
-          <button id="holdToTalkBtn" class="reader-assistant-sprite" type="button" style="display:none" aria-label="轻点暂停讲解，长按说话">
+          <button id="holdToTalkBtn" class="reader-assistant-sprite" type="button" style="display:none" aria-label="轻点暂停讲解，Hold to speak">
             <span class="reader-assistant-idle-frames" id="readerAssistantIdleFrames" aria-hidden="true">
               <img alt=""><img alt=""><img alt=""><img alt=""><img alt=""><img alt="">
             </span>
@@ -618,20 +621,20 @@
             <i class="reader-assistant-live-dot" aria-hidden="true"></i><span id="readerAssistantLiveText"></span>
           </span>
           <div class="reader-assistant-copy">
-            <div class="reader-assistant-name-row"><strong id="readerAssistantName">绘本小伙伴</strong></div>
-            <span id="readerAssistantHint">轻点我暂停讲解，长按可以说话</span><span class="reader-assistant-cloud" id="holdToTalkLabel">长按说话</span>
+            <div class="reader-assistant-name-row"><strong id="readerAssistantName">Storybook companion</strong></div>
+            <span id="readerAssistantHint">Tap to pause narration. Hold to speak.</span><span class="reader-assistant-cloud" id="holdToTalkLabel">Hold to speak</span>
           </div>
         </div>
         <input type="hidden" id="readerQuestion" value="">
         <div class="reader-feature-menu" id="readerFeatureMenu" style="display:none">
-          <button type="button" class="reader-member-feature" onclick="toggleReaderPause()">播放 / 暂停讲解</button>
-          <button type="button" class="reader-member-feature" id="readerAutoPlayBtn" onclick="toggleReaderAutoPlay()" aria-pressed="false">开启连播</button>
-          <button type="button" class="reader-member-feature" onclick="openReaderOptionDialog('voice')">更换音色</button>
-          <button type="button" class="reader-member-feature" onclick="openReaderOptionDialog('assistant')">更换伙伴</button>
-          <button type="button" class="reader-text-feature" onclick="openReaderTextQuestion()">文字提问</button>
-          <button type="button" onclick="openReaderOptionDialog('guide')">使用教程</button>
-          <a id="readerDownload" href="#" target="_blank">下载 PDF</a>
-          <div class="reader-manual-question"><input id="readerQuestionInput" type="text" maxlength="150" placeholder="输入问题" onkeydown="if(event.key==='Enter')sendReaderTypedQuestion()"><button class="reader-explain-btn" id="readerExplainBtn" type="button" onclick="sendReaderTypedQuestion()">发送</button></div>
+          <button type="button" class="reader-member-feature" onclick="toggleReaderPause()">Play / pause narration</button>
+          <button type="button" class="reader-member-feature" id="readerAutoPlayBtn" onclick="toggleReaderAutoPlay()" aria-pressed="false">Enable continuous play</button>
+          <button type="button" class="reader-member-feature" onclick="openReaderOptionDialog('voice')">Change voice</button>
+          <button type="button" class="reader-member-feature" onclick="openReaderOptionDialog('assistant')">Change companion</button>
+          <button type="button" class="reader-text-feature" onclick="openReaderTextQuestion()">Ask a text question</button>
+          <button type="button" onclick="openReaderOptionDialog('guide')">How it works</button>
+          <a id="readerDownload" href="#" target="_blank">Download PDF</a>
+          <div class="reader-manual-question"><input id="readerQuestionInput" type="text" maxlength="150" placeholder="Type a question" onkeydown="if(event.key==='Enter')sendReaderTypedQuestion()"><button class="reader-explain-btn" id="readerExplainBtn" type="button" onclick="sendReaderTypedQuestion()">Send</button></div>
         </div>
         <div class="reader-answer" id="readerAnswer" style="display:none"></div>
         <div class="reader-audio" id="readerAudioWrap" style="display:none">
@@ -640,45 +643,45 @@
         <audio id="readerNarrationAudio" preload="none"></audio>
         <div id="voiceNotice" style="display:none;margin-top:10px;padding:10px;background:rgba(45,125,210,.08);border:1px solid rgba(45,125,210,.25);border-radius:10px;font-size:.82rem" role="status"></div>
         <div id="voiceUpsell" style="display:none;margin-top:10px;padding:10px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.35);border-radius:10px;font-size:.82rem">
-          <p id="voiceUpsellText" style="margin-bottom:8px">🔊 免费体验次数已用完，开通 VIP 后可继续使用语音功能。</p>
-          <button class="btn btn-submit" style="padding:8px;width:100%" type="button" onclick="openMembership()">查看会员</button>
+          <p id="voiceUpsellText" style="margin-bottom:8px">🔊 Your free trials are used. Upgrade to VIP to continue using voice features.</p>
+          <button class="btn btn-submit" style="padding:8px;width:100%" type="button" onclick="openMembership()">View membership</button>
         </div>
       </aside>
     </div>
     <div class="reader-option-overlay" id="readerOptionOverlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="readerOptionTitle">
       <section class="reader-option-dialog">
-        <header><strong id="readerOptionTitle">选择功能</strong><button type="button" onclick="closeReaderOptionDialog()" aria-label="关闭">✕</button></header>
+        <header><strong id="readerOptionTitle">Choose a feature</strong><button type="button" onclick="closeReaderOptionDialog()" aria-label="关闭">✕</button></header>
         <div id="readerOptionList" class="reader-option-list"></div>
       </section>
     </div>
   </div>
 </div>
 
-<!-- 反馈弹窗 -->
+<!-- Feedback modal -->
 <div class="modal-overlay" id="feedbackModal" style="display:none">
   <div class="modal-card" style="max-width:420px">
-    <div class="m-head"><h3>💬 意见反馈</h3><span class="m-close" onclick="toggleFeedback()">✕</span></div>
+    <div class="m-head"><h3>💬 Feedback</h3><span class="m-close" onclick="toggleFeedback()">✕</span></div>
     <div id="feedbackHome" style="display:grid;gap:10px">
-      <p style="font-size:.85rem;color:var(--t2);margin:0 0 2px">请选择合适的服务方式：</p>
+      <p style="font-size:.85rem;color:var(--t2);margin:0 0 2px">Choose the support option that works best for you:</p>
       <div style="padding:10px;border:1px solid rgba(117,145,106,.35);border-radius:14px;background:rgba(117,145,106,.05)">
-        <button type="button" class="btn btn-submit" style="width:100%;padding:12px" onclick="openFeedbackForm()">📝 问题与建议</button>
-        <div style="margin:8px 2px 0;padding:7px 9px;border-radius:8px;background:rgba(117,145,106,.10);font-size:.78rem;line-height:1.5;color:var(--t2)">提交后由客服团队统一查看和处理。</div>
+        <button type="button" class="btn btn-submit" style="width:100%;padding:12px" onclick="openFeedbackForm()">📝 Issue or suggestion</button>
+        <div style="margin:8px 2px 0;padding:7px 9px;border-radius:8px;background:rgba(117,145,106,.10);font-size:.78rem;line-height:1.5;color:var(--t2)">Our support team reviews every submission.</div>
       </div>
       <div style="padding:12px 10px;border:1px solid rgba(190,165,115,.4);border-radius:14px;background:rgba(255,252,246,.75);text-align:center">
-        <strong style="display:block;font-size:.92rem">✉️ 邮箱联系</strong>
-        <div style="margin-top:7px;padding:7px 9px;border-radius:8px;background:rgba(190,165,115,.10);font-size:.82rem;line-height:1.5;color:var(--t2)">请发送至 <span style="font-weight:600;color:var(--text,#4b443c)">samoyeai@163.com</span></div>
+        <strong style="display:block;font-size:.92rem">✉️ Contact by email</strong>
+        <div style="margin-top:7px;padding:7px 9px;border-radius:8px;background:rgba(190,165,115,.10);font-size:.82rem;line-height:1.5;color:var(--t2)">Please email <span style="font-weight:600;color:var(--text,#4b443c)">samoyeai@163.com</span></div>
       </div>
       <div style="padding:10px;border:1px solid rgba(120,120,135,.25);border-radius:14px;background:rgba(120,120,135,.06)">
-        <button type="button" class="btn btn-ghost" style="width:100%;padding:12px" onclick="openSvipTechSupport()">🔒 SVIP 专属支持</button>
-        <div style="margin:8px 2px 0;padding:7px 9px;border-radius:8px;background:rgba(120,120,135,.10);font-size:.78rem;line-height:1.5;color:var(--t2)">SVIP 用户可获得技术人员的专属协助。</div>
+        <button type="button" class="btn btn-ghost" style="width:100%;padding:12px" onclick="openSvipTechSupport()">🔒 SVIP support</button>
+        <div style="margin:8px 2px 0;padding:7px 9px;border-radius:8px;background:rgba(120,120,135,.10);font-size:.78rem;line-height:1.5;color:var(--t2)">SVIP members can receive dedicated technical assistance.</div>
       </div>
     </div>
     <div id="feedbackFormPane" style="display:none">
-      <button type="button" class="btn btn-ghost" style="padding:7px 10px;margin-bottom:10px" onclick="showFeedbackHome()">← 返回反馈方式</button>
-      <p style="font-size:.82rem;color:var(--t2);margin:0 0 8px">请描述遇到的问题或希望改进的地方，我们会尽快处理。</p>
-      <textarea id="fbContent" rows="4" class="m-input" placeholder="写下您的建议或遇到的问题..."></textarea>
-      <input type="text" id="fbContact" placeholder="联系方式（选填）" class="m-input" style="margin-top:8px">
-      <button class="btn btn-submit" style="margin-top:10px;padding:12px;width:100%" onclick="doFeedback()">提交反馈</button>
+      <button type="button" class="btn btn-ghost" style="padding:7px 10px;margin-bottom:10px" onclick="showFeedbackHome()">← Back to feedback options</button>
+      <p style="font-size:.82rem;color:var(--t2);margin:0 0 8px">Tell us what happened or what you would like to improve. We will review it as soon as possible.</p>
+      <textarea id="fbContent" rows="4" class="m-input" placeholder="Describe your suggestion or issue..."></textarea>
+      <input type="text" id="fbContact" placeholder="Contact details (optional)" class="m-input" style="margin-top:8px">
+      <button class="btn btn-submit" style="margin-top:10px;padding:12px;width:100%" onclick="doFeedback()">Send feedback</button>
     </div>
   </div>
 </div>
@@ -686,8 +689,8 @@
 <!-- SVIP 技术支持邮箱：仅由服务端向已验证的 SVIP 用户返回。 -->
 <div class="modal-overlay" id="svipTechSupportModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="svipTechSupportTitle">
   <div class="modal-card" style="max-width:360px;text-align:center">
-    <div class="m-head"><h3 id="svipTechSupportTitle">SVIP 专属技术支持</h3><span class="m-close" onclick="closeSvipTechSupport()">✕</span></div>
-    <p style="font-size:.85rem;color:var(--t2);margin:0 0 12px">如有技术问题，请发送邮件至：</p>
+    <div class="m-head"><h3 id="svipTechSupportTitle">SVIP technical support</h3><span class="m-close" onclick="closeSvipTechSupport()">✕</span></div>
+    <p style="font-size:.85rem;color:var(--t2);margin:0 0 12px">For technical help, please email:</p>
     <p id="svipTechSupportEmail" style="margin:0;padding:12px;border-radius:10px;background:rgba(190,165,115,.12);font-weight:700;color:var(--text,#4b443c)"></p>
     <p id="svipTechSupportNotice" style="font-size:.78rem;line-height:1.55;color:var(--t2);margin:12px 0 0"></p>
   </div>
@@ -697,190 +700,190 @@
 <div class="modal-overlay" id="authModal" style="display:none">
   <div class="modal-card" style="max-width:380px">
     <div class="m-head">
-      <h3 id="authTitle">登录绘芽</h3>
+      <h3 id="authTitle">Sign in to StorySprout</h3>
     </div>
     <div class="auth-tabs">
-      <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">登录</button>
-      <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">注册</button>
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign in</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Create account</button>
     </div>
     <div id="authLoginPane">
-      <p class="auth-welcome" id="authWelcome" style="display:none">👋 欢迎回来，请登录</p>
-      <input type="text" id="loginAccount" class="m-input" autocomplete="username" maxlength="40" placeholder="账号 ID 或手机号">
-      <input type="password" id="loginPassword" class="m-input" style="margin-top:8px" placeholder="密码">
-      <button class="btn btn-submit" style="margin-top:12px;padding:13px;font-size:.9rem" onclick="doLogin()">登录</button>
-      <button class="btn btn-ghost btn-block" type="button" style="margin-top:6px" onclick="openForgotPassword()">忘记密码？</button>
-      <p class="auth-hint">支持手机号 + 密码，或账号 ID + 密码登录</p>
+      <p class="auth-welcome" id="authWelcome" style="display:none">👋 Welcome back. Please sign in.</p>
+      <input type="text" id="loginAccount" class="m-input" autocomplete="username" maxlength="40" placeholder="Account ID or phone number">
+      <input type="password" id="loginPassword" class="m-input" style="margin-top:8px" placeholder="Password">
+      <button class="btn btn-submit" style="margin-top:12px;padding:13px;font-size:.9rem" onclick="doLogin()">Sign in</button>
+      <button class="btn btn-ghost btn-block" type="button" style="margin-top:6px" onclick="openForgotPassword()">Forgot password?</button>
+      <p class="auth-hint">Sign in with your phone number or account ID and password.</p>
     </div>
     <div id="authForgotPasswordPane" style="display:none">
-      <p class="auth-hint">输入已绑定的手机号，验证后即可设置新密码。</p>
-      <input type="text" id="forgotPasswordPhone" class="m-input" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="已绑定的 11 位手机号">
+      <p class="auth-hint">Enter your linked phone number to verify and set a new password.</p>
+      <input type="text" id="forgotPasswordPhone" class="m-input" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="Linked phone number">
       <div class="sms-code-row" style="margin-top:8px">
-        <input type="text" id="forgotPasswordCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位短信验证码">
-        <button class="btn btn-outline" id="forgotPasswordSendCodeBtn" type="button" onclick="sendForgotPasswordCode()">获取验证码</button>
+        <input type="text" id="forgotPasswordCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit verification code">
+        <button class="btn btn-outline" id="forgotPasswordSendCodeBtn" type="button" onclick="sendForgotPasswordCode()">Get code</button>
       </div>
-      <input type="password" id="forgotPasswordNew" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="新密码（至少6位）">
-      <input type="password" id="forgotPasswordConfirm" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="再次输入新密码">
-      <button class="btn btn-submit btn-block" type="button" style="margin-top:12px" onclick="doForgotPasswordReset()">重置密码</button>
-      <button class="btn btn-ghost btn-block" type="button" style="margin-top:6px" onclick="switchAuthTab('login')">返回登录</button>
+      <input type="password" id="forgotPasswordNew" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="New password (at least 6 characters)">
+      <input type="password" id="forgotPasswordConfirm" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="Confirm new password">
+      <button class="btn btn-submit btn-block" type="button" style="margin-top:12px" onclick="doForgotPasswordReset()">Reset password</button>
+      <button class="btn btn-ghost btn-block" type="button" style="margin-top:6px" onclick="switchAuthTab('login')">Back to sign in</button>
     </div>
     <div id="authRegisterPane" style="display:none">
-      <input type="text" id="regPhone" class="m-input" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="请输入 11 位手机号">
+      <input type="text" id="regPhone" class="m-input" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="Enter your phone number">
       <div class="sms-code-row" style="margin-top:8px">
-        <input type="text" id="regVerificationCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位短信验证码">
-        <button class="btn btn-outline" id="regSendCodeBtn" type="button" onclick="sendRegisterCode()">获取验证码</button>
+        <input type="text" id="regVerificationCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit verification code">
+        <button class="btn btn-outline" id="regSendCodeBtn" type="button" onclick="sendRegisterCode()">Get code</button>
       </div>
-      <input type="password" id="regPassword" class="m-input" style="margin-top:8px" placeholder="设置密码（至少6位）">
-      <input type="password" id="regPassword2" class="m-input" style="margin-top:8px" placeholder="再输一次密码">
-      <p class="auth-hint" style="margin-top:8px">注册后系统会自动生成数字账号 ID，可在个人中心修改。</p>
-      <label class="auth-legal-consent"><input type="checkbox" id="regLegalConsent"> 我已阅读并同意<a href="/legal/agreement" target="_blank" rel="noopener noreferrer">用户协议</a>、<a href="/legal/privacy" target="_blank" rel="noopener noreferrer">隐私政策</a>及<a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童个人信息保护规则</a></label>
-      <button class="btn btn-submit" style="margin-top:12px;padding:13px;font-size:.9rem" onclick="doRegister()">注册并设置密码</button>
-      <p class="auth-hint">注册后绘本和订单会保存在你的账号里</p>
+      <input type="password" id="regPassword" class="m-input" style="margin-top:8px" placeholder="Set a password (at least 6 characters)">
+      <input type="password" id="regPassword2" class="m-input" style="margin-top:8px" placeholder="Confirm your password">
+      <p class="auth-hint" style="margin-top:8px">An account ID is created automatically and can be changed in My account.</p>
+      <label class="auth-legal-consent"><input type="checkbox" id="regLegalConsent"> 我已阅读并同意<a href="/legal/agreement" target="_blank" rel="noopener noreferrer">用户协议</a>、<a href="/legal/privacy" target="_blank" rel="noopener noreferrer">隐私政策</a>及<a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童隐私规则</a></label>
+      <button class="btn btn-submit" style="margin-top:12px;padding:13px;font-size:.9rem" onclick="doRegister()">Create account</button>
+      <p class="auth-hint">Your storybooks and orders are saved to your account.</p>
     </div>
   </div>
 </div>
 
-<!-- 个人中心弹窗 -->
+<!-- My account modal -->
 <div class="modal-overlay" id="accountModal" style="display:none">
   <div class="modal-card account-card">
-    <div class="m-head account-head"><div><span class="page-eyebrow">MY STORY CASTLE</span><h3>我的故事城堡</h3></div><span class="m-close" onclick="toggleAccount()">✕</span></div>
+    <div class="m-head account-head"><div><span class="page-eyebrow">MY STORY CASTLE</span><h3>My story castle</h3></div><span class="m-close" onclick="toggleAccount()">✕</span></div>
     <div class="acc-profile">
-      <div class="acc-avatar" id="accAvatarBox" onclick="document.getElementById('avatarInput').click()" title="点击更换头像">
-        <img id="accAvatarImg" style="display:none" alt="头像">
+      <div class="acc-avatar" id="accAvatarBox" onclick="document.getElementById('avatarInput').click()" title="Change profile picture">
+        <img id="accAvatarImg" style="display:none" alt="Profile picture">
         <span id="accAvatarPh">👤</span>
         <div class="acc-avatar-edit">📷</div>
       </div>
       <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
-      <div class="acc-name" id="accName">游客</div>
-      <div class="acc-badge" id="accBadge">游客模式</div>
+      <div class="acc-name" id="accName">Guest</div>
+      <div class="acc-badge" id="accBadge">Guest mode</div>
     </div>
-    <div class="account-section-title"><div><span>快捷服务</span><small>常用功能都在这里</small></div></div>
+    <div class="account-section-title"><div><span>Quick services</span><small>Your most-used features</small></div></div>
     <div class="account-service-grid">
-      <button type="button" onclick="toggleAccount();go('books')"><span>📚</span><b>我的绘本</b><small>继续亲子共读</small></button>
-      <button type="button" onclick="toggleAccount();go('orders')"><span>📦</span><b>印刷配送</b><small>查看订单进度</small></button>
-      <button type="button" onclick="openMembershipFromAccount()"><span>✨</span><b>会员中心</b><small>解锁更多魔法</small></button>
-      <button type="button" onclick="openCloneFromAccount()"><span>🎙️</span><b>声音设置</b><small>让故事更亲切</small></button>
+      <button type="button" onclick="toggleAccount();go('books')"><span>📚</span><b>My storybooks</b><small>Keep reading together</small></button>
+      <button type="button" onclick="toggleAccount();go('orders')"><span>📦</span><b>Print & delivery</b><small>Track order progress</small></button>
+      <button type="button" onclick="openMembershipFromAccount()"><span>✨</span><b>Membership</b><small>Unlock more magic</small></button>
+      <button type="button" onclick="openCloneFromAccount()"><span>🎙️</span><b>Voice settings</b><small>Make stories more personal</small></button>
     </div>
     <div class="acc-rows">
       <div class="acc-row" style="cursor:pointer" onclick="openMembershipFromAccount()">
-        <span>✨ 会员</span>
-        <span id="accMembership" style="color:var(--t2)">免费用户 ›</span>
+        <span>✨ Membership</span>
+        <span id="accMembership" style="color:var(--t2)">Free plan ›</span>
       </div>
       <div class="acc-row" id="accCloneRow" style="cursor:pointer;display:none" onclick="openCloneFromAccount()">
-        <span>🎙️ 我的声音</span>
-        <span id="accCloneState" style="color:var(--t2)">未设置 ›</span>
+        <span>🎙️ My voice</span>
+        <span id="accCloneState" style="color:var(--t2)">Not set up ›</span>
       </div>
-      <div class="acc-row"><span>账号 ID</span><span><span id="accAccount">未设置</span><button class="btn btn-outline btn-mini" type="button" style="margin-left:8px" onclick="openAccountIdModal()">设置</button></span></div>
-      <div class="acc-row"><span>手机号</span><span id="accPhone">未绑定</span></div>
+      <div class="acc-row"><span>Account ID</span><span><span id="accAccount">Not set</span><button class="btn btn-outline btn-mini" type="button" style="margin-left:8px" onclick="openAccountIdModal()">Set</button></span></div>
+      <div class="acc-row"><span>Phone number</span><span id="accPhone">Not linked</span></div>
       <button class="account-feedback-entry" type="button" onclick="openFeedbackFromAccount()">
         <span class="account-feedback-icon" aria-hidden="true">💬</span>
-        <span class="account-feedback-copy"><b>意见反馈</b><small>遇到问题或有建议，欢迎第一时间告诉我们</small></span>
-        <span class="account-feedback-action">去反馈 ›</span>
+        <span class="account-feedback-copy"><b>Feedback</b><small>Tell us about issues or ideas anytime</small></span>
+        <span class="account-feedback-action">Give feedback ›</span>
       </button>
     </div>
     <div class="addr-panel">
       <div class="addr-head">
-        <h4>收货地址</h4>
-        <button type="button" class="btn btn-outline btn-mini" onclick="showAddressForm()">新增地址</button>
+        <h4>Shipping addresses</h4>
+        <button type="button" class="btn btn-outline btn-mini" onclick="showAddressForm()">Add address</button>
       </div>
       <div class="addr-list" id="addressList">
-        <div class="addr-empty">暂无收货地址</div>
+        <div class="addr-empty">No shipping addresses yet</div>
       </div>
       <div class="addr-form" id="addressForm" style="display:none">
         <div class="addr-form-head">
-          <strong id="addressFormTitle">新增地址</strong>
+          <strong id="addressFormTitle">Add address</strong>
           <button type="button" class="addr-close" onclick="hideAddressForm()">×</button>
         </div>
-        <input type="text" id="addrName" class="m-input" placeholder="收货人姓名">
-        <input type="text" id="addrPhone" class="m-input" placeholder="收货人手机号">
+        <input type="text" id="addrName" class="m-input" placeholder="Recipient name">
+        <input type="text" id="addrPhone" class="m-input" placeholder="Recipient phone number">
         <div class="addr-grid">
-          <input type="text" id="addrProvince" class="m-input" list="addrProvinceOptions" placeholder="省/直辖市" autocomplete="address-level1" oninput="refreshCityOptions()">
-          <input type="text" id="addrCity" class="m-input" list="addrCityOptions" placeholder="城市" autocomplete="address-level2">
-          <input type="text" id="addrDistrict" class="m-input" placeholder="区/县">
+          <input type="text" id="addrProvince" class="m-input" list="addrProvinceOptions" placeholder="State / province" autocomplete="address-level1" oninput="refreshCityOptions()">
+          <input type="text" id="addrCity" class="m-input" list="addrCityOptions" placeholder="City" autocomplete="address-level2">
+          <input type="text" id="addrDistrict" class="m-input" placeholder="District / county">
         </div>
         <datalist id="addrProvinceOptions"></datalist>
         <datalist id="addrCityOptions"></datalist>
-        <p class="addr-region-hint">省、市可输入或从下拉建议中选择；区县和详细地址请继续手动填写。</p>
-        <input type="text" id="addrDetail" class="m-input" placeholder="详细地址，如街道、门牌号">
-        <input type="text" id="addrLabel" class="m-input" placeholder="标签，可选，如家、公司">
-        <label class="addr-default"><input type="checkbox" id="addrDefault"> 设为默认地址</label>
-        <button type="button" class="btn btn-submit" style="padding:11px;font-size:.85rem" onclick="saveAddress()">保存地址</button>
+        <p class="addr-region-hint">Enter or choose a state and city. Then add your district and full address.</p>
+        <input type="text" id="addrDetail" class="m-input" placeholder="Street address and building number">
+        <input type="text" id="addrLabel" class="m-input" placeholder="Label (optional), such as Home or Work">
+        <label class="addr-default"><input type="checkbox" id="addrDefault"> Set as default address</label>
+        <button type="button" class="btn btn-submit" style="padding:11px;font-size:.85rem" onclick="saveAddress()">Save address</button>
       </div>
     </div>
     <div id="accLoggedArea" style="display:none">
-      <button class="btn btn-outline btn-block" onclick="togglePwdChange()">🔒 修改密码</button>
+      <button class="btn btn-outline btn-block" onclick="togglePwdChange()">🔒 Change password</button>
       <div class="pwd-change-panel" id="pwdChangeForm" style="display:none">
-        <p class="security-method-hint">可使用原密码或绑定手机号的短信验证码验证；密码每 30 天仅可修改一次。</p>
-        <div class="security-method-tabs" role="tablist" aria-label="修改密码验证方式">
-          <button class="security-method-tab active" id="pwdMethodPassword" type="button" role="tab" aria-selected="true" onclick="setPasswordChangeMethod('password')">使用原密码</button>
-          <button class="security-method-tab" id="pwdMethodSms" type="button" role="tab" aria-selected="false" onclick="setPasswordChangeMethod('sms')">手机验证码</button>
+        <p class="security-method-hint">Use your current password or a verification code sent to your linked phone number. Passwords can be changed once every 30 days.</p>
+        <div class="security-method-tabs" role="tablist" aria-label="Password change verification method">
+          <button class="security-method-tab active" id="pwdMethodPassword" type="button" role="tab" aria-selected="true" onclick="setPasswordChangeMethod('password')">Use current password</button>
+          <button class="security-method-tab" id="pwdMethodSms" type="button" role="tab" aria-selected="false" onclick="setPasswordChangeMethod('sms')">Phone verification code</button>
         </div>
         <div id="pwdPasswordPane">
-          <input type="password" id="oldPwd" class="m-input" autocomplete="current-password" placeholder="请输入原密码">
+          <input type="password" id="oldPwd" class="m-input" autocomplete="current-password" placeholder="Current password">
         </div>
         <div id="pwdSmsPane" style="display:none">
-          <p class="security-method-hint" id="pwdSmsHint">验证码将发送到当前账号绑定的手机号</p>
+          <p class="security-method-hint" id="pwdSmsHint">A verification code will be sent to the phone number linked to this account.</p>
           <div class="sms-code-row">
-            <input type="text" id="pwdSmsCode" class="m-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位短信验证码">
-            <button class="btn btn-outline" id="pwdSendCodeBtn" type="button" onclick="sendPasswordChangeCode()">获取验证码</button>
+            <input type="text" id="pwdSmsCode" class="m-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit verification code">
+            <button class="btn btn-outline" id="pwdSendCodeBtn" type="button" onclick="sendPasswordChangeCode()">Get code</button>
           </div>
         </div>
-        <input type="password" id="newPwd" class="m-input" autocomplete="new-password" placeholder="新密码（至少6位）">
-        <input type="password" id="newPwdConfirm" class="m-input" autocomplete="new-password" placeholder="再次输入新密码">
-        <button class="btn btn-submit btn-block pwd-submit" id="pwdSubmitBtn" type="button" onclick="doChangePwd()">确认修改</button>
+        <input type="password" id="newPwd" class="m-input" autocomplete="new-password" placeholder="New password (at least 6 characters)">
+        <input type="password" id="newPwdConfirm" class="m-input" autocomplete="new-password" placeholder="Confirm new password">
+        <button class="btn btn-submit btn-block pwd-submit" id="pwdSubmitBtn" type="button" onclick="doChangePwd()">Confirm change</button>
       </div>
-      <button id="bindPhoneEntry" class="btn btn-outline btn-block" type="button" style="display:none;margin-top:10px" onclick="openBindPhone()">绑定手机号</button>
-      <button class="btn btn-logout btn-block" onclick="doLogout()">退出账号</button>
-      <button class="btn btn-outline btn-block account-danger-btn" type="button" onclick="openDeleteAccount()">注销账号</button>
-      <a class="account-data-rights" href="/legal/data-rights" target="_blank" rel="noopener noreferrer">数据删除与注销说明 ›</a>
+      <button id="bindPhoneEntry" class="btn btn-outline btn-block" type="button" style="display:none;margin-top:10px" onclick="openBindPhone()">Link phone number</button>
+      <button class="btn btn-logout btn-block" onclick="doLogout()">Sign out</button>
+      <button class="btn btn-outline btn-block account-danger-btn" type="button" onclick="openDeleteAccount()">Delete account</button>
+      <a class="account-data-rights" href="/legal/data-rights" target="_blank" rel="noopener noreferrer">Data deletion & account closure ›</a>
     </div>
     <div id="accGuestArea">
-      <p style="font-size:.85rem;color:var(--t2);margin:4px 0 10px">当前是游客身份，登录后绘本和订单可跨设备同步</p>
-      <button class="btn btn-submit" style="padding:11px;font-size:.85rem" onclick="openAuth()">🔑 登录 / 注册账号</button>
+      <p style="font-size:.85rem;color:var(--t2);margin:4px 0 10px">You are browsing as a guest. Sign in to sync storybooks and orders across devices.</p>
+      <button class="btn btn-submit" style="padding:11px;font-size:.85rem" onclick="openAuth()">🔑 Sign in / Create account</button>
     </div>
   </div>
 </div>
 
-<!-- 设置账号 ID -->
+<!-- Set account ID -->
 <div class="modal-overlay" id="accountIdModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="accountIdTitle">
   <div class="modal-card">
-    <div class="m-head"><h3 id="accountIdTitle">设置账号 ID</h3><span class="m-close" onclick="closeAccountIdModal()">×</span></div>
-    <p class="security-method-hint">账号 ID 支持 3-12 位数字，可用于账号 ID + 密码登录。</p>
-    <input type="text" id="accountIdInput" class="m-input" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="请输入 3-12 位数字">
-    <button class="btn btn-submit btn-block" style="margin-top:12px" type="button" onclick="saveAccountId()">保存账号 ID</button>
+    <div class="m-head"><h3 id="accountIdTitle">Set account ID</h3><span class="m-close" onclick="closeAccountIdModal()">×</span></div>
+    <p class="security-method-hint">An account ID has 3 to 12 digits and can be used to sign in with a password.</p>
+    <input type="text" id="accountIdInput" class="m-input" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="Enter 3 to 12 digits">
+    <button class="btn btn-submit btn-block" style="margin-top:12px" type="button" onclick="saveAccountId()">Save account ID</button>
   </div>
 </div>
 
-<!-- 绑定手机号 -->
+<!-- Link phone number -->
 <div class="modal-overlay" id="bindPhoneModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="bindPhoneTitle">
   <div class="modal-card">
-    <div class="m-head"><h3 id="bindPhoneTitle">绑定手机号</h3><span class="m-close" onclick="closeBindPhone()">×</span></div>
-    <p class="security-method-hint">手机号可用于密码登录和找回密码。</p>
-    <input type="text" id="bindPhoneInput" class="m-input" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="请输入 11 位手机号">
+    <div class="m-head"><h3 id="bindPhoneTitle">Link phone number</h3><span class="m-close" onclick="closeBindPhone()">×</span></div>
+    <p class="security-method-hint">A phone number can be used to sign in and recover your password.</p>
+    <input type="text" id="bindPhoneInput" class="m-input" inputmode="numeric" maxlength="11" autocomplete="tel-national" placeholder="Enter your phone number">
     <div id="bindPhoneTransferPane" style="display:none;margin-top:8px">
       <p class="security-method-hint" id="bindPhoneTransferHint"></p>
       <div class="sms-code-row">
-        <input type="text" id="bindPhoneTransferCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位短信验证码">
-        <button class="btn btn-outline" type="button" onclick="sendPhoneTransferCode()">获取验证码</button>
+        <input type="text" id="bindPhoneTransferCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit verification code">
+        <button class="btn btn-outline" type="button" onclick="sendPhoneTransferCode()">Get code</button>
       </div>
     </div>
-    <button class="btn btn-submit btn-block" style="margin-top:8px" type="button" onclick="doBindPhone()">确认绑定</button>
+    <button class="btn btn-submit btn-block" style="margin-top:8px" type="button" onclick="doBindPhone()">Confirm link</button>
   </div>
 </div>
 
-<!-- 注销账号确认 -->
+<!-- Delete account confirmation -->
 <div class="modal-overlay" id="deleteAccountModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
   <div class="modal-card account-delete-card">
-    <div class="m-head"><h3 id="deleteAccountTitle">注销账号</h3><span class="m-close" onclick="closeDeleteAccount()">✕</span></div>
+    <div class="m-head"><h3 id="deleteAccountTitle">Delete account</h3><span class="m-close" onclick="closeDeleteAccount()">✕</span></div>
     <div class="account-delete-warning">
-      <strong>此操作无法撤销</strong>
-      <p>账号资料、孩子资料和可删除的绘本文件将按规则处理；已完成订单及依法需要保留的记录不受影响。</p>
+      <strong>This action cannot be undone</strong>
+      <p>Account details, child details, and removable storybook files will be handled according to the applicable rules. Completed orders and legally required records are unaffected.</p>
     </div>
-    <label class="security-field-label" for="deleteAccountPassword">当前密码</label>
-    <input type="password" id="deleteAccountPassword" class="m-input" autocomplete="current-password" placeholder="请输入当前密码">
-    <label class="security-field-label" for="deleteAccountConfirmText">输入“注销账号”确认</label>
-    <input type="text" id="deleteAccountConfirmText" class="m-input" autocomplete="off" placeholder="注销账号">
-    <button class="btn btn-block account-delete-submit" id="deleteAccountSubmit" type="button" onclick="deleteAccount()">确认永久注销</button>
-    <button class="btn btn-outline btn-block" type="button" onclick="closeDeleteAccount()">取消</button>
+    <label class="security-field-label" for="deleteAccountPassword">Current password</label>
+    <input type="password" id="deleteAccountPassword" class="m-input" autocomplete="current-password" placeholder="Enter your current password">
+    <label class="security-field-label" for="deleteAccountConfirmText">Type “DELETE ACCOUNT” to confirm</label>
+    <input type="text" id="deleteAccountConfirmText" class="m-input" autocomplete="off" placeholder="DELETE ACCOUNT">
+    <button class="btn btn-block account-delete-submit" id="deleteAccountSubmit" type="button" onclick="deleteAccount()">Permanently delete account</button>
+    <button class="btn btn-outline btn-block" type="button" onclick="closeDeleteAccount()">Cancel</button>
   </div>
 </div>
 
@@ -1026,80 +1029,45 @@ function initSession(){
   return fetch('/api/web/init',{method:'POST'}).then(function(r){return r.json()}).then(function(d){ uid=d.user_id; return d; }).catch(function(e){ console.error(e); return null; });
 }
 
-/* ===== 操作教程 ===== */
+/* ===== Tutorial guide ===== */
 function tutorialList(value){ return Array.isArray(value)?value:[]; }
+var ENGLISH_TUTORIAL_MODULES={
+  home:{title:'Home',summary:'Start creating here and discover warm family stories from the community.',content:{intro:'Home is the starting point for creating a storybook and discovering stories shared by other families.',steps:['Select Create our story or Create in the top navigation to begin.','Discover complete storybooks that families have chosen to share.','Open a storybook to choose a reading voice, or read it without audio.'],tips:['Sign in to access storybooks saved to your account.','Check Orders to see storybook creation progress.'],faqs:[{question:'What does Story community show on Home?',answer:'It shows complete storybooks that their creators have chosen to share.'},{question:'Why is my new storybook not visible yet?',answer:'Confirm payment is complete, then check Orders for its creation status.'}]}},
+  create:{title:'Create',summary:'Share details about your child or chat with the assistant to create a personal story.',content:{intro:'Create offers a guided form and a chat assistant. More details usually make the story feel more personal.',steps:['Enter your child name, age, and gender.','Add personality, hobbies, recent experiences, and a special wish if you would like to.','Photos are optional. Confirm guardian permission before uploading up to two photos.','Choose an edition and page count, then submit the order and complete payment.'],tips:['We can still design a cartoon hero from the details you share if you do not upload a photo.','Printed editions need a shipping address. Delivery costs are shown before checkout.'],faqs:[{question:'What if I do not know how to write a story?',answer:'Tell the assistant about your child and the story you hope to tell. It will help organize the form.'},{question:'What are photos used for?',answer:'Photos help create a storybook character that feels closer to your child.'}]}},
+  books:{title:'Library',summary:'Read, listen, ask questions, download storybooks, and manage sharing.',content:{intro:'Library is your family reading shelf for ready storybooks, expired storybooks, and drafts.',steps:['Open a storybook in Read together and choose a reading voice, or read without audio.','Swipe or use the arrows to turn pages.','Use the Features menu to control narration, ask a question, open the guide, or download a PDF.','Choose Share with community on a completed storybook to publish it, or stop sharing whenever you choose.'],tips:['When you share a storybook, its names, text, and images may be visible to other people.','Some voice features require matching membership benefits.'],faqs:[{question:'Where can I download a PDF?',answer:'Open the Features menu in the storybook reader and select Download PDF.'},{question:'Can I stop sharing later?',answer:'Yes. Find the completed storybook in Library and select Stop sharing.'}]}},
+  community:{title:'Story community',summary:'Share complete storybooks, send flowers, and exchange flowers for offers.',content:{intro:'Story community is a garden for families to share complete storybooks they choose to publish.',steps:['Open Library, find a completed storybook, and select Share with community.','Read stories from other families, then like a book or send a flower if you enjoy it.','Claim one flower on your first visit each day, or buy flowers from the community page.','Exchange flowers in the Flower shop for eligible offers.','Return to Library and select Stop sharing whenever you want to remove a storybook.'],tips:['The community supports full sharing or private sharing; it does not offer anonymous or partial sharing.','Flowers cannot be withdrawn or transferred back after they are sent.'],faqs:[{question:'How do I claim flowers?',answer:'On your first visit each day, open Community and select Claim today flower.'},{question:'Can flowers be exchanged for cash?',answer:'No. Flowers are only for sending to storybooks or exchanging for on-site offers.'}]}},
+  orders:{title:'Orders',summary:'Follow payment, storybook creation, printing, and delivery in one place.',content:{intro:'Orders brings together your history and shows storybook creation and printed delivery progress.',steps:['Open Orders to view the order number, edition, page count, amount, and purchase time.','Complete pending-payment orders to begin the creation process.','View the current progress for a storybook being created.','For printed editions, shipping details appear after dispatch.'],tips:['Use the status shown on the order page as the source of truth for creation, printing, and delivery.','Check your shipping address and contact details before ordering a printed edition.'],faqs:[{question:'Where is my storybook in the creation process?',answer:'Open Orders and find the matching order to see whether it is queued, creating, or complete.'},{question:'Where can I find delivery details?',answer:'After a printed edition ships, the order shows its carrier and tracking number.'}]}},
+  profile:{title:'My account',summary:'Manage your account, membership, voice features, and shipping information.',content:{intro:'My account is where you manage profile details, membership benefits, voice cloning, shipping addresses, and account security.',steps:['Select your avatar to upload or change it, and view your account details.','Open Membership to purchase services and review your current benefits.','Use Voice settings to record, preview, and enable a voice after purchasing the required service.','Add, edit, remove, or set a default shipping address.','Account deletion requires your current password and cannot be undone.'],tips:['Only upload recordings when you have permission to use them for voice cloning.','Some completed orders and legally required records may be retained after account deletion.'],faqs:[{question:'How do I reset my password?',answer:'Select Forgot password on the sign-in screen and use the verification code sent to your bound phone number.'},{question:'How do I use voice cloning?',answer:'Purchase an eligible service in Membership, then record, preview, and enable your voice in Voice settings.'}]}}
+};
+function localizeTutorialModule(module){ var localized=ENGLISH_TUTORIAL_MODULES[module&&module.slug]; return localized?Object.assign({},module,localized,{content:localized.content}):module; }
 function loadTutorials(){
-  var grid=document.getElementById('tutorialModuleGrid');
-  if(!grid) return;
+  var grid=document.getElementById('tutorialModuleGrid'); if(!grid) return;
   if(tutorialModules.length){ renderTutorialHome(); return; }
-  grid.innerHTML='<div class="loading">正在准备教程...</div>';
+  grid.innerHTML='<div class="loading">Preparing the guide...</div>';
   fetch('/api/web/tutorials').then(function(response){ return response.json(); }).then(function(data){
-    if(!data.success) throw new Error(data.error||'教程加载失败');
-    tutorialModules=tutorialList(data.modules);
-    renderTutorialHome();
-  }).catch(function(error){
-    grid.innerHTML='<div class="empty"><span class="empty-icon">?</span><p>'+E(error.message||'教程加载失败')+'</p></div>';
-  });
+    if(!data.success) throw new Error(data.error||'Unable to load the guide.');
+    tutorialModules=tutorialList(data.modules).map(localizeTutorialModule); renderTutorialHome();
+  }).catch(function(){ grid.innerHTML='<div class="empty"><span class="empty-icon">?</span><p>Unable to load the guide. Please try again later.</p></div>'; });
 }
 function renderTutorialHome(){
-  var grid=document.getElementById('tutorialModuleGrid');
-  if(!grid) return;
-  if(!tutorialModules.length){ grid.innerHTML='<div class="empty"><span class="empty-icon">📖</span><p>教程正在准备中</p></div>'; return; }
-  grid.innerHTML=tutorialModules.map(function(module){
-    return '<button class="tutorial-module-card" type="button" data-tutorial-open="'+E(module.slug)+'"><span class="tutorial-module-icon">'+E(module.icon||'📖')+'</span><span class="tutorial-module-copy"><strong>'+E(module.title||'操作教程')+'</strong><small>'+E(module.summary||'查看功能说明和操作步骤')+'</small></span><b>→</b></button>';
-  }).join('');
-  grid.querySelectorAll('[data-tutorial-open]').forEach(function(button){
-    button.addEventListener('click',function(){ openTutorialModule(this.getAttribute('data-tutorial-open')); });
-  });
+  var grid=document.getElementById('tutorialModuleGrid'); if(!grid) return;
+  if(!tutorialModules.length){ grid.innerHTML='<div class="empty"><span class="empty-icon">📖</span><p>The guide is being prepared.</p></div>'; return; }
+  grid.innerHTML=tutorialModules.map(function(module){ return '<button class="tutorial-module-card" type="button" data-tutorial-open="'+E(module.slug)+'"><span class="tutorial-module-icon">'+E(module.icon||'📖')+'</span><span class="tutorial-module-copy"><strong>'+E(module.title||'Guide')+'</strong><small>'+E(module.summary||'View feature guidance and steps.')+'</small></span><b>→</b></button>'; }).join('');
+  grid.querySelectorAll('[data-tutorial-open]').forEach(function(button){ button.addEventListener('click',function(){ openTutorialModule(this.getAttribute('data-tutorial-open')); }); });
 }
 function openTutorialModule(slug){
-  var module=tutorialModules.find(function(item){ return item.slug===slug; });
-  if(!module) return;
-  activeTutorialSlug=slug;
-  var content=module.content&&typeof module.content==='object'?module.content:{};
-  var steps=tutorialList(content.steps);
-  var tips=tutorialList(content.tips);
-  var faqs=tutorialList(content.faqs);
-  var detail=document.getElementById('tutorialDetail');
-  detail.innerHTML='<div class="tutorial-detail-hero"><span>'+E(module.icon||'📖')+'</span><div><h3>'+E(module.title||'操作教程')+'</h3><p>'+E(content.intro||module.summary||'')+'</p></div></div>'+
-    '<section class="tutorial-section"><h4>这样操作</h4><ol>'+steps.map(function(step){ return '<li>'+E(step)+'</li>'; }).join('')+'</ol></section>'+
-    (tips.length?'<section class="tutorial-section tutorial-tips"><h4>温馨提示</h4><ul>'+tips.map(function(tip){ return '<li>'+E(tip)+'</li>'; }).join('')+'</ul></section>':'')+
-    (faqs.length?'<section class="tutorial-section"><h4>常见问题</h4><div class="tutorial-faqs">'+faqs.map(function(faq){ return '<details><summary>'+E(faq.question||'常见问题')+'</summary><p>'+E(faq.answer||'')+'</p></details>'; }).join('')+'</div></section>':'');
-  document.getElementById('tutorialHomeView').style.display='none';
-  document.getElementById('tutorialDetailView').style.display='block';
-  var question=document.getElementById('tutorialQuestion');
-  if(question) question.placeholder='想了解“'+(module.title||'这个功能')+'”的什么操作？';
+  var module=tutorialModules.find(function(item){ return item.slug===slug; }); if(!module) return;
+  activeTutorialSlug=slug; var content=module.content&&typeof module.content==='object'?module.content:{}; var steps=tutorialList(content.steps),tips=tutorialList(content.tips),faqs=tutorialList(content.faqs),detail=document.getElementById('tutorialDetail');
+  detail.innerHTML='<div class="tutorial-detail-hero"><span>'+E(module.icon||'📖')+'</span><div><h3>'+E(module.title||'Guide')+'</h3><p>'+E(content.intro||module.summary||'')+'</p></div></div>'+'<section class="tutorial-section"><h4>How to use it</h4><ol>'+steps.map(function(step){ return '<li>'+E(step)+'</li>'; }).join('')+'</ol></section>'+(tips.length?'<section class="tutorial-section tutorial-tips"><h4>Helpful tips</h4><ul>'+tips.map(function(tip){ return '<li>'+E(tip)+'</li>'; }).join('')+'</ul></section>':'')+(faqs.length?'<section class="tutorial-section"><h4>Common questions</h4><div class="tutorial-faqs">'+faqs.map(function(faq){ return '<details><summary>'+E(faq.question||'Common question')+'</summary><p>'+E(faq.answer||'')+'</p></details>'; }).join('')+'</div></section>':'');
+  document.getElementById('tutorialHomeView').style.display='none'; document.getElementById('tutorialDetailView').style.display='block'; var question=document.getElementById('tutorialQuestion'); if(question) question.placeholder='What would you like to learn about '+(module.title||'this feature')+'?';
 }
-function showTutorialHome(){
-  activeTutorialSlug='';
-  document.getElementById('tutorialDetailView').style.display='none';
-  document.getElementById('tutorialHomeView').style.display='block';
-  var question=document.getElementById('tutorialQuestion');
-  if(question) question.placeholder='例如：怎样修改收货地址？';
-  renderTutorialHome();
-}
-function askTutorialQuick(question){
-  var input=document.getElementById('tutorialQuestion');
-  input.value=question;
-  askTutorialQuestion();
-}
+function showTutorialHome(){ activeTutorialSlug=''; document.getElementById('tutorialDetailView').style.display='none'; document.getElementById('tutorialHomeView').style.display='block'; var question=document.getElementById('tutorialQuestion'); if(question) question.placeholder='For example: How do I edit a shipping address?'; renderTutorialHome(); }
+function askTutorialQuick(question){ var input=document.getElementById('tutorialQuestion'); input.value=question; askTutorialQuestion(); }
 function askTutorialQuestion(){
-  var input=document.getElementById('tutorialQuestion');
-  var button=document.getElementById('tutorialAskButton');
-  var answer=document.getElementById('tutorialAnswer');
-  var question=(input.value||'').trim();
-  if(!question){ input.focus(); return; }
-  button.disabled=true; button.textContent='正在查找教程...';
-  answer.style.display='block'; answer.textContent='教程助手正在思考...';
-  fetch('/api/web/tutorial/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question,module_slug:activeTutorialSlug})})
-    .then(function(response){ return response.json().then(function(data){ return {ok:response.ok,data:data}; }); })
-    .then(function(result){
-      if(!result.ok||!result.data.success) throw new Error(result.data.error||'暂时无法回答');
-      answer.textContent=result.data.answer||'当前教程没有这项说明，请查看页面提示。';
-    }).catch(function(error){ answer.textContent=error.message||'暂时无法回答，请稍后再试。'; })
-    .finally(function(){ button.disabled=false; button.textContent='询问教程助手'; });
+  var input=document.getElementById('tutorialQuestion'),button=document.getElementById('tutorialAskButton'),answer=document.getElementById('tutorialAnswer'),question=(input.value||'').trim(); if(!question){ input.focus(); return; }
+  button.disabled=true; button.textContent='Searching the guide...'; answer.style.display='block'; answer.textContent='The guide assistant is thinking...';
+  fetch('/api/web/tutorial/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question,module_slug:activeTutorialSlug})}).then(function(response){ return response.json().then(function(data){ return {ok:response.ok,data:data}; }); }).then(function(result){ if(!result.ok||!result.data.success) throw new Error('Unable to answer right now.'); answer.textContent=result.data.answer||'This guide does not cover that yet. Please check the on-page tips.'; }).catch(function(error){ answer.textContent=error.message||'Unable to answer right now. Please try again later.'; }).finally(function(){ button.disabled=false; button.textContent='Ask the guide'; });
 }
-
 var draftFieldMap={child_name:'fChildName',child_age:'fChildAge',child_gender:'fGender',other_info:'fOther',child_personality:'fPersonality',personality:'fPersonality',child_hobbies:'fHobbies',hobbies:'fHobbies',favorite_animal:'fAnimal',recent_experience:'fRecentEvent',mood:'fMood',upcoming:'fUpcoming',story_theme:'fStoryTheme',family_members:'fFamily',special_wish:'fWish'};
 function initCreativeDraft(){
   Object.keys(draftFieldMap).forEach(function(key){
@@ -1192,9 +1160,21 @@ function removeDraftPhoto(photoId){
 }
 
 function loadQuote(){
-  fetch('/api/web/quote').then(function(r){return r.json()}).then(function(d){
-    document.getElementById('quoteText').textContent=d.quote||'愿你今天像小太阳一样温暖 ☀️';
-  }).catch(function(){ document.getElementById('quoteText').textContent='愿你今天像小太阳一样温暖 ☀️'; });
+  var englishQuotes=[
+    'Every small act of courage becomes a gift for your future. 🎁',
+    'You are growing brighter every day. ✨',
+    'Be kind to yourself and let your imagination shine. 🌟',
+    'Every new idea can become a wonderful adventure. 🦋',
+    'You are loved, brave, and ready to explore. 🌈'
+  ];
+  function displayQuote(data){
+    var quote=(data&&data.quote)||'愿你今天像小太阳一样温暖 ☀️';
+    if(window.KidBookI18n&&window.KidBookI18n.getLocale()==='en'){
+      quote=englishQuotes[new Date().getDate()%englishQuotes.length];
+    }
+    document.getElementById('quoteText').textContent=quote;
+  }
+  fetch('/api/web/quote').then(function(r){return r.json()}).then(displayQuote).catch(function(){ displayQuote(); });
 }
 
 function initPrice(){
@@ -1345,7 +1325,7 @@ function goToPackageSelection(){
 function uploadChatPhoto(){
   var inp=document.getElementById('chatPhotoInput');
   var files=inp.files; if(!files||files.length===0) return;
-  if(!confirm('请确认：你是照片中孩子的监护人或已获监护人授权，并同意按儿童个人信息保护规则处理照片。')){ inp.value=''; return; }
+  if(!confirm('请确认：你是照片中孩子的监护人或已获监护人授权，并同意按儿童隐私规则处理照片。')){ inp.value=''; return; }
   var prev=document.getElementById('chatPhotoPreviews');
   prev.innerHTML=''; prev.style.display='flex';
   pendingPhotos=[];
@@ -1537,7 +1517,7 @@ document.addEventListener('click', function(e){
 /* ===== 照片上传 ===== */
 function openPhotoPicker(){
   if(!document.getElementById('guardianConsent').checked){
-    alert('请先勾选监护人授权及儿童个人信息保护规则，再上传孩子照片。');
+    alert('请先勾选监护人授权及儿童隐私规则，再上传孩子照片。');
     return;
   }
   document.getElementById('photoInput').click();
@@ -1546,9 +1526,9 @@ function handleUpload(e){
   var f=e.target.files; if(!f||f.length===0) return;
   var status=document.getElementById('photoStatus');
   if(!document.getElementById('guardianConsent').checked){
-    alert('请先勾选监护人授权及儿童个人信息保护规则，再上传孩子照片。');
+    alert('请先勾选监护人授权及儿童隐私规则，再上传孩子照片。');
     status.className='photo-status is-error';
-    status.textContent='请先确认监护人授权并阅读儿童个人信息保护规则后再上传照片';
+    status.textContent='请先确认监护人授权并阅读儿童隐私规则后再上传照片';
     e.target.value='';
     return;
   }
@@ -1600,12 +1580,12 @@ function updateDisplayPrices(){
     var el = document.getElementById('price' + k);
     if (el) el.textContent = prices && prices[k] ? money(prices[k]) : (edition==='physical' ? '选择装订' : '');
     var perEl = document.getElementById('per' + k);
-    if (perEl) perEl.textContent = prices && prices[k] ? '≈ ¥' + (prices[k] / 100 / k).toFixed(1) + '/页' : (edition==='physical' ? '选择后显示价格' : '');
+    if (perEl) perEl.textContent = prices && prices[k] ? '≈ ¥' + (prices[k] / 100 / k).toFixed(1) + '/page' : (edition==='physical' ? '选择后显示价格' : '');
   });
   var customEl = document.getElementById('customPrice');
-  if (customEl) customEl.textContent = prices ? money(prices.customBase) + '起' : '请选择装订';
+  if (customEl) customEl.textContent = prices ? money(prices.customBase) + ' from' : '请选择装订';
   var customPerEl = document.getElementById('customPer');
-  if (customPerEl) customPerEl.textContent = prices ? money(prices.customExtra) + '/额外页' : '选择后显示价格';
+  if (customPerEl) customPerEl.textContent = prices ? money(prices.customExtra) + '/additional page' : '选择后显示价格';
   updPrice();
 }
 
@@ -1623,7 +1603,7 @@ function doSubmit(){
   var g=document.getElementById('fGender').value;
   if(!n||!a||!g){ alert('请填写孩子姓名、年龄并选择性别'); return; }
   var s=document.querySelector('.package-card.selected');
-  if(!s){ alert('请选择绘本套餐'); btn.disabled=false; btn.textContent='✨ 提交并生成绘本'; return; }
+  if(!s){ alert('请选择绘本套餐'); btn.disabled=false; btn.textContent='✨ Create my storybook'; return; }
   var v=s.getAttribute('data-v'); var pc=v==='custom'?32:parseInt(v);
   var edition = selectedEdition();
   var binding_type=selectedBinding();
@@ -1686,7 +1666,7 @@ function cancelShippingDraw(){
   shippingDrawMembership='';
   if(pendingSubmitButton){
     pendingSubmitButton.disabled=false;
-    pendingSubmitButton.textContent='✨ 提交并生成绘本';
+    pendingSubmitButton.textContent='✨ Create my storybook';
   }
   pendingSubmitPayload=null;
   pendingSubmitButton=null;
@@ -1920,13 +1900,13 @@ function submitGeneration(p, btn){
   btn.textContent=globalFreeBeta?'Creating your free beta book...':'正在审核并创建支付订单...';
   fetch('/api/web/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(r){return r.json()}).then(function(d){
     btn.disabled=false;
-    if(!d.success){ alert(d.error||'生成失败'); btn.textContent='✨ 提交并生成绘本'; return; }
+    if(!d.success){ alert(d.error||'生成失败'); btn.textContent='✨ Create my storybook'; return; }
     clearEditingDraft();
     // 真实支付模式：后端只创建订单，付款成功后才入队生成
-    if(d.requires_payment){ btn.textContent='✨ 提交并生成绘本'; openPayModal(d); return; }
-    btn.textContent='✨ 再创作一本';
+    if(d.requires_payment){ btn.textContent='✨ Create my storybook'; openPayModal(d); return; }
+    btn.textContent='✨ Create another storybook';
     showProg(d.task_id);
-  }).catch(function(){ alert('网络错误'); btn.disabled=false; btn.textContent='✨ 提交并生成绘本'; });
+  }).catch(function(){ alert('网络错误'); btn.disabled=false; btn.textContent='✨ Create my storybook'; });
 }
 
 /* ===== 支付 ===== */
@@ -1939,10 +1919,10 @@ function openPayModal(d,onPaid){
   var pay = d.payment || {};
   var provider = d.payment_provider || (pay.method === 'redirect' ? 'alipay' : 'wechat');
   var isAlipay = provider === 'alipay';
-  document.getElementById('payTitle').textContent = isAlipay ? '🔷 支付宝支付' : '💳 微信支付';
+  document.getElementById('payTitle').textContent = isAlipay ? '🔷 Alipay' : '💳 微信支付';
   document.getElementById('payOrderNo').textContent = payOrderNo;
   document.getElementById('payAmount').textContent = ((d.amount_cents || 0) / 100).toFixed(2);
-  document.getElementById('payHint').textContent = '⏳ 等待支付结果...';
+  document.getElementById('payHint').textContent = '⏳ Waiting for payment...';
   var nativeBox = document.getElementById('payNativeBox');
   var h5Box = document.getElementById('payH5Box');
   var jsapiBox = document.getElementById('payJsapiBox');
@@ -2336,10 +2316,10 @@ function renderFlowerCoupons(coupons){
 
 function flowerCouponLabel(type,minOrderCents){
   var min=Number(minOrderCents||0)/100;
-  var threshold=min>0?'满'+min+'元可用':'';
-  if(type==='shipping_3') return '运费减 3 元（实物版，'+threshold+'）';
-  if(type==='discount_5') return '5 元券（'+threshold+'）';
-  return '9.9 元券（'+threshold+'）';
+  var threshold=min>0?'minimum order ¥'+min:'';
+  if(type==='shipping_3') return '¥3 off shipping (printed books, '+threshold+')';
+  if(type==='discount_5') return '¥5 coupon ('+threshold+')';
+  return '¥9.9 coupon ('+threshold+')';
 }
 
 function loadFlowers(){
@@ -2573,14 +2553,14 @@ function openReaderOptionDialog(type){
   document.getElementById('readerFeatureMenu').style.display='none';
   document.getElementById('readerFeatureBtn').setAttribute('aria-expanded','false');
   if(type==='guide'){
-    title.textContent='绘本使用教程';
+    title.textContent='绘本How it works';
     list.className='reader-option-list reader-guide-list';
     list.innerHTML='<section><strong>1. 翻页阅读</strong><span>左右轻扫绘本，或点击左右箭头切换页面。</span></section>'+
-      '<section><strong>2. 文字提问</strong><span>点击“功能 → 文字提问”；普通用户可查看文字回答。</span></section>'+
+      '<section><strong>2. Ask a text question</strong><span>点击“功能 → Ask a text question”；普通用户可查看文字回答。</span></section>'+
       '<section><strong>3. 播放与暂停</strong><span>有语音权益时，轻点绘本员可暂停或继续讲解。</span></section>'+
-      '<section><strong>4. 长按说话</strong><span>有语音权益时，按住绘本员满 0.5 秒，听到提示音后开始说话；松开发送。</span></section>'+
-      '<section><strong>5. 连播、音色与伙伴</strong><span>在功能菜单中开启连播，或更换讲解音色、绘本伙伴。</span></section>'+
-      '<section><strong>6. 权益说明</strong><span>普通用户支持文字提问和文字回答；语音朗读、语音提问需要会员。</span></section>';
+      '<section><strong>4. Hold to speak</strong><span>有语音权益时，按住绘本员满 0.5 秒，听到提示音后开始说话；松开发送。</span></section>'+
+      '<section><strong>5. 连播、音色与伙伴</strong><span>在功能菜单中Enable continuous play，或更换讲解音色、绘本伙伴。</span></section>'+
+      '<section><strong>6. 权益说明</strong><span>普通用户支持Ask a text question和文字回答；语音朗读、语音提问需要会员。</span></section>';
   } else if(type==='voice'){
     title.textContent='选择讲解音色';
     list.className='reader-option-list';
@@ -2625,8 +2605,8 @@ function enterBookReader(withNarration){
   document.querySelector('.reader-manual-question').style.display=readerCanUseAssistant?'flex':'none';
   document.querySelectorAll('.reader-text-feature').forEach(function(item){ item.style.display=readerCanUseAssistant?'':'none'; });
   document.querySelectorAll('.reader-member-feature').forEach(function(item){ item.style.display=canUseVoice?'':'none'; });
-  document.getElementById('holdToTalkBtn').setAttribute('aria-label',canUseVoice?'轻点暂停或继续讲解，长按说话':'轻点输入文字问题');
-  if(!canUseVoice) document.getElementById('readerNarrationStatus').textContent='轻扫翻页，点击绘本员可以文字提问。';
+  document.getElementById('holdToTalkBtn').setAttribute('aria-label',canUseVoice?'轻点暂停或继续讲解，Hold to speak':'轻点输入文字问题');
+  if(!canUseVoice) document.getElementById('readerNarrationStatus').textContent='轻扫翻页，点击绘本员可以Ask a text question。';
   initReaderAudioStates();
   if(readerCanUseAssistant){ pickReaderAssistant(); if(canUseVoice) setupHoldToTalk(); else setupReaderTextTap(); }
   renderReaderPage();
@@ -2742,7 +2722,7 @@ function _setAutoPlayBtnState(on){
     btn.style.background=on?'#E5F0E8':'rgba(255,255,255,.76)';
     btn.setAttribute('aria-pressed',on);
     btn.title=on?'顺序播放：开':'顺序播放：关';
-    btn.textContent=on?'关闭连播':'开启连播';
+    btn.textContent=on?'关闭连播':'Enable continuous play';
   }
 }
 function toggleReaderAutoPlay(){
@@ -2835,7 +2815,7 @@ function playPageNarration(page){
   var requestToken=++readerNarrationRequestToken;
   audio.pause(); audio.removeAttribute('src');
   if(!readerNarrationEnabled){
-    status.textContent=readerCanUseAssistant?'轻点小伙伴可暂停讲解，长按可以说话。':'轻扫翻页，开始阅读吧';
+    status.textContent=readerCanUseAssistant?'轻点小伙伴可暂停讲解，长按可以说话。':'Swipe to turn pages and start reading.';
     if(readerCanUseAssistant) startReaderAssistantIdle();
     return;
   }
@@ -2926,7 +2906,7 @@ function showVoiceUpsell(remaining){
   if(text){
     text.textContent=remaining>0
       ? '🔊 免费体验还剩 '+remaining+' 次，开通 VIP 后可不限次数使用语音功能。'
-      : '🔊 免费体验次数已用完，开通 VIP 后可继续使用语音功能。';
+      : '🔊 Your free trials are used. Upgrade to VIP to continue using voice features.';
   }
   document.getElementById('voiceUpsell').style.display='block';
 }
@@ -3119,7 +3099,7 @@ function startReaderAssistantIdle(){
   if(hint) hint.textContent='我陪你一起看故事';
   var canUseVoice=!!((voiceCatalogData||{}).can_use_voice);
   var action=canUseVoice?'长按':'点击';
-  var question=canUseVoice?'提问':'文字提问';
+  var question=canUseVoice?'提问':'Ask a text question';
   setReaderAssistantLiveState(action+readerAssistant.name+'可以'+question+'哦~', 'idle');
 }
 function pickReaderAssistant(){
@@ -3385,7 +3365,7 @@ function openVoiceClonePurchase(member, cloneState){
   if(result) result.style.display='none';
   drawBtn.style.display=isSvip&&!savedDraw.draw_token?'':'none';
   drawBtn.disabled=false;
-  drawBtn.textContent='摇签抽专属优惠';
+  drawBtn.textContent='Draw a personal offer';
   buyBtn.style.display=isSvip&&!savedDraw.draw_token?'none':'block';
   if(savedDraw.draw_token){
     cloneDiscountDrawToken=savedDraw.draw_token;
@@ -3396,13 +3376,13 @@ function openVoiceClonePurchase(member, cloneState){
     result.style.display='block';
     stage.classList.add('has-result');
   }
-  buyBtn.textContent='确认购买 '+money(clonePurchaseAmountCents);
+  buyBtn.textContent='Confirm purchase '+money(clonePurchaseAmountCents);
   document.getElementById('voiceClonePurchaseIntro').textContent=isSvip
     ? '仅有一次摇签机会，抽取本次购买的 9 折、8 折或 7 折优惠后结果将锁定。'
     : 'VIP 专享一次性购买价 '+money(clonePurchaseAmountCents)+'，购买后即可提交录音。';
   document.getElementById('voiceCloneFortuneStatus').textContent=isSvip
     ? (savedDraw.draw_token ? '你已完成唯一一次抽签，优惠结果已锁定。' : '仅有一次抽签机会，心里默念一个愿望后再点击摇签。')
-    : '价格已为你准备好，确认后选择支付方式。';
+    : '价格已为你准备好，确认后Choose a payment method。';
   modal.style.display='flex';
 }
 
@@ -3448,7 +3428,7 @@ function startVoiceCloneDraw(){
         status.textContent='签已落定，收下优惠后继续支付吧。';
         drawBtn.style.display='none';
         var buyBtn=document.getElementById('voiceClonePurchaseBtn');
-        buyBtn.textContent='确认购买 '+money(clonePurchaseAmountCents);
+        buyBtn.textContent='Confirm purchase '+money(clonePurchaseAmountCents);
         buyBtn.style.display='block';
       }, wait);
     }).catch(function(error){
@@ -3477,7 +3457,7 @@ function refreshCloneState(){
         status.textContent='购买一次声音复刻后，即可提交录音并进入训练队列。';
         document.getElementById('clonePurchaseHint').textContent='请前往会员中心，在“增值服务”中购买声音复刻。';
         document.getElementById('cloneDiscountBtn').style.display='none';
-        document.getElementById('clonePurchaseBtn').textContent='前往会员中心购买';
+        document.getElementById('clonePurchaseBtn').textContent='Go to membership';
         document.getElementById('clonePurchaseBox').style.display='block';
       } else {
         status.innerHTML='声音复刻仅限有效 <strong>VIP 或 SVIP</strong> 加购。开通会员后可使用家长声音为孩子讲绘本。';
@@ -3489,8 +3469,8 @@ function refreshCloneState(){
       var position=Number(queuedRequest.queue_position||0);
       status.textContent=queuedRequest.status==='ordering'?'正在安排训练，请稍候。':'你的录音正在排队，尚未开始训练。';
       document.getElementById('cloneQueueInfo').textContent=position
-        ? '当前排队第 '+position+' 位。训练开始前可重新录音，新的录音会替换原录音且不影响排队顺序。'
-        : '训练开始前可重新录音，新的录音会替换原录音且不影响排队顺序。';
+        ? '当前排队第 '+position+' 位。训练开始前可Record again，新的录音会替换原录音且不影响排队顺序。'
+        : '训练开始前可Record again，新的录音会替换原录音且不影响排队顺序。';
       var queuedAudio=document.getElementById('cloneQueuedAudio');
       queuedAudio.pause(); queuedAudio.removeAttribute('src'); queuedAudio.load();
       if(queuedRequest.recording_available){
@@ -3502,7 +3482,7 @@ function refreshCloneState(){
     }
     var v=d.voice||{};
     if(v.status==='active'){
-      status.textContent='当前使用：'+(v.name||'我的声音')+'（已启用）';
+      status.textContent='当前使用：'+(v.name||'我的声音')+'（Active）';
       document.getElementById('cloneActiveBox').style.display='block';
     } else if(v.status==='pending'){
       status.textContent='声音已复刻完成，请试听后确认。';
@@ -3644,7 +3624,7 @@ function confirmClonedVoice(){
       if(!d.success){ alert(d.error||'启用失败'); return; }
       voiceCatalogLoaded=false; loadVoiceCatalog();
       refreshCloneState();
-    }).catch(function(){ alert('网络错误'); });
+    }).catch(function(){ alert('Network error. Please try again.'); });
 }
 
 function deleteClonedVoice(){
@@ -3660,7 +3640,7 @@ function quotaChars(seconds, charsPerMinute){
 }
 
 function editQueuedCloneRecording(){
-  document.getElementById('cloneStatus').textContent='请重新录音。提交后会替换当前排队中的录音，排队顺序不变。';
+  document.getElementById('cloneStatus').textContent='请Record again。提交后会替换当前排队中的录音，排队顺序不变。';
   showCloneRecorder();
 }
 
@@ -3734,64 +3714,21 @@ function submitVoiceCloneOrder(payload, btn){
     });
 }
 function voiceQuotaSummary(q){
-  if(!q || !q.enabled) return '';
-  var c=Number(q.chars_per_minute||240), qa=q.voice_qa||{}, pb=q.voice_playback||{};
-  return '<div style="line-height:1.65"><strong>语音额度按累计秒数计算</strong><br>'+
-    '每日语音提问：剩余 '+quotaMinutes(qa.daily_remaining_seconds)+' / '+quotaMinutes(qa.daily_limit_seconds)+' 分钟，约可说 '+quotaChars(qa.daily_remaining_seconds,c)+' 字。<br>'+
-    '每日语音播放：剩余 '+quotaMinutes(pb.daily_remaining_seconds)+' / '+quotaMinutes(pb.daily_limit_seconds)+' 分钟，约可播放 '+quotaChars(pb.daily_remaining_seconds,c)+' 字。<br>'+
-    '每月语音提问：剩余 '+quotaMinutes(qa.monthly_remaining_seconds)+' / '+quotaMinutes(qa.monthly_limit_seconds)+' 分钟，约可说 '+quotaChars(qa.monthly_remaining_seconds,c)+' 字。<br>'+
-    '每月语音播放：剩余 '+quotaMinutes(pb.monthly_remaining_seconds)+' / '+quotaMinutes(pb.monthly_limit_seconds)+' 分钟，约可播放 '+quotaChars(pb.monthly_remaining_seconds,c)+' 字。<br>'+
-    '<span style="color:var(--t2)">按正常语速约 '+c+' 字/分钟估算；语音播放包含绘本朗读和问题语音回答。</span></div>';
+  if(!q||!q.enabled) return '';
+  var qa=q.voice_qa||{},pb=q.voice_playback||{};
+  return '<div style="line-height:1.65"><strong>Voice allowance is measured in cumulative seconds</strong><br>Daily voice questions: '+quotaMinutes(qa.daily_remaining_seconds)+' of '+quotaMinutes(qa.daily_limit_seconds)+' minutes remaining.<br>Daily voice playback: '+quotaMinutes(pb.daily_remaining_seconds)+' of '+quotaMinutes(pb.daily_limit_seconds)+' minutes remaining.<br>Monthly voice questions: '+quotaMinutes(qa.monthly_remaining_seconds)+' of '+quotaMinutes(qa.monthly_limit_seconds)+' minutes remaining.<br>Monthly voice playback: '+quotaMinutes(pb.monthly_remaining_seconds)+' of '+quotaMinutes(pb.monthly_limit_seconds)+' minutes remaining.<br><span style="color:var(--t2)">Voice playback includes storybook narration and spoken answers.</span></div>';
 }
-function voiceQuotaShort(q, type){
-  if(!q || !q.enabled) return '';
-  var item=q[type]||{}, label=type==='voice_qa'?'语音提问':'语音播放';
-  return label+'今日还剩约 '+quotaMinutes(item.daily_remaining_seconds)+' 分钟（约 '+quotaChars(item.daily_remaining_seconds,q.chars_per_minute)+' 字）。';
+function voiceQuotaShort(q,type){ if(!q||!q.enabled) return ''; var item=q[type]||{},label=type==='voice_qa'?'Voice questions':'Voice playback'; return label+' has about '+quotaMinutes(item.daily_remaining_seconds)+' minutes left today.'; }
+function renderMembershipAddons(member,cloneState){
+  var box=document.getElementById('membershipAddons'); if(!box) return; box.innerHTML='';
+  var purchase=cloneState&&cloneState.purchase||{},card=document.createElement('div'); card.style.cssText='margin:4px 0 12px;padding:12px;border:1px solid rgba(145,105,255,.28);border-radius:12px;background:rgba(145,105,255,.06)';
+  var title=document.createElement('strong'); title.textContent='🎙️ Add-on service'; card.appendChild(title);
+  var description=document.createElement('div'); description.style.cssText='font-size:.84rem;line-height:1.6;margin:6px 0 10px;color:var(--t2)';
+  if(!purchase.eligible){ description.textContent='Voice cloning can be purchased once with an active VIP or SVIP membership.'; card.appendChild(description); box.appendChild(card); return; }
+  if(purchase.purchased){ description.textContent='Voice cloning is purchased. Open My voice to submit or manage recordings.'; card.appendChild(description); var manage=document.createElement('button'); manage.className='btn btn-outline'; manage.type='button'; manage.style.cssText='width:100%;padding:10px'; manage.textContent='Manage voice cloning'; manage.onclick=function(){closeMembership();openClone();}; card.appendChild(manage); box.appendChild(card); return; }
+  description.textContent=member.level==='svip'?'SVIP members can draw once for a 10%, 20%, or 30% discount before purchasing.':'VIP price: '+money(Number(purchase.base_amount_cents||0))+'. Purchase once to submit a recording.'; card.appendChild(description);
+  var enter=document.createElement('button'); enter.className='btn btn-submit'; enter.type='button'; enter.style.cssText='width:100%;padding:11px'; enter.textContent='Purchase voice cloning'; enter.onclick=function(){openVoiceClonePurchase(member,cloneState);}; card.appendChild(enter); box.appendChild(card);
 }
-
-function renderMembershipAddons(member, cloneState){
-  var box=document.getElementById('membershipAddons');
-  if(!box) return;
-  box.innerHTML='';
-  var purchase=cloneState&&cloneState.purchase||{};
-  var card=document.createElement('div');
-  card.style.cssText='margin:4px 0 12px;padding:12px;border:1px solid rgba(145,105,255,.28);border-radius:12px;background:rgba(145,105,255,.06)';
-  var title=document.createElement('strong');
-  title.textContent='🎙️ 增值服务';
-  card.appendChild(title);
-  var description=document.createElement('div');
-  description.style.cssText='font-size:.84rem;line-height:1.6;margin:6px 0 10px;color:var(--t2)';
-  if(!purchase.eligible){
-    description.textContent='声音复刻：开通有效 VIP 或 SVIP 后可一次性购买。';
-    card.appendChild(description);
-    box.appendChild(card);
-    return;
-  }
-  if(purchase.purchased){
-    description.textContent='声音复刻：已购买，可前往“我的专属音色”提交或管理录音。';
-    card.appendChild(description);
-    var manage=document.createElement('button');
-    manage.className='btn btn-outline'; manage.type='button'; manage.style.cssText='width:100%;padding:10px';
-    manage.textContent='管理声音复刻';
-    manage.onclick=function(){ closeMembership(); openClone(); };
-    card.appendChild(manage);
-    box.appendChild(card);
-    return;
-  }
-  var isSvip=member.level==='svip';
-  var amount=Number(purchase.base_amount_cents||0);
-  description.textContent=isSvip
-    ? 'SVIP 可在购买弹窗中进行唯一一次抽签，抽到 9 折、8 折或 7 折优惠后结果锁定；购买后优先处理。'
-    : 'VIP 专享价 '+money(amount)+'；一次性购买后即可提交录音。';
-  card.appendChild(description);
-  var enter=document.createElement('button');
-  enter.className='btn btn-submit'; enter.type='button'; enter.style.cssText='width:100%;padding:11px';
-  enter.textContent='进入声音复刻购买';
-  enter.onclick=function(){ openVoiceClonePurchase(member, cloneState); };
-  card.appendChild(enter);
-  box.appendChild(card);
-}
-
 var returnToAccountAfterMembership=false;
 function openMembershipFromAccount(){
   document.getElementById('accountModal').style.display='none';
@@ -3800,50 +3737,18 @@ function openMembershipFromAccount(){
 }
 function openMembership(){
   document.getElementById('membershipModal').style.display='flex';
-  var statusEl=document.getElementById('membershipStatus');
-  var plansEl=document.getElementById('membershipPlans');
-  var addonsEl=document.getElementById('membershipAddons');
-  statusEl.textContent='加载中...';
-  plansEl.innerHTML='';
-  addonsEl.innerHTML='';
-  cloneDiscountDrawToken='';
-  cloneDiscountLabel='';
-
-  Promise.all([
-    fetch('/api/web/membership').then(function(r){return r.json()}),
-    fetch('/api/web/membership/plans').then(function(r){return r.json()}),
-    fetch('/api/web/voice-clone').then(function(r){return r.json()})
-  ]).then(function(res){
-    var me=res[0], list=res[1], cloneState=res[2];
-    if(!me.success){ statusEl.textContent='请先登录后查看会员'; return; }
-
-    var levelNames={normal:'免费用户',vip:'VIP'};
-    levelNames.vip_daily='一日会员';
-    levelNames.svip='SVIP';
-    if(me.level==='normal'){
-      var explainTrials=(me.voice_trials&&me.voice_trials.voice_explain||{}).remaining;
-      var qaTrials=(me.voice_trials&&me.voice_trials.voice_qa||{}).remaining;
-      var trialText='语音讲解和语音提问各可体验 '+(explainTrials===null?3:explainTrials)+' 次';
-      statusEl.textContent=me.expired?'你的会员已过期，续费即可恢复完整语音功能':'当前：免费用户，'+trialText;
-    } else {
-      var until=me.expires_at?String(me.expires_at).slice(0,10):'';
-      statusEl.textContent='当前：'+(levelNames[me.level]||me.level)+(until?('，有效期至 '+until):'');
-    }
-
-    (list.plans||[]).forEach(function(p){
-      var btn=document.createElement('button');
-      btn.className='btn btn-outline';
-      btn.type='button';
-      btn.style.cssText='width:100%;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center';
-      btn.innerHTML='<span>'+E(p.label)+'</span><strong>'+money(p.amount_cents)+'</strong>';
-      btn.onclick=function(){ buyMembership(p.code, btn); };
-      plansEl.appendChild(btn);
-    });
-    if(!(list.plans||[]).length) plansEl.innerHTML='<p style="font-size:.85rem;color:var(--t2)">暂无可购买的套餐</p>';
-    renderMembershipAddons(me, cloneState);
-  }).catch(function(){ statusEl.textContent='加载失败，请稍后再试'; });
+  var statusEl=document.getElementById('membershipStatus'),plansEl=document.getElementById('membershipPlans'),addonsEl=document.getElementById('membershipAddons'); statusEl.textContent='Loading...'; plansEl.innerHTML=''; addonsEl.innerHTML=''; cloneDiscountDrawToken=''; cloneDiscountLabel='';
+  Promise.all([fetch('/api/web/membership').then(function(r){return r.json()}),fetch('/api/web/membership/plans').then(function(r){return r.json()}),fetch('/api/web/voice-clone').then(function(r){return r.json()})]).then(function(res){
+    var me=res[0],list=res[1],cloneState=res[2]; if(!me.success){statusEl.textContent='Please sign in to view membership.';return;}
+    var levels={normal:'Free plan',vip:'VIP',vip_daily:'One-day membership',svip:'SVIP'};
+    if(me.level==='normal'){ var trial=(me.voice_trials&&me.voice_trials.voice_explain||{}).remaining; statusEl.textContent=me.expired?'Your membership has expired. Renew to restore full voice features.':'Current plan: Free plan. Voice narration and voice questions include '+(trial===null?3:trial)+' trial uses each.'; }
+    else { var until=me.expires_at?String(me.expires_at).slice(0,10):''; statusEl.textContent='Current plan: '+(levels[me.level]||me.level)+(until?(', valid until '+until):''); }
+    var labels={vip_daily:'One-day membership',vip_monthly:'VIP monthly',vip_yearly:'VIP annual',svip_monthly:'SVIP monthly',svip_yearly:'SVIP annual'};
+    (list.plans||[]).forEach(function(p){ var btn=document.createElement('button'); btn.className='btn btn-outline'; btn.type='button'; btn.style.cssText='width:100%;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center'; btn.innerHTML='<span>'+E(labels[p.code]||p.label||'Membership')+'</span><strong>'+money(p.amount_cents)+'</strong>'; btn.onclick=function(){buyMembership(p.code,btn);}; plansEl.appendChild(btn); });
+    if(!(list.plans||[]).length) plansEl.innerHTML='<p style="font-size:.85rem;color:var(--t2)">No membership plans are available right now.</p>';
+    renderMembershipAddons(me,cloneState);
+  }).catch(function(){statusEl.textContent='Unable to load membership. Please try again later.';});
 }
-
 function openMembershipBenefits(){
   document.getElementById('membershipBenefitsModal').style.display='flex';
 }
@@ -3851,23 +3756,13 @@ function closeMembershipBenefits(){
   document.getElementById('membershipBenefitsModal').style.display='none';
 }
 function openMembershipQuota(){
-  var modal=document.getElementById('membershipQuotaModal');
-  var content=document.getElementById('membershipQuotaContent');
-  modal.style.display='flex';
-  content.textContent='正在加载当前额度...';
+  var modal=document.getElementById('membershipQuotaModal'),content=document.getElementById('membershipQuotaContent'); modal.style.display='flex'; content.textContent='Loading your current allowance...';
   fetch('/api/web/membership').then(function(r){return r.json()}).then(function(d){
-    if(!d.success){ content.textContent=d.error||'请先登录后查看额度'; return; }
-    if(d.voice_quota && d.voice_quota.enabled){
-      content.innerHTML=voiceQuotaSummary(d.voice_quota);
-      return;
-    }
-    var explain=(d.voice_trials&&d.voice_trials.voice_explain)||{};
-    var qa=(d.voice_trials&&d.voice_trials.voice_qa)||{};
-    content.innerHTML='<div style="line-height:1.7"><strong>普通用户体验额度</strong><br>'+
-      '语音讲解：剩余 '+(explain.remaining==null?'不限':explain.remaining)+' 次。<br>'+
-      '语音提问：剩余 '+(qa.remaining==null?'不限':qa.remaining)+' 次。<br>'+
-      '<span style="color:var(--t2)">升级会员后，语音额度会按每日和每月累计秒数计算；语音播放包含绘本朗读和问题语音回答。</span></div>';
-  }).catch(function(){ content.textContent='额度加载失败，请稍后重试'; });
+    if(!d.success){content.textContent='Please sign in to view your allowance.';return;}
+    if(d.voice_quota&&d.voice_quota.enabled){content.innerHTML=voiceQuotaSummary(d.voice_quota);return;}
+    var explain=(d.voice_trials&&d.voice_trials.voice_explain)||{},qa=(d.voice_trials&&d.voice_trials.voice_qa)||{};
+    content.innerHTML='<div style="line-height:1.7"><strong>Free-plan trial allowance</strong><br>Voice narration: '+(explain.remaining==null?'Unlimited':explain.remaining)+' uses remaining.<br>Voice questions: '+(qa.remaining==null?'Unlimited':qa.remaining)+' uses remaining.<br><span style="color:var(--t2)">Membership voice allowances are calculated from daily and monthly cumulative seconds.</span></div>';
+  }).catch(function(){content.textContent='Unable to load your allowance. Please try again later.';});
 }
 function closeMembershipQuota(){
   document.getElementById('membershipQuotaModal').style.display='none';
@@ -3891,7 +3786,7 @@ function refreshCloneRow(){
     row.style.display=(d.success && d.purchase && d.purchase.eligible)?'flex':'none';
     if(!d.success) return;
     var v=d.voice||{};
-    state.textContent=(v.status==='active'?'已启用':(v.status==='pending'?'待确认':'未设置'))+' ›';
+    state.textContent=(v.status==='active'?'Active':(v.status==='pending'?'Pending confirmation':'Not set'))+' ›';
   }).catch(function(){});
 }
 
@@ -3900,18 +3795,12 @@ function refreshMembershipRow(){
   var row=document.getElementById('accMembership');
   if(!row) return;
   fetch('/api/web/membership').then(function(r){return r.json()}).then(function(d){
-    if(!d.success){ row.textContent='免费用户 ›'; return; }
-    var names={normal:'免费用户',vip:'VIP',svip:'SVIP'};
-    names.vip_daily='一日会员';
-    if(d.level==='normal'){
-      row.textContent=(d.expired?'已过期':'免费用户')+' ›';
-    } else {
-      var until=d.expires_at?String(d.expires_at).slice(0,10):'';
-      row.textContent=(names[d.level]||d.level)+(until?(' · '+until):'')+' ›';
-    }
+    if(!d.success){ row.textContent='Free plan ›'; return; }
+    var names={normal:'Free plan',vip:'VIP',svip:'SVIP',vip_daily:'One-day membership'};
+    if(d.level==='normal'){ row.textContent=(d.expired?'Expired':'Free plan')+' ›'; }
+    else { var until=d.expires_at?String(d.expires_at).slice(0,10):''; row.textContent=(names[d.level]||d.level)+(until?(' · '+until):'')+' ›'; }
   }).catch(function(){});
 }
-
 function buyMembership(planCode, btn){
   if(btn.disabled) return;
   showPaymentMethod({plan_code:planCode}, btn, submitMembershipOrder);
@@ -4233,7 +4122,7 @@ function loadOrders(){
       if(o.bill){
         trackingInfo += '<div class="order-tracking">账单：商品 ¥'+((o.bill.product_amount_cents||0)/100).toFixed(2)+' · 运费 ¥'+((o.bill.shipping_amount_cents||0)/100).toFixed(2)+(o.bill.shipping_discount_cents?'（已优惠 ¥'+(o.bill.shipping_discount_cents/100).toFixed(2)+'）':'')+'</div>';
       }
-      h+='<div class="order-card"><div class="order-head"><span>#'+E(o.order_no||o.id)+'</span><span class="order-status '+E(taskStatus)+'">'+(sm[taskStatus]||taskStatus)+'</span></div><div class="order-body"><span>'+(o.page_count||'-')+' 页</span><span>'+E(editionLabel)+'</span><span>¥'+((o.amount_cents||0)/100).toFixed(2)+'</span><span>'+(o.created_at?new Date(o.created_at).toLocaleDateString('zh-CN'):'-')+'</span></div>'+trackingInfo+(detail?'<p class="order-task-step">'+E(detail)+'</p>':'')+(actions?'<div class="order-actions">'+actions+'</div>':'')+'</div>';
+      h+='<div class="order-card"><div class="order-head"><span>#'+E(o.order_no||o.id)+'</span><span class="order-status '+E(taskStatus)+'">'+(sm[taskStatus]||taskStatus)+'</span></div><div class="order-body"><span>'+(o.page_count||'-')+' 页</span><span>'+E(editionLabel)+'</span><span>¥'+((o.amount_cents||0)/100).toFixed(2)+'</span><span>'+(o.created_at?new Date(o.created_at).toLocaleDateString('en-US'):'-')+'</span></div>'+trackingInfo+(detail?'<p class="order-task-step">'+E(detail)+'</p>':'')+(actions?'<div class="order-actions">'+actions+'</div>':'')+'</div>';
     });
     l.innerHTML=h;
     setTaskBadge(activeCount);
@@ -4347,7 +4236,7 @@ function doLogin(){
   .then(function(r){return r.json()}).then(function(d){
     if(d.success){ afterAuthSuccess(a); alert('登录成功，欢迎回来！🎉'); }
     else{ alert(d.error||'登录失败'); }
-  }).catch(function(){ alert('网络错误'); });
+  }).catch(function(){ alert('Network error. Please try again.'); });
 }
 
 function startRegisterCodeCountdown(seconds){
@@ -4355,35 +4244,35 @@ function startRegisterCodeCountdown(seconds){
   var button=document.getElementById('regSendCodeBtn');
   var remaining=Math.max(1,Number(seconds)||60);
   button.disabled=true;
-  button.textContent=remaining+' 秒后重发';
+  button.textContent=remaining+' seconds until resend';
   registerCodeTimer=setInterval(function(){
     remaining--;
     if(remaining<=0){
       clearInterval(registerCodeTimer);
       registerCodeTimer=null;
       button.disabled=false;
-      button.textContent='重新获取';
+      button.textContent='Send again';
       return;
     }
-    button.textContent=remaining+' 秒后重发';
+    button.textContent=remaining+' seconds until resend';
   },1000);
 }
 
 function sendRegisterCode(){
   var phone=document.getElementById('regPhone').value.trim();
-  if(!/^1[0-9]{10}$/.test(phone)){ alert('请输入正确的11位手机号'); return; }
+  if(!/^1[0-9]{10}$/.test(phone)){ alert('Please enter a valid phone number.'); return; }
   var button=document.getElementById('regSendCodeBtn');
   button.disabled=true;
-  button.textContent='发送中...';
+  button.textContent='Sending...';
   fetch('/api/web/phone/send-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,purpose:'register'})})
   .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'验证码发送失败');
+    if(!d.success) throw new Error(d.error||'Unable to send the verification code.');
     startRegisterCodeCountdown(Math.min(Number(d.expires_in_seconds)||300,60));
-    alert('验证码已发送，请注意查收短信。');
+    alert('Verification code sent. Please check your messages.');
   }).catch(function(err){
     button.disabled=false;
-    button.textContent='获取验证码';
-    alert(err.message||'验证码发送失败，请稍后再试');
+    button.textContent='Get code';
+    alert(err.message||'Unable to send the verification code.，请稍后再试');
   });
 }
 
@@ -4393,8 +4282,8 @@ function doRegister(){
   var p1=document.getElementById('regPassword').value;
   var p2=document.getElementById('regPassword2').value;
   if(!phone||!code||!p1){ alert('请填写手机号、验证码和密码'); return; }
-  if(!/^1[0-9]{10}$/.test(phone)){ alert('请输入正确的11位手机号'); return; }
-  if(!/^\d{6}$/.test(code)){ alert('请输入6位短信验证码'); return; }
+  if(!/^1[0-9]{10}$/.test(phone)){ alert('Please enter a valid phone number.'); return; }
+  if(!/^\d{6}$/.test(code)){ alert('Please enter a 6-digit verification code.'); return; }
   if(p1.length<6){ alert('密码至少6位'); return; }
   if(p1!==p2){ alert('两次输入的密码不一致'); return; }
   if(!document.getElementById('regLegalConsent').checked){ alert('请阅读并同意用户协议和隐私政策'); return; }
@@ -4402,7 +4291,7 @@ function doRegister(){
   .then(function(r){return r.json()}).then(function(d){
     if(d.success){ afterAuthSuccess(d.account||phone); alert('注册成功！你的账号 ID 是 '+(d.account||'')+'，可在个人中心修改。'); }
     else{ alert(d.error||'注册失败'); }
-  }).catch(function(){ alert('网络错误'); });
+  }).catch(function(){ alert('Network error. Please try again.'); });
 }
 
 /* ===== 个人中心 ===== */
@@ -4431,35 +4320,35 @@ function startForgotPasswordCodeCountdown(seconds){
   var button=document.getElementById('forgotPasswordSendCodeBtn');
   var remaining=Math.max(1,Number(seconds)||60);
   button.disabled=true;
-  button.textContent=remaining+' 秒后重发';
+  button.textContent=remaining+' seconds until resend';
   forgotPasswordCodeTimer=setInterval(function(){
     remaining--;
     if(remaining<=0){
       clearInterval(forgotPasswordCodeTimer);
       forgotPasswordCodeTimer=null;
       button.disabled=false;
-      button.textContent='重新获取';
+      button.textContent='Send again';
       return;
     }
-    button.textContent=remaining+' 秒后重发';
+    button.textContent=remaining+' seconds until resend';
   },1000);
 }
 
 function sendForgotPasswordCode(){
   var phone=document.getElementById('forgotPasswordPhone').value.trim();
-  if(!/^1[0-9]{10}$/.test(phone)){ alert('请输入正确的11位手机号'); return; }
+  if(!/^1[0-9]{10}$/.test(phone)){ alert('Please enter a valid phone number.'); return; }
   var button=document.getElementById('forgotPasswordSendCodeBtn');
   button.disabled=true;
-  button.textContent='发送中...';
+  button.textContent='Sending...';
   fetch('/api/web/phone/send-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,purpose:'reset_password'})})
   .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'验证码发送失败');
+    if(!d.success) throw new Error(d.error||'Unable to send the verification code.');
     startForgotPasswordCodeCountdown(Math.min(Number(d.expires_in_seconds)||300,60));
-    alert('验证码已发送，请注意查收短信。');
+    alert('Verification code sent. Please check your messages.');
   }).catch(function(err){
     button.disabled=false;
-    button.textContent='获取验证码';
-    alert(err.message||'验证码发送失败');
+    button.textContent='Get code';
+    alert(err.message||'Unable to send the verification code.');
   });
 }
 
@@ -4468,58 +4357,48 @@ function doForgotPasswordReset(){
   var code=document.getElementById('forgotPasswordCode').value.trim();
   var password=document.getElementById('forgotPasswordNew').value;
   var confirmation=document.getElementById('forgotPasswordConfirm').value;
-  if(!/^1[0-9]{10}$/.test(phone)){ alert('请输入正确的11位手机号'); return; }
-  if(!/^\d{6}$/.test(code)){ alert('请输入6位短信验证码'); return; }
-  if(password.length<6){ alert('新密码至少6位'); return; }
-  if(password!==confirmation){ alert('两次输入的新密码不一致'); return; }
+  if(!/^1[0-9]{10}$/.test(phone)){ alert('Please enter a valid phone number.'); return; }
+  if(!/^\d{6}$/.test(code)){ alert('Please enter a 6-digit verification code.'); return; }
+  if(password.length<6){ alert('Your new password must have at least 6 characters.'); return; }
+  if(password!==confirmation){ alert('The new passwords do not match.'); return; }
   fetch('/api/web/password/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,verification_code:code,new_password:password})})
   .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'密码重置失败');
-    alert('密码重置成功，请使用新密码登录。');
+    if(!d.success) throw new Error(d.error||'Password reset failed.');
+    alert('Password reset. Please sign in with your new password.');
     document.getElementById('loginAccount').value=phone;
     document.getElementById('loginPassword').value='';
     document.getElementById('forgotPasswordCode').value='';
     document.getElementById('forgotPasswordNew').value='';
     document.getElementById('forgotPasswordConfirm').value='';
     switchAuthTab('login');
-  }).catch(function(err){ alert(err.message||'密码重置失败'); });
+  }).catch(function(err){ alert(err.message||'Password reset failed.'); });
 }
 
 function loadUserInfo(){
   fetch('/api/web/user/me').then(function(r){return r.json()}).then(function(d){
     var navBtn=document.getElementById('navUserBtn');
-    if(!(d.success&&d.user)){
-      navBtn.textContent='👤 我的';
-      return;
-    }
-    var u=d.user;
-    var name=u.display_name||'游客';
-    navBtn.textContent='👤 '+(u.is_guest?'我的':name);
-    document.getElementById('accName').textContent=u.is_guest?'游客':name;
-    document.getElementById('accBadge').textContent=u.is_guest?'游客模式':'已登录';
+    if(!(d.success&&d.user)){ navBtn.textContent='👤 My account'; return; }
+    var u=d.user, name=u.display_name||'Guest';
+    navBtn.textContent='👤 '+(u.is_guest?'My account':name);
+    document.getElementById('accName').textContent=u.is_guest?'Guest':name;
+    document.getElementById('accBadge').textContent=u.is_guest?'Guest mode':'Signed in';
     document.getElementById('accBadge').classList.toggle('badge-on', !u.is_guest);
     refreshMembershipRow();
-    document.getElementById('accAccount').textContent=u.account||'未设置';
-    document.getElementById('accPhone').textContent=u.phone||'未绑定';
+    document.getElementById('accAccount').textContent=u.account||'Not set';
+    document.getElementById('accPhone').textContent=u.phone||'Not linked';
     currentAccountPhone=u.phone||'';
     currentAccountHasPassword=!!u.has_password;
     updatePasswordChangeAvailability();
-    var img=document.getElementById('accAvatarImg');
-    var ph2=document.getElementById('accAvatarPh');
-    if(u.avatar){
-      img.src='/api/web/avatar/file/'+u.avatar+'?t='+Date.now();
-      img.style.display='block'; ph2.style.display='none';
-    }else{
-      img.style.display='none'; ph2.style.display='inline';
-    }
-    userAddresses = Array.isArray(u.shipping_addresses) ? u.shipping_addresses : [];
+    var img=document.getElementById('accAvatarImg'), ph2=document.getElementById('accAvatarPh');
+    if(u.avatar){ img.src='/api/web/avatar/file/'+u.avatar+'?t='+Date.now(); img.style.display='block'; ph2.style.display='none'; }
+    else{ img.style.display='none'; ph2.style.display='inline'; }
+    userAddresses=Array.isArray(u.shipping_addresses)?u.shipping_addresses:[];
     renderAddresses();
-    document.getElementById('accGuestArea').style.display = u.is_guest?'block':'none';
-    document.getElementById('accLoggedArea').style.display = u.is_guest?'none':'block';
-    document.getElementById('bindPhoneEntry').style.display = (!u.is_guest && !u.phone)?'block':'none';
+    document.getElementById('accGuestArea').style.display=u.is_guest?'block':'none';
+    document.getElementById('accLoggedArea').style.display=u.is_guest?'none':'block';
+    document.getElementById('bindPhoneEntry').style.display=(!u.is_guest&&!u.phone)?'block':'none';
   }).catch(function(){});
 }
-
 function openAccountIdModal(){
   var current=document.getElementById('accAccount').textContent.trim();
   document.getElementById('accountIdInput').value=/^\d{3,12}$/.test(current)?current:'';
@@ -4533,15 +4412,15 @@ function closeAccountIdModal(){
 
 function saveAccountId(){
   var account=document.getElementById('accountIdInput').value.trim();
-  if(!/^\d{3,12}$/.test(account)){ alert('账号 ID 仅支持 3-12 位数字'); return; }
+  if(!/^\d{3,12}$/.test(account)){ alert('Account ID must contain 3 to 12 digits'); return; }
   fetch('/api/web/user/account-id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:account})})
   .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'设置失败');
+    if(!d.success) throw new Error(d.error||'Unable to save the setting.');
     document.getElementById('accAccount').textContent=d.account;
     localStorage.setItem('kb_last_account',d.account);
     closeAccountIdModal();
-    alert('账号 ID 已保存。');
-  }).catch(function(err){ alert(err.message||'设置失败，请稍后再试'); });
+    alert('Account ID saved.');
+  }).catch(function(err){ alert(err.message||'Unable to save the setting. Please try again later.'); });
 }
 
 function defaultAddress(){
@@ -4559,25 +4438,21 @@ function jsString(value){
 function renderAddresses(){
   var list=document.getElementById('addressList');
   if(!list) return;
-  if(!userAddresses||userAddresses.length===0){
-    list.innerHTML='<div class="addr-empty">暂无收货地址</div>';
-    return;
-  }
+  if(!userAddresses||userAddresses.length===0){ list.innerHTML='<div class="addr-empty">No shipping addresses yet</div>'; return; }
   var html='';
   userAddresses.forEach(function(a){
     html+='<div class="addr-card'+(a.is_default?' is-default':'')+'">';
-    html+='<div class="addr-card-main"><div class="addr-title"><b>'+E(a.recipient_name||'收货人')+'</b><span>'+E(a.phone||'')+'</span>'+(a.is_default?'<em>默认</em>':'')+'</div>';
-    html+='<div class="addr-text">'+E(fullAddress(a)||'未填写详细地址')+'</div>';
+    html+='<div class="addr-card-main"><div class="addr-title"><b>'+E(a.recipient_name||'Recipient')+'</b><span>'+E(a.phone||'')+'</span>'+(a.is_default?'<em>Default</em>':'')+'</div>';
+    html+='<div class="addr-text">'+E(fullAddress(a)||'No address details provided')+'</div>';
     if(a.label) html+='<div class="addr-label">'+E(a.label)+'</div>';
     html+='</div><div class="addr-actions">';
-    if(!a.is_default) html+='<button type="button" onclick="setDefaultAddress(\''+jsString(a.id)+'\')">设默认</button>';
-    html+='<button type="button" onclick="editAddress(\''+jsString(a.id)+'\')">编辑</button>';
-    html+='<button type="button" onclick="deleteAddress(\''+jsString(a.id)+'\')">删除</button>';
+    if(!a.is_default) html+='<button type="button" onclick="setDefaultAddress(\''+jsString(a.id)+'\')">Set default</button>';
+    html+='<button type="button" onclick="editAddress(\''+jsString(a.id)+'\')">Edit</button>';
+    html+='<button type="button" onclick="deleteAddress(\''+jsString(a.id)+'\')">Delete</button>';
     html+='</div></div>';
   });
   list.innerHTML=html;
 }
-
 function loadAddresses(){
   return fetch('/api/web/user/addresses').then(function(r){return r.json()}).then(function(d){
     if(d.success){
@@ -4585,7 +4460,7 @@ function loadAddresses(){
       renderAddresses();
       return userAddresses;
     }
-    throw new Error(d.error||'加载收货地址失败');
+    throw new Error(d.error||'Unable to load shipping addresses.');
   });
 }
 
@@ -4603,7 +4478,7 @@ function showShippingConfirm(payload, btn, preserveDraw){
   document.getElementById('shippingDrawBtn').disabled=false;
   loadAddresses().then(function(addresses){
     if(!addresses||addresses.length===0){
-      alert('购买实物版前，请先添加收货地址');
+      alert('Please add a shipping address before ordering a printed edition.');
       cancelShippingConfirm();
       openAddressManagerFromShipping();
       setTimeout(function(){ showAddressForm(); }, 300);
@@ -4615,7 +4490,7 @@ function showShippingConfirm(payload, btn, preserveDraw){
     document.getElementById('shippingModal').style.display='flex';
     loadShippingQuote();
   }).catch(function(err){
-    alert(err.message||'加载收货地址失败');
+    alert(err.message||'Unable to load shipping addresses.');
     cancelShippingConfirm();
   });
 }
@@ -4624,7 +4499,7 @@ function renderShippingAddressChoices(){
   var box=document.getElementById('shippingAddressList');
   if(!box) return;
   if(!userAddresses||userAddresses.length===0){
-    box.innerHTML='<div class="addr-empty">暂无收货地址</div>';
+    box.innerHTML='<div class="addr-empty">No shipping addresses yet</div>';
     return;
   }
   var html='';
@@ -4684,7 +4559,7 @@ function loadShippingQuote(){
       '<div style="display:flex;justify-content:space-between"><span>原始运费</span><span>'+money(q.original_shipping_cents)+'</span></div>'+
       discount+
       '<div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#ddd);font-weight:700"><span>应付合计</span><span>'+money(q.total_amount_cents)+'</span></div>'+
-      '<small style="display:block;margin-top:8px;color:var(--t2)">系统将根据收货地址和合作门店服务能力自动匹配承印门店；固定运费报价有效期至 '+new Date(q.expires_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+'</small>';
+      '<small style="display:block;margin-top:8px;color:var(--t2)">系统将根据收货地址和合作门店服务能力自动匹配承印门店；固定运费报价有效期至 '+new Date(q.expires_at).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'</small>';
     confirmBtn.disabled=false;
   }).catch(function(){
     if(addressId===selectedShippingAddressId) bill.textContent='网络错误，暂时无法计算运费';
@@ -4793,7 +4668,7 @@ function cancelShippingConfirm(){
   document.getElementById('shippingModal').style.display='none';
   if(pendingSubmitButton){
     pendingSubmitButton.disabled=false;
-    pendingSubmitButton.textContent='✨ 提交并生成绘本';
+    pendingSubmitButton.textContent='✨ Create my storybook';
   }
   pendingSubmitPayload=null;
   pendingSubmitButton=null;
@@ -4827,25 +4702,18 @@ function closeDeleteAccount(){
 function deleteAccount(){
   var password=document.getElementById('deleteAccountPassword').value;
   var confirmText=document.getElementById('deleteAccountConfirmText').value.trim();
-  if(!password){ alert('请输入当前密码'); return; }
-  if(confirmText!=='注销账号'){ alert('请输入“注销账号”确认操作'); return; }
+  if(!password){ alert('Please enter your current password.'); return; }
+  if(confirmText!=='DELETE ACCOUNT'){ alert('Type DELETE ACCOUNT to confirm.'); return; }
   var button=document.getElementById('deleteAccountSubmit');
-  button.disabled=true;
-  button.textContent='正在注销...';
-  fetch('/api/web/user/delete-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password,confirm_text:confirmText})})
+  button.disabled=true; button.textContent='Deleting account...';
+  fetch('/api/web/user/delete-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password,confirm_text:'注销账号'})})
   .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'注销失败');
-    alert('账号已注销。已完成订单及依法需保留的记录将按规则保存。');
-    resetWebUserView();
-    document.getElementById('deleteAccountModal').style.display='none';
-    document.getElementById('authModal').style.display='flex';
-  }).catch(function(err){ alert(err.message||'注销失败，请稍后再试'); })
-  .finally(function(){
-    button.disabled=false;
-    button.textContent='确认永久注销';
-  });
+    if(!d.success) throw new Error('Unable to delete the account.');
+    alert('Your account has been deleted. Completed orders and legally required records will be retained according to the applicable rules.');
+    resetWebUserView(); document.getElementById('deleteAccountModal').style.display='none'; document.getElementById('authModal').style.display='flex';
+  }).catch(function(err){ alert(err.message||'Unable to delete the account. Please try again later.'); })
+  .finally(function(){ button.disabled=false; button.textContent='Permanently delete account'; });
 }
-
 function normalizedRegionName(value){
   return String(value||'').replace(/[\s省市自治区特别行政区壮族维吾尔回族]/g,'');
 }
@@ -4882,101 +4750,41 @@ function refreshCityOptions(){
 }
 
 function showAddressForm(address){
-  editingAddressId = address ? address.id : null;
-  document.getElementById('addressFormTitle').textContent = address ? '编辑地址' : '新增地址';
-  document.getElementById('addrName').value = address ? (address.recipient_name||'') : '';
-  document.getElementById('addrPhone').value = address ? (address.phone||'') : '';
-  document.getElementById('addrProvince').value = address ? (address.province||'') : '';
-  document.getElementById('addrCity').value = address ? (address.city||'') : '';
-  document.getElementById('addrDistrict').value = address ? (address.district||'') : '';
-  document.getElementById('addrDetail').value = address ? (address.detail||'') : '';
-  document.getElementById('addrLabel').value = address ? (address.label||'') : '';
-  document.getElementById('addrDefault').checked = address ? !!address.is_default : userAddresses.length===0;
-  initAddressRegionOptions();
-  document.getElementById('addressForm').style.display='block';
+  editingAddressId=address?address.id:null;
+  document.getElementById('addressFormTitle').textContent=address?'Edit address':'Add address';
+  document.getElementById('addrName').value=address?(address.recipient_name||''):'';
+  document.getElementById('addrPhone').value=address?(address.phone||''):'';
+  document.getElementById('addrProvince').value=address?(address.province||''):'';
+  document.getElementById('addrCity').value=address?(address.city||''):'';
+  document.getElementById('addrDistrict').value=address?(address.district||''):'';
+  document.getElementById('addrDetail').value=address?(address.detail||''):'';
+  document.getElementById('addrLabel').value=address?(address.label||''):'';
+  document.getElementById('addrDefault').checked=address?!!address.is_default:userAddresses.length===0;
+  initAddressRegionOptions(); document.getElementById('addressForm').style.display='block';
 }
-
-function hideAddressForm(){
-  editingAddressId=null;
-  document.getElementById('addressForm').style.display='none';
-}
-
-function editAddress(id){
-  var address=(userAddresses||[]).find(function(a){ return a.id===id; });
-  if(address) showAddressForm(address);
-}
-
+function hideAddressForm(){ editingAddressId=null; document.getElementById('addressForm').style.display='none'; }
+function editAddress(id){ var address=(userAddresses||[]).find(function(a){ return a.id===id; }); if(address) showAddressForm(address); }
 function saveAddress(){
-  var payload={
-    id: editingAddressId || undefined,
-    recipient_name: document.getElementById('addrName').value.trim(),
-    phone: document.getElementById('addrPhone').value.trim(),
-    province: document.getElementById('addrProvince').value.trim(),
-    city: document.getElementById('addrCity').value.trim(),
-    district: document.getElementById('addrDistrict').value.trim(),
-    detail: document.getElementById('addrDetail').value.trim(),
-    label: document.getElementById('addrLabel').value.trim(),
-    is_default: document.getElementById('addrDefault').checked
-  };
-  if(!payload.recipient_name){ alert('请填写收货人姓名'); return; }
-  if(!/^1[0-9]{10}$/.test(payload.phone)){ alert('请填写正确的11位手机号'); return; }
-  if(!payload.detail){ alert('请填写详细地址'); return; }
-  fetch('/api/web/user/addresses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-  .then(function(r){return r.json()}).then(function(d){
-    if(d.success){
-      userAddresses=d.addresses||[];
-      renderAddresses();
-      hideAddressForm();
-    }else{ alert(d.error||'保存地址失败'); }
-  }).catch(function(){ alert('网络错误'); });
+  var payload={id:editingAddressId||undefined,recipient_name:document.getElementById('addrName').value.trim(),phone:document.getElementById('addrPhone').value.trim(),province:document.getElementById('addrProvince').value.trim(),city:document.getElementById('addrCity').value.trim(),district:document.getElementById('addrDistrict').value.trim(),detail:document.getElementById('addrDetail').value.trim(),label:document.getElementById('addrLabel').value.trim(),is_default:document.getElementById('addrDefault').checked};
+  if(!payload.recipient_name){ alert('Please enter a recipient name.'); return; }
+  if(!payload.phone){ alert('Please enter a phone number.'); return; }
+  if(!payload.detail){ alert('Please enter a full address.'); return; }
+  fetch('/api/web/user/addresses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json()}).then(function(d){ if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); hideAddressForm(); } else alert('Unable to save the address. Please try again.'); }).catch(function(){ alert('Network error. Please try again.'); });
 }
-
-function setDefaultAddress(id){
-  fetch('/api/web/user/addresses/'+encodeURIComponent(id)+'/default',{method:'POST'})
-  .then(function(r){return r.json()}).then(function(d){
-    if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); }
-    else{ alert(d.error||'设置默认地址失败'); }
-  }).catch(function(){ alert('网络错误'); });
-}
-
-function deleteAddress(id){
-  if(!confirm('确认删除这个收货地址吗？')) return;
-  fetch('/api/web/user/addresses/'+encodeURIComponent(id),{method:'DELETE'})
-  .then(function(r){return r.json()}).then(function(d){
-    if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); if(editingAddressId===id) hideAddressForm(); }
-    else{ alert(d.error||'删除地址失败'); }
-  }).catch(function(){ alert('网络错误'); });
-}
-
-function togglePwdChange(){
-  var f=document.getElementById('pwdChangeForm');
-  var opening=f.style.display==='none';
-  if(opening && !window.confirm('密码一个月只能修改一次，确认要修改吗？')) return;
-  f.style.display=opening?'block':'none';
-  if(opening){
-    updatePasswordChangeAvailability();
-    setPasswordChangeMethod(currentAccountHasPassword?'password':'sms');
-  }else{
-    resetPasswordChangeForm();
-  }
-}
-
-function maskedPhone(phone){
-  return /^1[0-9]{10}$/.test(phone)?phone.slice(0,3)+'****'+phone.slice(-4):'未绑定';
-}
-
+function setDefaultAddress(id){ fetch('/api/web/user/addresses/'+encodeURIComponent(id)+'/default',{method:'POST'}).then(function(r){return r.json()}).then(function(d){ if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); } else alert('Unable to set the default address. Please try again.'); }).catch(function(){ alert('Network error. Please try again.'); }); }
+function deleteAddress(id){ if(!confirm('Delete this shipping address?')) return; fetch('/api/web/user/addresses/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){return r.json()}).then(function(d){ if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); if(editingAddressId===id) hideAddressForm(); } else alert('Unable to delete the address. Please try again.'); }).catch(function(){ alert('Network error. Please try again.'); }); }
 function updatePasswordChangeAvailability(){
   var passwordTab=document.getElementById('pwdMethodPassword');
   var smsTab=document.getElementById('pwdMethodSms');
   if(!passwordTab||!smsTab) return;
   passwordTab.disabled=!currentAccountHasPassword;
-  passwordTab.title=currentAccountHasPassword?'':'当前账号还没有原密码';
+  passwordTab.title=currentAccountHasPassword?'':'This account does not have a current password.';
   smsTab.disabled=!/^1[0-9]{10}$/.test(currentAccountPhone);
-  smsTab.title=smsTab.disabled?'请先完成手机号绑定':'';
+  smsTab.title=smsTab.disabled?'Please link a phone number first.':'';
   var hint=document.getElementById('pwdSmsHint');
   if(hint){
     hint.textContent=smsTab.disabled
-      ? '当前账号尚未绑定已验证手机号，请先完成手机号绑定。'
+      ? 'This account does not have a verified phone number. Please link one first.'
       : '验证码将发送至 '+maskedPhone(currentAccountPhone)+'，5 分钟内有效。';
   }
 }
@@ -4984,7 +4792,7 @@ function updatePasswordChangeAvailability(){
 function setPasswordChangeMethod(method){
   var passwordTab=document.getElementById('pwdMethodPassword');
   var smsTab=document.getElementById('pwdMethodSms');
-  if(method==='sms' && smsTab.disabled){ alert('请先绑定并验证手机号'); return; }
+  if(method==='sms' && smsTab.disabled){ alert('Please link and verify a phone number first.'); return; }
   if(method==='password' && passwordTab.disabled){ alert('当前账号没有原密码，请使用手机验证码'); return; }
   passwordChangeMethod=method==='sms'?'sms':'password';
   passwordTab.classList.toggle('active',passwordChangeMethod==='password');
@@ -5002,7 +4810,7 @@ function resetPasswordChangeForm(){
   });
   if(passwordCodeTimer){ clearInterval(passwordCodeTimer); passwordCodeTimer=null; }
   var codeButton=document.getElementById('pwdSendCodeBtn');
-  if(codeButton){ codeButton.disabled=false; codeButton.textContent='获取验证码'; }
+  if(codeButton){ codeButton.disabled=false; codeButton.textContent='Get code'; }
 }
 
 function startPasswordCodeCountdown(seconds){
@@ -5010,34 +4818,34 @@ function startPasswordCodeCountdown(seconds){
   var button=document.getElementById('pwdSendCodeBtn');
   var remaining=Math.max(1,Number(seconds)||60);
   button.disabled=true;
-  button.textContent=remaining+' 秒后重发';
+  button.textContent=remaining+' seconds until resend';
   passwordCodeTimer=setInterval(function(){
     remaining--;
     if(remaining<=0){
       clearInterval(passwordCodeTimer);
       passwordCodeTimer=null;
       button.disabled=false;
-      button.textContent='重新获取';
+      button.textContent='Send again';
       return;
     }
-    button.textContent=remaining+' 秒后重发';
+    button.textContent=remaining+' seconds until resend';
   },1000);
 }
 
 function sendPasswordChangeCode(){
-  if(!/^1[0-9]{10}$/.test(currentAccountPhone)){ alert('请先绑定并验证手机号'); return; }
+  if(!/^1[0-9]{10}$/.test(currentAccountPhone)){ alert('Please link and verify a phone number first.'); return; }
   var button=document.getElementById('pwdSendCodeBtn');
   button.disabled=true;
-  button.textContent='发送中...';
+  button.textContent='Sending...';
   fetch('/api/web/phone/send-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'change_password'})})
   .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'验证码发送失败');
+    if(!d.success) throw new Error(d.error||'Unable to send the verification code.');
     startPasswordCodeCountdown(Math.min(Number(d.expires_in_seconds)||300,60));
     alert('验证码已发送至 '+(d.masked_phone||maskedPhone(currentAccountPhone)));
   }).catch(function(err){
     button.disabled=false;
-    button.textContent='获取验证码';
-    alert(err.message||'验证码发送失败');
+    button.textContent='Get code';
+    alert(err.message||'Unable to send the verification code.');
   });
 }
 
@@ -5048,8 +4856,8 @@ function doChangePwd(){
   var confirmation=document.getElementById('newPwdConfirm').value;
   if(passwordChangeMethod==='password'&&!oldPassword){ alert('请输入原密码'); return; }
   if(passwordChangeMethod==='sms'&&!/^[0-9]{6}$/.test(verificationCode)){ alert('请输入 6 位短信验证码'); return; }
-  if(newPassword.length<6){ alert('新密码至少6位'); return; }
-  if(newPassword!==confirmation){ alert('两次输入的新密码不一致'); return; }
+  if(newPassword.length<6){ alert('Your new password must have at least 6 characters.'); return; }
+  if(newPassword!==confirmation){ alert('The new passwords do not match.'); return; }
   var button=document.getElementById('pwdSubmitBtn');
   button.disabled=true;
   button.textContent='修改中...';
@@ -5076,26 +4884,26 @@ function doChangePwd(){
 function doBindPhone(){
   var ph=document.getElementById('bindPhoneInput').value.trim();
   var code=document.getElementById('bindPhoneTransferCode').value.trim();
-  if(!/^1[0-9]{10}$/.test(ph)){ alert('请输入正确的11位手机号'); return; }
+  if(!/^1[0-9]{10}$/.test(ph)){ alert('Please enter a valid phone number.'); return; }
   fetch('/api/web/user/bind-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,verification_code:code})})
   .then(function(r){return r.json()}).then(function(d){
-    if(d.success){ alert('手机号绑定成功！'); closeBindPhone(); loadUserInfo(); }
+    if(d.success){ alert('Phone number linked successfully!'); closeBindPhone(); loadUserInfo(); }
     else if(d.requires_verification){
       document.getElementById('bindPhoneTransferPane').style.display='block';
-      document.getElementById('bindPhoneTransferHint').textContent='该手机号已绑定账号“'+(d.bound_account||'其他账号')+'”。如需转移绑定，请先获取该手机号的验证码。';
+      document.getElementById('bindPhoneTransferHint').textContent='This phone number is linked to account “'+(d.bound_account||'another account')+'”. To transfer it, first request a verification code for this phone number.';
       document.getElementById('bindPhoneTransferCode').focus();
     }else{ alert(d.error||'绑定失败'); }
-  }).catch(function(){ alert('网络错误'); });
+  }).catch(function(){ alert('Network error. Please try again.'); });
 }
 
 function sendPhoneTransferCode(){
   var ph=document.getElementById('bindPhoneInput').value.trim();
-  if(!/^1[0-9]{10}$/.test(ph)){ alert('请输入正确的11位手机号'); return; }
+  if(!/^1[0-9]{10}$/.test(ph)){ alert('Please enter a valid phone number.'); return; }
   fetch('/api/web/phone/send-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,purpose:'transfer_phone'})})
   .then(function(r){return r.json()}).then(function(d){
-    if(d.success) alert('验证码已发送至该手机号。');
-    else alert(d.error||'验证码发送失败');
-  }).catch(function(){ alert('网络错误'); });
+    if(d.success) alert('A verification code was sent to this phone number.');
+    else alert(d.error||'Unable to send the verification code.');
+  }).catch(function(){ alert('Network error. Please try again.'); });
 }
 
 function openBindPhone(){
@@ -5119,7 +4927,7 @@ function uploadAvatar(e){
   fetch('/api/web/avatar',{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(d){
     if(d.success){ loadUserInfo(); }
     else{ alert(d.error||'上传失败'); }
-  }).catch(function(){ alert('网络错误'); });
+  }).catch(function(){ alert('Network error. Please try again.'); });
   e.target.value='';
 }
 
@@ -5152,22 +4960,22 @@ function showFeedbackHome(){
 function doFeedback(){
   var c=document.getElementById('fbContent').value.trim();
   var ct=document.getElementById('fbContact').value.trim();
-  if(!c){ alert('请填写反馈内容'); return; }
+  if(!c){ alert('Please enter your feedback.'); return; }
   fetch('/api/web/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:c,contact:ct})})
   .then(function(r){return r.json()}).then(function(d){
-    if(d.success){ alert('感谢反馈！'); toggleFeedback(); document.getElementById('fbContent').value=''; document.getElementById('fbContact').value=''; }
-    else{ alert(d.error||'提交失败'); }
-  }).catch(function(){ alert('网络错误'); });
+    if(d.success){ alert('Thank you for your feedback!'); toggleFeedback(); document.getElementById('fbContent').value=''; document.getElementById('fbContact').value=''; }
+    else{ alert('Unable to send feedback. Please try again.'); }
+  }).catch(function(){ alert('Network error. Please try again.'); });
 }
 
 function openSvipTechSupport(){
   fetch('/api/web/svip-tech-support',{cache:'no-store'}).then(function(r){
-    return r.json().then(function(d){ if(!r.ok||!d.success) throw new Error(d.error||'暂时无法加载技术支持信息'); return d; });
+    return r.json().then(function(d){ if(!r.ok||!d.success) throw new Error('Unable to load support details.'); return d; });
   }).then(function(data){
     document.getElementById('svipTechSupportEmail').textContent=data.email;
-    document.getElementById('svipTechSupportNotice').textContent=data.notice;
+    document.getElementById('svipTechSupportNotice').textContent='This contact address is for SVIP technical support only. Please do not forward or publish it.';
     document.getElementById('svipTechSupportModal').style.display='flex';
-  }).catch(function(err){ alert(err.message||'网络错误，请稍后再试'); });
+  }).catch(function(err){ alert(err.message||'Network error. Please try again later.'); });
 }
 function closeSvipTechSupport(){
   document.getElementById('svipTechSupportModal').style.display='none';

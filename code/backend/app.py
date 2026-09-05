@@ -1,6 +1,6 @@
 # app.py
 # ============================================
-# Web 服务入口 - 聊天界面 + 微信公众号
+# Web 服务入口 - 聊天界面
 # ============================================
 
 import sys
@@ -31,7 +31,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from config import SERVER_HOST, SERVER_PORT, OUTPUT_DIR, LOG_LEVEL, LOG_FORMAT, SECRET_KEY, UPLOAD_DIR, ALLOWED_EXTENSIONS, MAX_CONTENT_LENGTH, DATA_DIR, BASE_DIR, FRONTEND_DIR, ADMIN_USERNAME, ADMIN_PASSWORD, INTERNAL_WEB_TOKEN, INTERNAL_TEST_ACCOUNTS, GLOBAL_FREE_BETA, MOCK_WECHAT_PAY, WECHAT_PAY_ENABLED, WECHAT_PAY_MCH_ID, ENABLE_TEST_GENERATION, IS_PRODUCTION, CUSTOMER_SERVICE_URL, ASR_MAX_AUDIO_BYTES, ASR_MAX_AUDIO_SECONDS, MOCK_ASR, CLONE_MAX_AUDIO_BYTES, VOICE_CLONE_RECORDING_TEXT, VOLCANO_CLONE_DEMO_TEXT, CLONE_MAX_WAIT_HOURS, ENABLE_VOICE_CLONE, LEGAL_ENTITY_NAME, PRIVACY_CONTACT_EMAIL, LEGAL_POLICY_VERSION, RATE_LIMIT_DEFAULT_PER_MINUTE, RATE_LIMIT_AUTH_PER_15_MINUTES, RATE_LIMIT_SMS_PER_HOUR, RATE_LIMIT_CHAT_PER_HOUR, RATE_LIMIT_VOICE_PER_MINUTE, RATE_LIMIT_READER_MEDIA_PER_MINUTE, RATE_LIMIT_UPLOAD_PER_HOUR, READER_MEDIA_BANDWIDTH_BYTES_PER_SECOND, TRUSTED_PROXY_COUNT, SMS_CODE_TTL_SECONDS, PUBLIC_BASE_URL, WECHAT_WEB_APP_ID, WECHAT_WEB_APP_SECRET, WECHAT_WEB_JSAPI_ENABLED, WECHAT_WEB_OAUTH_DOMAINS, WECHAT_WEB_OAUTH_CALLBACK_DOMAIN, SESSION_COOKIE_DOMAIN
 from config import ALIPAY_ENABLED, MOCK_ALIPAY_PAY
-from api import WeChatHandler
 from api.miniapp import create_miniapp_blueprint
 from chat import ChatAgent
 from core import AppDatabase, ReaderMediaBandwidthScheduler
@@ -869,6 +868,7 @@ book_reader = BookReaderService(app_db)
 reader_media_scheduler = ReaderMediaBandwidthScheduler(READER_MEDIA_BANDWIDTH_BYTES_PER_SECOND)
 book_narration = BookNarrationService(app_db, tts_service)
 book_service.set_narration_service(book_narration)
+# 小程序与网页端共用服务实例，保留既有 /api/miniapp/* 接口兼容性。
 app.register_blueprint(create_miniapp_blueprint(
     app_db, book_service, tts_service, reader_media_scheduler=reader_media_scheduler,
     chat_agent=chat_agent, asr_service=asr_service, clone_service=clone_service,
@@ -956,14 +956,14 @@ def book_detail_page(task_id):
 @app.route('/legal/<document>', methods=['GET'])
 def legal_document(document):
     documents = {
-        "privacy": "隐私政策",
-        "agreement": "用户协议",
-        "children": "儿童个人信息保护规则",
-        "data-rights": "数据删除与注销说明",
+        "privacy": "Privacy Policy",
+        "agreement": "Terms of Service",
+        "children": "Children Privacy Rules",
+        "data-rights": "Data Deletion and Account Closure",
     }
     title = documents.get(document)
     if not title:
-        return "页面不存在", 404
+        return "Page not found", 404
     return render_template(
         "legal.html",
         document=document,
@@ -1474,25 +1474,6 @@ def api_start_paid_book_task():
     except Exception as e:
         logger.error(f"启动已支付订单生成失败: {e}")
         return jsonify({"success": False, "error": str(e)}), 500
-
-
-# ============================================
-# 微信接口（保留原有功能）
-# ============================================
-
-@app.route('/wechat', methods=['GET', 'POST'])
-def wechat():
-    """微信公众号接口"""
-    handler = WeChatHandler()
-
-    if request.method == 'GET':
-        logger.info("收到微信服务器验证请求")
-        result = handler.verify_server()
-        return result
-    else:
-        logger.info("收到微信用户消息")
-        result = handler.handle_message()
-        return make_response(result, 200)
 
 
 # ============================================
@@ -5488,7 +5469,6 @@ def start_server(host=SERVER_HOST, port=SERVER_PORT):
     print("      📚 儿童绘本生成系统 - Web 服务")
     print("=" * 60)
     print(f"\n🌐 聊天界面:  http://{host}:{port}/")
-    print(f"📡 微信接口:  http://{host}:{port}/wechat")
     print(f"📥 下载接口:  http://{host}:{port}/download/<filename>")
     print("\n" + "=" * 60)
     print("\n💡 提示：")

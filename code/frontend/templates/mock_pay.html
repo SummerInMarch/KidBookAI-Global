@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>模拟微信支付</title>
+  <title>Mock payment</title>
   <style>
     body{font-family:system-ui,sans-serif;background:#f4f6f8;color:#172027;margin:0;padding:24px}
     main{max-width:520px;margin:8vh auto;background:#fff;border:1px solid #dfe4e8;border-radius:8px;padding:28px}
@@ -14,14 +14,14 @@
 </head>
 <body>
 <main>
-  <h1>模拟微信支付</h1>
-  <p class="note">仅用于本地联调，不会产生真实扣款。</p>
+  <h1>Mock payment</h1>
+  <p class="note">For local testing only. No real payment will be charged.</p>
   <dl>
-    <dt>订单号</dt><dd>{{ order.order_no }}</dd>
-    <dt>绘本页数</dt><dd>{{ order.page_count }}页</dd>
-    <dt>支付金额</dt><dd>¥{{ "%.2f"|format(order.amount_cents / 100) }}</dd>
+    <dt>Order number</dt><dd>{{ order.order_no }}</dd>
+    <dt>Pages</dt><dd>{{ order.page_count }} pages</dd>
+    <dt>Amount</dt><dd>¥{{ "%.2f"|format(order.amount_cents / 100) }}</dd>
   </dl>
-  <form method="post"><button type="submit">模拟支付成功</button></form>
+  <form method="post"><button type="submit">Complete mock payment</button></form>
 </main>
 </body>
 </html>

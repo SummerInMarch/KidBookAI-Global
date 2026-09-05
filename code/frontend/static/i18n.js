@@ -1,4 +1,4 @@
-/* Global-edition UI language switcher. Source templates remain Chinese for the optional zh-CN locale. */
+/* Global-edition UI language switcher with reversible Chinese and English dictionaries. */
 (function () {
   'use strict';
 
@@ -9,7 +9,9 @@
     '反馈': 'Feedback', '你好呀，小画家': 'Hello, little creator',
     '给童年，一本会发光的故事': 'A storybook made just for childhood',
     '把宝贝的奇思妙想，变成一本真的绘本': 'Turn your child\'s imagination into a real storybook',
+    '把宝贝的奇思妙想，': 'Turn your child\'s imagination', '变成一本真的绘本': 'into a real storybook',
     '只需说说孩子的名字、爱好和一个小愿望，绘芽就会为 TA 写故事、画插图，还能印成精装书收藏。': 'Share a name, a few favorites and a wish. We\'ll write the story, illustrate it, and make it ready to treasure.',
+    '四位小朋友围着发光绘本一起阅读': 'Four children reading a glowing storybook together',
     '变出我们的故事': 'Create our story', '服务特点': 'Highlights', '7 分钟完成设定': 'Set up in minutes',
     '孩子专属主角': 'Your child is the hero', '可印刷收藏': 'Ready to print and treasure',
     '今日魔法已就绪': 'Today\'s magic is ready', '小小冒险，只要三步': 'A little adventure in three steps',
@@ -42,28 +44,725 @@
     '请填写孩子姓名、年龄并选择性别': 'Please enter the child\'s name and age, then select a gender.', '请选择绘本套餐': 'Please choose a storybook package',
     '请选择装订方式': 'Please choose a binding type', '正在审核并创建支付订单...': 'Reviewing details and creating your order...', '生成失败': 'Could not create the book',
     '网络错误': 'Network error', '再创作一本': 'Create another book', '电子版': 'Digital edition', '实物版': 'Printed edition',
-    '退出登录': 'Sign out', '登录': 'Sign in', '注册': 'Create account', '忘记密码': 'Forgot password?', '保存': 'Save', '取消': 'Cancel', '关闭': 'Close'
+    '退出登录': 'Sign out', '登录': 'Sign in', '注册': 'Create account', '忘记密码': 'Forgot password?', '保存': 'Save', '取消': 'Cancel', '关闭': 'Close',
+    '一起分享童年的想象': 'Share childhood imagination together',
+    '用户协议': 'Terms of Service', '隐私政策': 'Privacy Policy', '儿童个人信息保护规则': 'Children\'s Privacy Rules', '数据删除与注销说明': 'Data Deletion & Account Closure',
+    '我是孩子的监护人或已获监护人授权，并同意按': 'I am the child\'s parent or legal guardian, or I have their authorization. I agree to the ',
+    '处理照片': ' handling of photos.',
+    '请选择绘本套餐后查看价格': 'Choose a storybook package to see the price', '请选择装订方式后查看价格': 'Choose a binding to see the price',
+    '32-50 页': '32–50 pages', '长篇定制': 'Long-form custom story',
+    '每一个故事，都是我们一起收藏的童年。': 'Every story is a childhood memory we keep together.',
+    '本专属故事': 'personal stories', '份印刷订单': 'print orders', '绘本筛选': 'Storybook filters',
+    '亲子共读': 'Read together', '过期绘本': 'Expired books', '草稿箱': 'Drafts', '创作新故事': 'Create a new story', '正在打开故事书架...': 'Opening your story shelf...',
+    '还没有绘本哦': 'No storybooks yet', '去创作': 'Start creating', '加载失败': 'Unable to load',
+    '社区正在等待第一本公开绘本': 'The community is waiting for its first shared storybook',
+    '在绘本馆中打开已完成绘本，选择“公开到社区”即可参与分享。': 'Open a finished storybook in your Library and choose “Share with community” to join in.',
+    '绘芽社区': 'StorySprout community', '已公开': 'Shared', '打开绘本': 'Open storybook',
+    '来自': 'By', '完整绘本': 'complete storybook', '朵花': 'flowers', '不能给自己送花': 'You can\'t send flowers to yourself', '送花失败': 'Could not send the flower',
+    '送出 1 朵花支持这本绘本吗？': 'Send 1 flower to support this storybook?', '点赞失败，请先登录': 'Please sign in to like this storybook',
+    '待支付草稿': 'Unpaid draft', '可继续编辑': 'Continue editing', '继续编辑': 'Continue editing',
+    '历史绘本': 'Past storybook', '已过期': 'Expired', '暂不可读': 'Not currently available', '查看订单': 'View order',
+    '绘芽专属故事': 'A StorySprout original', '水彩绘本': 'Watercolor storybook', '已完成': 'Complete', '可共读': 'Ready to read together',
+    '下载': 'Download', '公开到社区': 'Share with community', '取消公开': 'Remove from community',
+    '还没有可共读的绘本': 'No storybooks ready to read together', '创作完成后，就可以和孩子一起读故事啦。': 'Once your story is ready, you can read it with your child.',
+    '还没有过期绘本': 'No expired storybooks', '过期的绘本会保留在这里，方便查看历史订单。': 'Expired storybooks stay here for reviewing past orders.',
+    '草稿箱还是空的': 'Your drafts are empty', '提交后尚未支付的绘本会保存在这里，可继续编辑。': 'Submitted storybooks awaiting payment are saved here for further editing.',
+    '开始创作': 'Start creating'
   };
 
-  var textOriginal = new WeakMap();
-  var attrOriginal = new WeakMap();
-  var locale = localStorage.getItem('kidbook_locale') || 'en';
+  Object.assign(translations, {
+    '思考中...': 'Thinking...',
+    '网络好像有点问题 😅': 'It looks like there is a network problem. 😅',
+    '遇到了一点问题 🙏': 'Something went wrong. 🙏',
+    '信息已收集完毕！': 'All details collected!',
+    '选择绘本套餐 →': 'Choose a storybook package →',
+    '请确认：你是照片中孩子的监护人或已获监护人授权，并同意按儿童个人信息保护规则处理照片。': 'Please confirm that you are the child\'s parent or legal guardian, or have their authorization, and agree to the handling of photos under the Children\'s Privacy Rules.',
+    '取消': 'Cancel',
+    '照片上传失败 😅': 'Photo upload failed. 😅',
+    '小绘': 'Sprout',
+    '请先勾选监护人授权及儿童个人信息保护规则，再上传孩子照片。': 'Please confirm guardian authorization and the Children\'s Privacy Rules before uploading photos.',
+    '请先确认监护人授权并阅读儿童个人信息保护规则后再上传照片': 'Please confirm guardian authorization and read the Children\'s Privacy Rules before uploading photos.',
+    '最多只能上传2张照片': 'You can upload up to 2 photos.',
+    '正在上传并审核照片...': 'Uploading and reviewing photos...',
+    '上传失败': 'Upload failed',
+    '上传失败，请稍后重试': 'Upload failed. Please try again later.',
+    '选择装订': 'Choose a binding',
+    '选择后显示价格': 'Price shown after selection',
+    '起': 'and up',
+    '额外页': 'additional page',
+    '摇签抽好运': 'Draw for good luck',
+    '心里默念一个愿望，点击下方摇签': 'Make a wish, then draw below.',
+    '签筒摇动中…': 'Drawing...',
+    '正在为你摇出今日的好运…': 'Drawing some good luck for you...',
+    '抽签失败，请稍后再试': 'Could not draw a result. Please try again later.',
+    '好运签': 'Good-luck draw',
+    '本单运费全免，福气满满～': 'Shipping is free for this order!',
+    '本单运费优惠已锁定，结算时自动生效': 'Your shipping discount is locked in and will apply at checkout.',
+    '签已落定，把好运带进你的故事吧': 'Your draw is set. Bring that good luck into your story!',
+    '重新摇签': 'Draw again',
+    '正在审核并创建支付订单...': 'Reviewing details and creating your order...',
+    '生成失败': 'Could not create the storybook',
+    '再创作一本': 'Create another storybook',
+    '支付宝支付': 'Alipay payment',
+    '微信支付': 'WeChat Pay',
+    '等待支付结果...': 'Waiting for payment...',
+    '前往支付宝支付': 'Pay with Alipay',
+    '前往微信支付': 'Pay with WeChat Pay',
+    '微信支付组件未就绪，请刷新页面后重试': 'The WeChat Pay component is unavailable. Refresh the page and try again.',
+    '支付未完成，可重新点击支付': 'Payment is not complete. You can try again.',
+    '微信授权失败，请重新点击支付': 'WeChat authorization failed. Please try paying again.',
+    '暂时无法继续支付': 'Unable to continue payment right now.',
+    '暂时无法继续支付，请稍后重试': 'Unable to continue payment right now. Please try again later.',
+    '支付超时，可在「我的订单」中重新支付': 'Payment timed out. You can try again from My orders.',
+    '支付成功，会员已开通': 'Payment successful. Your membership is active.',
+    '支付成功，声音复刻已开通': 'Payment successful. Voice cloning is active.',
+    '支付成功，花朵已到账': 'Payment successful. Your flowers are available.',
+    '支付成功，正在排队生成...': 'Payment successful. Your storybook is now in the queue...',
+    '绘本正在后台生成': 'Your storybook is being created',
+    '初始化中...': 'Getting started...',
+    '初始化中': 'Getting started',
+    '生成中': 'Creating',
+    '已经收集 ': 'Collected ',
+    ' 点星尘 ✦': ' magic dust ✦',
+    '绘本生成成功！': 'Your storybook is ready!',
+    '已完成': 'Complete',
+    '任务需要人工处理': 'Your task needs manual review',
+    '生成未完成': 'Creation was not completed',
+    '任务未完成，您可以稍后重试或在订单中查看处理状态': 'Creation was not completed. Try again later or check the status in Orders.',
+    '正在重新加入队列...': 'Adding back to the queue...',
+    '重新尝试': 'Try again',
+    '暂时无法重新尝试': 'Unable to try again right now.',
+    '网络异常，请稍后再试': 'Network error. Please try again later.',
+    '我的魔法故事': 'My magical story',
+    '我的绘本': 'My storybook',
+    '页面': 'pages',
+    '水彩绘本': 'Watercolor storybook',
+    '我的订单': 'My orders',
+    '确认公开完整绘本吗？公开后，绘本中的姓名、文字和图片都可能被其他用户看到。': 'Share this full storybook with the community? Its name, text, and images may be visible to other users.',
+    '确认取消公开吗？该绘本会立即从社区下架。': 'Remove this storybook from the community? It will no longer be visible there.',
+    '操作失败，请稍后重试': 'Action failed. Please try again later.',
+    '已通过系统基础筛选，绘本正在社区展示。': 'This storybook passed the basic review and is now shared with the community.',
+    '已取消公开，绘本已从社区下架。': 'This storybook has been removed from the community.',
+    '网络异常，请稍后重试': 'Network error. Please try again later.',
+    '绘芽的故事': 'A StorySprout story',
+    '不能给自己送花': 'You cannot send flowers to yourself',
+    '来自 ': 'By ',
+    ' 页完整绘本': ' page storybook',
+    '送出 1 朵花支持这本绘本吗？': 'Send 1 flower to support this storybook?',
+    '加载失败': 'Unable to load',
+    '已兑换：': 'Redeemed: ',
+    '尚未兑换优惠券': 'No coupons redeemed yet',
+    '花朵优惠券：': 'Flower coupons:',
+    '不使用': 'Do not use',
+    '今日已领取': 'Claimed today',
+    '请先登录': 'Please sign in first',
+    '领取成功，获得 1 朵花。': 'Claimed! You received 1 flower.',
+    '今天已经领取过花朵了。': 'You have already claimed your flower today.',
+    '确认支付 1 元购买 10 朵花吗？花朵不可提现。': 'Pay ¥1 for 10 flowers? Flowers cannot be redeemed for cash.',
+    '购买失败，请稍后重试': 'Purchase failed. Please try again later.',
+    '购买成功，10 朵花已到账。': 'Purchase successful. Your 10 flowers are available.',
+    '兑换失败': 'Redemption failed',
+    '兑换成功，可在下次购买绘本时使用。': 'Redeemed successfully. You can use it on your next storybook purchase.',
+    '请选择要删除的绘本': 'Choose storybooks to delete',
+    '确认删除所选绘本': 'Delete selected storybooks',
+    '会员到期提醒': 'Membership expiry notice',
+    '会员权益即将到期。': 'Your membership benefits are about to expire.',
+    '续费会员': 'Renew membership',
+    '查看我的绘本': 'View my storybooks',
+    '请恰好选择 ': 'Please select exactly ',
+    ' 本绘本': ' storybooks',
+    '确认删除所选绘本？删除后无法恢复。': 'Delete the selected storybooks? This cannot be undone.',
+    '清理失败，请稍后重试': 'Could not delete the selected storybooks. Please try again later.',
+    '绘本加载失败': 'Could not load the storybook',
+    '绘本': 'Storybook',
+    'VIP 可用': 'Available with VIP',
+    '推荐': 'Recommended',
+    '适合儿童绘本陪读': 'Great for reading with children',
+    '我的定制音色': 'My custom voice',
+    '使用专属复刻声音陪读': 'Read with your personalized cloned voice',
+    'SVIP 专享': 'SVIP exclusive',
+    '暂时没有可用音色': 'No voices are available right now',
+    '当前账号暂不可使用音色': 'Voices are not available for this account',
+    '绘本使用教程': 'How to use your storybook',
+    '选择讲解音色': 'Choose a narration voice',
+    '选择绘本伙伴': 'Choose a story companion'
+  });
+  Object.assign(translations, {
+    '登录绘芽': 'Sign in to StorySprout', '注册绘芽账号': 'Create a StorySprout account', '找回密码': 'Reset password',
+    '登录后查看你的绘本': 'Sign in to view your storybooks', '登录后查看最近绘本': 'Sign in to view recent storybooks', '登录后查看你的订单': 'Sign in to view your orders',
+    '确定退出当前账号吗？': 'Sign out of this account?', '退出失败': 'Sign-out failed', '请输入账号': 'Please enter your account', '请输入密码': 'Please enter your password',
+    '登录成功，欢迎回来！🎉': 'Signed in successfully. Welcome back! 🎉', '登录失败': 'Sign-in failed',
+    '请输入正确的11位手机号': 'Please enter a valid phone number.', '验证码发送失败': 'Could not send the verification code', '验证码已发送，请注意查收短信。': 'Verification code sent. Please check your messages.',
+    '请填写手机号、验证码和密码': 'Please enter your phone number, verification code, and password.', '请输入6位短信验证码': 'Please enter the 6-digit verification code.', '密码至少6位': 'Your password must be at least 6 characters.',
+    '两次输入的密码不一致': 'The passwords do not match.', '请阅读并同意用户协议和隐私政策': 'Please read and accept the Terms of Service and Privacy Policy.',
+    '注册成功！你的账号 ID 是 ': 'Account created! Your account ID is ', '，可在个人中心修改。': '. You can change it in My account.', '注册失败': 'Registration failed',
+    '密码重置失败': 'Password reset failed', '密码重置成功，请使用新密码登录。': 'Password reset successful. Please sign in with your new password.',
+    '游客': 'Guest', '游客模式': 'Guest mode', '已登录': 'Signed in', '未设置': 'Not set', '未绑定': 'Not linked',
+    '账号 ID 仅支持 3-12 位数字': 'Account ID must be 3 to 12 digits.', '设置失败': 'Could not save the setting', '账号 ID 已保存。': 'Account ID saved.',
+    '暂无收货地址': 'No shipping addresses yet', '收货人': 'Recipient', '默认': 'Default', '未填写详细地址': 'No detailed address entered',
+    '设默认': 'Set as default', '编辑': 'Edit', '删除': 'Delete', '加载收货地址失败': 'Could not load shipping addresses',
+    '每笔纸质版订单可抽一次，结果用于本次运费。': 'Each printed-book order gets one draw. The result applies to shipping for this order.',
+    '购买实物版前，请先添加收货地址': 'Please add a shipping address before buying a printed book.', '正在确认收货地址并计算固定运费…': 'Confirming the shipping address and calculating shipping...',
+    '暂时无法计算运费，请稍后重试': 'Unable to calculate shipping right now. Please try again later.', '本次抽签结果：': 'Your draw result: ', '，已应用到运费。': '. It has been applied to shipping.',
+    '已抽签': 'Draw complete', 'SVIP免运费': 'SVIP free shipping', 'VIP 77折': 'VIP 23% off', '优惠': ' discount',
+    '绘本价格': 'Storybook price', '原始运费': 'Original shipping', '应付合计': 'Total due',
+    '系统将根据收货地址和合作门店服务能力自动匹配承印门店；固定运费报价有效期至 ': 'We will match a print partner based on your address and service availability. This shipping quote is valid until ',
+    '网络错误，暂时无法计算运费': 'Network error. Unable to calculate shipping right now.', '抽取中…': 'Drawing...', '本次抽到：': 'You drew: ', '，正在重新计算运费…': '. Recalculating shipping...',
+    '重新抽签': 'Draw again', '我没有听清，可以再说一次吗？': 'I did not catch that. Could you say it again?', '我没有听清，再说一次吧': 'I did not catch that. Please say it again.', '准备回答...': 'Getting ready to answer...',
+    '请选择收货地址': 'Please select a shipping address.', '请等待运费计算完成': 'Please wait for shipping to be calculated.', '请输入当前密码': 'Please enter your current password.',
+    '请输入“注销账号”确认操作': 'Type “Close account” to confirm.', '正在注销...': 'Closing account...', '注销失败': 'Could not close the account',
+    '账号已注销。已完成订单及依法需保留的记录将按规则保存。': 'Your account has been closed. Completed orders and legally required records will be retained as required.', '确认永久注销': 'Permanently close account',
+    '编辑地址': 'Edit address', '新增地址': 'Add address', '请填写收货人姓名': 'Please enter the recipient name.', '请填写正确的11位手机号': 'Please enter a valid phone number.', '请填写详细地址': 'Please enter the detailed address.',
+    '保存地址失败': 'Could not save the address', '设置默认地址失败': 'Could not set the default address', '确认删除这个收货地址吗？': 'Delete this shipping address?', '删除地址失败': 'Could not delete the address',
+    '密码一个月只能修改一次，确认要修改吗？': 'You can change your password only once per month. Continue?', '当前账号还没有原密码': 'This account has no existing password.', '请先完成手机号绑定': 'Please link a phone number first.',
+    '当前账号尚未绑定已验证手机号，请先完成手机号绑定。': 'This account does not have a verified phone number. Please link one first.', '验证码将发送至 ': 'A verification code will be sent to ', '，5 分钟内有效。': '. It is valid for 5 minutes.',
+    '请先绑定并验证手机号': 'Please link and verify a phone number first.', '当前账号没有原密码，请使用手机验证码': 'This account has no existing password. Use a phone verification code instead.',
+    '请输入原密码': 'Please enter your current password.', '请输入 6 位短信验证码': 'Please enter the 6-digit verification code.', '新密码至少6位': 'Your new password must be at least 6 characters.', '修改中...': 'Updating...',
+    '密码修改成功！': 'Password updated successfully!', '修改失败': 'Could not update the password', '确认修改': 'Confirm update', '手机号绑定成功！': 'Phone number linked successfully!',
+    '该手机号已绑定账号“': 'This phone number is already linked to account “', '其他账号': 'another account', '”。如需转移绑定，请先获取该手机号的验证码。': '”. To transfer it, first get a verification code for this phone number.',
+    '绑定失败': 'Could not link the phone number', '验证码已发送至该手机号。': 'Verification code sent to this phone number.', '请填写反馈内容': 'Please enter your feedback.', '感谢反馈！': 'Thank you for your feedback!',
+    '提交失败': 'Submission failed', '暂时无法加载技术支持信息': 'Unable to load technical-support information right now.', '网络错误，请稍后再试': 'Network error. Please try again later.'
+  });
+  Object.assign(translations, {
+    '该音色暂不可用': 'This voice is not available.', '音色选择失败，请重试': 'Could not select this voice. Please try again.',
+    '轻点暂停或继续讲解，长按说话': 'Tap to pause or continue narration; press and hold to speak.', '轻点输入文字问题': 'Tap to enter a text question.',
+    '轻扫翻页，点击绘本员可以文字提问。': 'Swipe to turn pages. Tap the story companion to ask a text question.', '正在加载第 ': 'Loading page ', ' 页...': '...', '这一页加载失败，请稍后重试': 'This page could not load. Please try again later.',
+    '第 ': 'Page ', '顺序播放：开': 'Autoplay: on', '顺序播放：关': 'Autoplay: off', '关闭连播': 'Turn off autoplay', '开启连播': 'Turn on autoplay',
+    '顺序播放已开启，朗读完毕将自动进入下一页。': 'Autoplay is on. The next page will open after narration ends.', '顺序播放已关闭。': 'Autoplay is off.',
+    '轻点小伙伴可暂停讲解，长按可以说话。': 'Tap the companion to pause narration; press and hold to speak.', '轻扫翻页，开始阅读吧': 'Swipe to turn pages and start reading.',
+    '正在准备这一页的讲解...': 'Preparing narration for this page...', '朗读准备中，你可以先看看画面。': 'Preparing narration. You can look at the page while you wait.',
+    '朗读状态查询失败，请稍后重试。': 'Could not check narration status. Please try again later.', '正在等待绘本和绘本员准备好...': 'Waiting for the storybook and companion to be ready...',
+    '朗读准备好了。': 'Narration is ready.', '这一页的朗读暂时无法播放，可以继续阅读或提问。': 'Narration for this page cannot play right now. You can keep reading or ask a question.',
+    '点击页面后即可开始朗读这一页。': 'Tap the page to start narration.', '语音朗读体验次数已用完。': 'Your free narration trials are used up.',
+    '正在准备朗读内容...': 'Preparing narration...', '朗读准备超时，请稍后重新进入这一页。': 'Narration preparation timed out. Please reopen this page later.',
+    '朗读暂时无法准备，请稍后重试。': 'Narration cannot be prepared right now. Please try again later.', '朗读暂时无法继续，请翻页后重试。': 'Narration cannot continue right now. Turn the page and try again.',
+    '按住小伙伴，说说你想问的内容吧。': 'Press and hold the companion, then ask your question.', '我正在认真想一想...': 'Let me think about that...', '思考中': 'Thinking',
+    '正在准备讲解...': 'Preparing an explanation...', '讲解失败': 'Could not prepare the explanation', '暂时没有讲解内容': 'There is no explanation available right now.',
+    '语音播放失败，请稍后重试。文字讲解仍可正常查看。': 'Voice playback failed. You can still read the explanation.', '点一下播放键，我就开始讲啦': 'Tap play and I will start narrating.',
+    '讲解暂时不可用，请稍后再试': 'The explanation is unavailable right now. Please try again later.', '发送': 'Send', '我在认真听你说': 'I am listening closely', '我在听...': 'Listening...',
+    '我正在讲故事...': 'I am telling the story...', '正在讲解...': 'Narrating...', '我陪你一起看故事': 'I will enjoy the story with you.',
+    '长按': 'Press and hold', '点击': 'Tap', '提问': 'ask a question', '文字提问': 'ask a text question', '正在回答...': 'Answering...', '正在讲解这一页...': 'Narrating this page...',
+    '正在回答你的问题...': 'Answering your question...', '讲解结束啦，可以翻页或继续提问。': 'Narration is finished. You can turn the page or ask another question.',
+    '摇签抽专属优惠': 'Draw for a special offer', '专属优惠': 'Special offer', '确认购买 ': 'Confirm purchase ', '签筒摇动中…': 'Drawing...', '正在为你摇出专属优惠…': 'Drawing your special offer...',
+    '请先登录': 'Please sign in first', '加载失败，请稍后再试': 'Unable to load. Please try again later.', '无法使用麦克风，请检查浏览器权限设置': 'Cannot use the microphone. Check your browser permissions.',
+    '请先录制一段声音': 'Please record a voice sample first.', '请先确认已获得录音者授权': 'Please confirm that you have permission from the speaker.', '正在提交排队申请，请稍候...': 'Submitting your queue request...',
+    '我的声音': 'My voice', '复刻失败': 'Voice cloning failed', '启用失败': 'Could not enable this voice', '处理中...': 'Processing...', '下单失败': 'Could not create the order',
+    '请输入想问绘本员的问题': 'Enter a question for the story companion', '讲解已暂停，正在听你说话...': 'Narration is paused. I am listening...', '松开发送 · 录音中...': 'Release to send · Recording...',
+    '按住说话': 'Press and hold to speak', '没有拿到麦克风权限': 'Microphone permission was not granted', '正在识别你刚才说的话...': 'Recognizing what you just said...',
+    '正在思考你的问题...': 'Thinking about your question...', '我没听清，再说一次吧': 'I did not catch that. Please say it again.', '识别中...': 'Recognizing...',
+    '语音额度不足': 'You have reached your voice allowance.', '识别失败': 'Could not recognize that.', '已识别并发送。语音提问体验还剩 ': 'Recognized and sent. You have ', ' 次语音提问体验。': ' voice-question trials left.',
+    '网络连接失败，请稍后重试或直接手动输入问题。': 'Network connection failed. Try again later or enter a question manually.',
+    '待支付': 'Awaiting payment', '已支付': 'Paid', '已提交': 'Submitted', '排队中': 'Queued', '正在重试': 'Retrying', '人工处理中': 'Under manual review', '待退款': 'Refund pending', '已取消': 'Cancelled',
+    '还没有订单': 'No orders yet', '继续支付': 'Continue payment', '查询进度': 'Check progress', '查看处理状态': 'View status', '物流：': 'Shipping: ', '账单：商品 ¥': 'Bill: product ¥', ' · 运费 ¥': ' · shipping ¥', '（已优惠 ¥': ' (discount ¥', '）': ')'
+  });
+  Object.assign(translations, {
+    '✦ 今日魔法已就绪': '✦ Today\'s magic is ready'
+  });
+  Object.assign(translations, {
+    '儿童隐私规则': 'Children\'s Privacy Rules',
+    '我已阅读并同意': 'I have read and agree to the ', '、': ', ', '及': ', and ',
+    '我是孩子的监护人或已获监护人授权，并同意按': 'I am the child\'s parent or legal guardian, or I have their authorization. I agree to the ',
+    '处理照片。': ' handling of photos.',
+    '我确认已获得录音者授权，录音仅用于本次声音复刻。原始录音将在训练完成后自动删除；训练前可删除复刻声音及待训练录音。': 'I confirm that I have the speaker\'s permission. The recording is used only for this voice-cloning request and is automatically deleted after training. Before training starts, I can delete the cloned voice and pending recordings.',
+    '在安静环境中，请完整朗读下方文字：': 'In a quiet place, read the text below all the way through:',
+    '按住录音': 'Hold to record',
+    '录制 20–30 秒，自然清晰地朗读，效果更好。': 'Record for 20–30 seconds. Read naturally and clearly for the best result.',
+    '先试听刚录好的内容，确认清晰完整后再提交。': 'Listen to the recording first and submit it once it is clear and complete.',
+    '确认并提交': 'Confirm and submit',
+    '重新录制': 'Record again',
+    '启用此声音': 'Activate this voice',
+    '删除复刻声音及待训练录音': 'Delete cloned voice and pending recordings'
+  });
 
-  function translated(value) { return translations[value] || value; }
+  /* BEGIN baseline-derived homepage translations */
+  // Derived from matching homepage elements against the pre-globalization template.
+  Object.assign(translations, {
+  "绘芽 - 儿童绘本定制": "StorySprout — Personalized Storybooks for Children",
+  "💬 反馈": "💬 Feedback",
+  "把温暖的故事，": "Plant warm",
+  "种进社区": "stories in the community",
+  "在这里遇见其他家庭的完整绘本，读到喜欢的故事，就送上一朵花吧。": "Discover full storybooks from other families and send a flower to stories you love.",
+  "✦ 完整公开": "✦ Shared in full",
+  "🌼 友善互动": "🌼 Kind interactions",
+  "📖 一起共读": "📖 Read together",
+  "花园": "Garden",
+  "我的花朵": "My flowers",
+  "朵": "flowers",
+  "领取今日 1 朵花": "Claim today's flower",
+  "1 元购买 10 朵": "Buy 10 flowers for ¥1",
+  "花朵小铺": "Flower shop",
+  "花朵不可提现，可用于送花或下次购买时兑换优惠。": "Flowers cannot be redeemed for cash. Use them to support stories or unlock a discount on a future purchase.",
+  "30 朵": "30 flowers",
+  "运费减 3 元 · 实物版满39元": "¥3 off shipping · printed books from ¥39",
+  "50 朵": "50 flowers",
+  "5 元优惠券 · 满50元": "¥5 coupon · orders from ¥50",
+  "100 朵": "100 flowers",
+  "9.9 元优惠券 · 满99元": "¥9.9 coupon · orders from ¥99",
+  "📦 选择绘本套餐": "📦 Choose your storybook",
+  "印": "🖨️",
+  "📦 实物版价格不含运费。提交纸质版绘本时可先抽取本单运费折扣。": "📦 Shipping is not included for printed books. You can draw for a shipping discount before ordering.",
+  "✨ 提交并生成绘本": "✨ Create my storybook",
+  "发送": "Send",
+  "操作教程": "How it works",
+  "按模块了解绘芽的每一项功能，也可以查看绘本社区的分享与花朵使用说明。": "Explore each StorySprout feature and learn how sharing and flowers work in the community.",
+  "从想了解的功能开始吧": "Start with what you would like to learn",
+  "点击下方模块，查看清晰的操作步骤和使用提示。": "Choose a module below for clear steps and helpful tips.",
+  "正在准备教程...": "Preparing the guide...",
+  "← 返回教程首页": "← Back to the guide",
+  "还有其他问题？": "Have another question?",
+  "问问教程助手，它会根据当前操作教程为你解答。": "Ask the guide assistant. It will answer using the guide you are viewing.",
+  "查看生成进度": "Check creation progress",
+  "公开绘本": "Share a storybook",
+  "花朵使用": "How flowers work",
+  "声音复刻": "Use voice cloning",
+  "下载 PDF": "Download PDF",
+  "输入操作问题": "Ask a question about using StorySprout",
+  "例如：怎样修改收货地址？": "For example: How do I edit a shipping address?",
+  "询问教程助手": "Ask the guide",
+  "＋ 创作新故事": "＋ Create a new story",
+  "我的订单": "My orders",
+  "从印刷到送达，随时看看绘本走到哪里啦。": "From printing to delivery, keep track of where your storybook is at any time.",
+  "正在查看订单...": "Loading orders...",
+  "© 杭州萨摩智能科技有限公司": "© Samoye AI Technology Co., Ltd.",
+  "📥 下载 PDF": "📥 Download PDF",
+  "🎙️ 我的声音": "🎙️ My voice",
+  "🎁 抽取 SVIP 专属优惠": "🎁 Draw an SVIP offer",
+  "前往会员中心购买": "Go to membership",
+  "请在安静环境下，照着下面这段文字完整朗读：": "In a quiet place, read the text below all the way through:",
+  "按住录音": "Hold to record",
+  "建议录 20~30 秒；请自然朗读、不要着急，录音越清晰效果越好": "Record for 20–30 seconds. Read naturally and clearly for the best result.",
+  "确认并提交排队": "Confirm and submit",
+  "重新录音": "Record again",
+  "重新录音并替换": "Record again and replace",
+  "重新录制": "✅ Activate this voice",
+  "删除复刻声音及待训练录音": "Delete cloned voice and pending recordings",
+  "✨ 会员": "✨ Membership",
+  "加载中...": "Loading...",
+  "⏱️ 查看当前语音额度": "⏱️ View current voice allowance",
+  "免费版": "Free plan",
+  "可各体验 3 次语音提问和语音讲解。": "Includes 3 trial uses each for voice questions and voice narration.",
+  "不限次数使用语音提问、文字讲解和语音讲解，可选择讲解音色。": "Use voice questions, text explanations, and voice narration without limits, with VIP voice options.",
+  "声音复刻功能暂未开放，首发阶段不包含在会员权益内。": "Voice cloning is not yet available as a membership benefit.",
+  "专属声音签 · VOICE FORTUNE": "PERSONAL VOICE · OFFER DRAW",
+  "开启专属声音复刻": "Start personal voice cloning",
+  "购买后即可提交录音，训练完成后用自己的声音讲绘本。": "Purchase to submit a recording, then tell storybooks in your own voice after training.",
+  "抽到的专属优惠": "Your personal offer",
+  "本次价格将在支付时锁定": "This price is locked at payment",
+  "摇签抽专属优惠": "Draw a personal offer",
+  "确认购买": "Confirm purchase",
+  "⏱️ 当前语音额度": "⏱️ Current voice allowance",
+  "📖 会员权益说明": "📖 Membership benefits",
+  "普通用户": "Free plan",
+  "文字讲解；语音提问和语音讲解各可体验 3 次；最多保存 5 本绘本，未超出上限可长期保存；超出后可在 3 天内选择删除，否则系统清理最早绘本；纸质版运费 15 元。": "Text explanations; 3 trial uses each for voice questions and voice narration; store up to 5 storybooks; choose books to delete within 3 days when over the limit; printed editions have a ¥15 delivery fee.",
+  "一日会员｜6 元/天": "One-day membership | ¥6/day",
+  "有效期 1 天；继承 VIP 功能并可使用 VIP 音色；每日语音提问 22.5 分钟、语音播放 45 分钟；每月语音提问 600 分钟 + 语音播放 1200 分钟；最多保存 22 本，未超出上限可长期保存；到期后容量额外保留 7 天；运费抽签可抽 5 折、6 折或 7 折。": "Valid for one day with VIP features and voices; 22.5 minutes of voice questions and 45 minutes of voice playback daily; store up to 22 storybooks, with 7 extra days after expiry; delivery draws can offer 50%, 60%, or 70% off.",
+  "每日语音提问 15 分钟、语音播放 30 分钟；每月语音提问 400 分钟 + 语音播放 800 分钟；最多保存 15 本，未超出上限可长期保存；到期后容量额外保留 7 天；可使用 VIP 音色；可 269 元一次性加购声音复刻；运费抽签可抽 77 折、88 折、66 折或 9 折。": "15 minutes of voice questions and 30 minutes of voice playback daily; store up to 15 storybooks, with 7 extra days after expiry; includes VIP voices; voice cloning is available as a ¥269 one-time add-on; delivery draws can offer 77%, 88%, 66%, or 90% off.",
+  "VIP 额度 4 倍：每日语音提问 60 分钟、语音播放 120 分钟；每月语音提问 1600 分钟 + 语音播放 3200 分钟；最多保存 30 本，未超出上限可长期保存；到期后容量额外保留 7 天；运费需参与抽签，可抽 1 折、2 折或 3 折；包含 VIP 音色；声音复刻可抽 9 折、8 折或 7 折，并享优先处理。": "Four times the VIP allowance: 60 minutes of voice questions and 120 minutes of voice playback daily; store up to 30 storybooks, with 7 extra days after expiry; delivery draws can offer 10%, 20%, or 30% off; includes VIP voices and priority voice-cloning processing.",
+  "语音播放包含绘本朗读和问题语音回答，额度按累计秒数计算；字数按正常语速约 240 字/分钟估算。": "Voice playback includes storybook narration and spoken answers. Allowances are measured in cumulative seconds.",
+  "{% if global_free_beta %}Free beta{% else %}选择支付方式{% endif %}": "{% if global_free_beta %}Free beta{% else %}Choose a payment method{% endif %}",
+  "{% if global_free_beta %}Free electronic books are available during the beta period.{% else %}请选择一种支付方式后继续提交订单{% endif %}": "{% if global_free_beta %}Free electronic books are available during the beta period.{% else %}Choose a payment method to continue placing your order.{% endif %}",
+  "🔷 支付宝支付": "🔷 Alipay",
+  "登录后可查看绘本": "Sign in to access your storybooks",
+  "当前以游客身份创建绘本。付款后若未注册或登录账号，将无法享受我们的绘本查看服务。建议先登录或注册，方便随时查看你的绘本。": "You are creating as a guest. After payment, you need an account to access your storybooks. Sign in or create an account first so you can view them anytime.",
+  "仍然继续付款": "Continue to payment",
+  "💳 微信支付": "💳 Payment",
+  "订单号": "Order number",
+  "微信支付二维码": "Payment QR code",
+  "请用微信扫描二维码完成支付": "Scan the QR code with WeChat to complete payment",
+  "前往支付": "Go to payment",
+  "支付完成后请返回本页面": "Return to this page after payment.",
+  "正在唤起微信支付…": "Opening WeChat Pay...",
+  "⏳ 等待支付结果...": "⏳ Waiting for payment...",
+  "取消支付": "Cancel payment",
+  "选择陪读声音": "Choose a reading voice",
+  "选好后就可以开始读绘本啦": "Choose a voice, then start reading.",
+  "关闭": "Close",
+  "让故事从声音开始": "Let the story begin with a voice",
+  "小雪姐姐已为新绘本提前准备好朗读，选择她可直接播放。": "A reading voice is ready for your new storybook. Select it to play.",
+  "正在准备音色...": "Preparing voices...",
+  "暂不使用语音，直接进入阅读": "Read without audio",
+  "绘本": "Storybook",
+  "功能选择": "Features",
+  "关闭阅读器": "Close reader",
+  "点击可继续朗读": "Click to resume narration",
+  "正在打开绘本...": "Opening storybook...",
+  "上一页": "Previous page",
+  "下一页": "Next page",
+  "轻扫翻页，开始阅读吧": "Swipe to turn pages and start reading.",
+  "绘本小伙伴": "Storybook companion",
+  "轻点我暂停讲解，长按可以说话": "Tap to pause narration. Hold to speak.",
+  "长按说话": "Hold to speak",
+  "更换伙伴": "Change companion",
+  "开启连播": "Enable continuous play",
+  "文字提问": "Ask a text question",
+  "使用教程": "How it works",
+  "输入问题": "Type a question",
+  "🔊 免费体验次数已用完，开通 VIP 后可继续使用语音功能。": "🔊 Your free trials are used. Upgrade to VIP to continue using voice features.",
+  "查看会员": "View membership",
+  "选择功能": "Choose a feature",
+  "💬 意见反馈": "💬 Feedback",
+  "请选择合适的服务方式：": "Choose the support option that works best for you:",
+  "📝 问题与建议": "📝 Issue or suggestion",
+  "提交后由客服团队统一查看和处理。": "Our support team reviews every submission.",
+  "✉️ 邮箱联系": "✉️ Contact by email",
+  "请发送至": "Please email",
+  "🔒 SVIP 专属支持": "🔒 SVIP support",
+  "SVIP 用户可获得技术人员的专属协助。": "SVIP members can receive dedicated technical assistance.",
+  "提交反馈": "Send feedback",
+  "请描述遇到的问题或希望改进的地方，我们会尽快处理。": "Tell us what happened or what you would like to improve. We will review it as soon as possible.",
+  "写下您的建议或遇到的问题...": "Describe your suggestion or issue...",
+  "联系方式（选填）": "Contact details (optional)",
+  "SVIP 专属技术支持": "SVIP technical support",
+  "如有技术问题，请发送邮件至：": "For technical help, please email:",
+  "登录绘芽": "Sign in to StorySprout",
+  "登录": "Sign in",
+  "注册": "Create account",
+  "👋 欢迎回来，请登录": "👋 Welcome back. Please sign in.",
+  "账号 ID 或手机号": "Account ID or phone number",
+  "密码": "Password",
+  "忘记密码？": "Forgot password?",
+  "支持手机号 + 密码，或账号 ID + 密码登录": "Sign in with your phone number or account ID and password.",
+  "输入已绑定的手机号，验证后即可设置新密码。": "Enter your linked phone number to verify and set a new password.",
+  "已绑定的 11 位手机号": "Linked phone number",
+  "6 位短信验证码": "6-digit verification code",
+  "获取验证码": "Get code",
+  "新密码（至少6位）": "New password (at least 6 characters)",
+  "再次输入新密码": "Confirm new password",
+  "返回登录": "Back to sign in",
+  "请输入 11 位手机号": "Enter your phone number",
+  "设置密码（至少6位）": "Set a password (at least 6 characters)",
+  "再输一次密码": "Confirm your password",
+  "注册后绘本和订单会保存在你的账号里": "Your storybooks and orders are saved to your account.",
+  "及": "、",
+  "注册并设置密码": "Create account",
+  "我的故事城堡": "My story castle",
+  "点击更换头像": "Change profile picture",
+  "头像": "Profile picture",
+  "游客": "Guest",
+  "游客模式": "Guest mode",
+  "快捷服务": "Quick services",
+  "常用功能都在这里": "Your most-used features",
+  "我的绘本": "My storybooks",
+  "继续亲子共读": "Keep reading together",
+  "印刷配送": "Print & delivery",
+  "查看订单进度": "Track order progress",
+  "会员中心": "Membership",
+  "解锁更多魔法": "Unlock more magic",
+  "声音设置": "Voice settings",
+  "让故事更亲切": "Make stories more personal",
+  "手机号": "Phone number",
+  "免费用户 ›": "Free plan ›",
+  "未设置 ›": "Not set up ›",
+  "未设置": "Not set",
+  "设置": "Set",
+  "未绑定": "Not linked",
+  "意见反馈": "Feedback",
+  "遇到问题或有建议，欢迎第一时间告诉我们": "Tell us about issues or ideas anytime",
+  "去反馈 ›": "Give feedback ›",
+  "收货地址": "Shipping addresses",
+  "新增地址": "Add address",
+  "暂无收货地址": "No shipping addresses yet",
+  "收货人姓名": "Recipient name",
+  "收货人手机号": "Recipient phone number",
+  "省/直辖市": "State / province",
+  "城市": "City",
+  "区/县": "District / county",
+  "省、市可输入或从下拉建议中选择；区县和详细地址请继续手动填写。": "Enter or choose a state and city. Then add your district and full address.",
+  "详细地址，如街道、门牌号": "Street address and building number",
+  "标签，可选，如家、公司": "Label (optional), such as Home or Work",
+  "设为默认地址": "Set as default address",
+  "保存地址": "Save address",
+  "注销账号": "DELETE ACCOUNT",
+  "可使用原密码或绑定手机号的短信验证码验证；密码每 30 天仅可修改一次。": "Use your current password or a verification code sent to your linked phone number. Passwords can be changed once every 30 days.",
+  "修改密码验证方式": "Password change verification method",
+  "使用原密码": "Use current password",
+  "手机验证码": "Phone verification code",
+  "请输入原密码": "Current password",
+  "验证码将发送到当前账号绑定的手机号": "A verification code will be sent to the phone number linked to this account.",
+  "确认修改": "Confirm change",
+  "绑定手机号": "Link phone number",
+  "数据删除与注销说明 ›": "Data deletion & account closure ›",
+  "当前是游客身份，登录后绘本和订单可跨设备同步": "You are browsing as a guest. Sign in to sync storybooks and orders across devices.",
+  "🔑 登录 / 注册账号": "🔑 Sign in / Create account",
+  "设置账号 ID": "Set account ID",
+  "账号 ID 支持 3-12 位数字，可用于账号 ID + 密码登录。": "An account ID has 3 to 12 digits and can be used to sign in with a password.",
+  "请输入 3-12 位数字": "Enter 3 to 12 digits",
+  "保存账号 ID": "Save account ID",
+  "手机号可用于密码登录和找回密码。": "A phone number can be used to sign in and recover your password.",
+  "确认绑定": "Confirm link",
+  "此操作无法撤销": "This action cannot be undone",
+  "账号资料、孩子资料和可删除的绘本文件将按规则处理；已完成订单及依法需要保留的记录不受影响。": "Account details, child details, and removable storybook files will be handled according to the applicable rules. Completed orders and legally required records are unaffected.",
+  "输入“注销账号”确认": "Type “DELETE ACCOUNT” to confirm",
+  "请输入当前密码": "Enter your current password",
+  "确认永久注销": "Permanently delete account",
+  "取消": "Cancel"
+});
+  /* END baseline-derived homepage translations */
+
+  Object.assign(translations, {
+    '✨ 会员': '✨ VIP', '✨ 会员中心': '✨ Membership', '下载 PDF 文件': 'Download PDF', '我的故事城堡（账户）': 'My story castle', '故事花园': 'STORY GARDEN', '故事': 'Story',
+    '领取今日花朵': "Claim today's flower", '探索故事': 'DISCOVER STORIES',
+    '如何使用 StorySprout': 'HOW TO USE STORYSPROUT', '下载 PDF': 'Download a PDF',
+    '我们的故事书架': 'OUR STORY SHELF', '绘本旅程': 'BOOK JOURNEY', '创作中的故事': 'STORY IN THE MAKING',
+    '查看会员权益': '📖 View membership benefits',
+    '可无限创作绘本，最多保留 5 本。超过上限后，请在 3 天内选择要删除的绘本。': 'Create unlimited storybooks; keep up to 5 storybooks. If you exceed the limit, choose books to delete within 3 days.',
+    '可无限创作绘本，会员期间最多保留 15 本，到期后额外保留 7 天。': 'Create unlimited storybooks; keep up to 15 during membership, with 7 extra days of storage after expiry.',
+    '开启免费线测': 'Start free beta', '微信支付': '💚 WeChat Pay', '登录 / 注册账号': 'Sign in / Create account',
+    '播放 / 暂停朗读': 'Play / pause narration', '更换音色': 'Change voice', '返回反馈选项': '← Back to feedback options',
+    '系统会自动创建账号 ID，你可在个人中心修改。': 'An account ID is created automatically and can be changed in My account.',
+    '我的故事城堡': 'MY STORY CASTLE', '账号 ID': 'Account ID', '修改密码': '🔒 Change password',
+    '注销账号': 'Delete account', '访问 TrueMiwa': 'Visit TrueMiwa', '语言': 'Language'
+  });
+
+  /* BEGIN baseline-derived script translations */
+  // Derived from matching JavaScript structure against the pre-globalization template.
+  Object.assign(translations, {
+  "<div class=\"loading\">正在准备教程...</div>": "<div class=\"loading\">Preparing the guide...</div>",
+  "教程加载失败": "Unable to load the guide.",
+  "<div class=\"empty\"><span class=\"empty-icon\">📖</span><p>教程正在准备中</p></div>": "<div class=\"empty\"><span class=\"empty-icon\">📖</span><p>The guide is being prepared.</p></div>",
+  "操作教程": "Guide",
+  "查看功能说明和操作步骤": "View feature guidance and steps.",
+  "<section class=\"tutorial-section\"><h4>这样操作</h4><ol>": "<section class=\"tutorial-section\"><h4>How to use it</h4><ol>",
+  "<section class=\"tutorial-section tutorial-tips\"><h4>温馨提示</h4><ul>": "<section class=\"tutorial-section tutorial-tips\"><h4>Helpful tips</h4><ul>",
+  "<section class=\"tutorial-section\"><h4>常见问题</h4><div class=\"tutorial-faqs\">": "<section class=\"tutorial-section\"><h4>Common questions</h4><div class=\"tutorial-faqs\">",
+  "常见问题": "Common question",
+  "想了解“": "What would you like to learn about ",
+  "这个功能": "this feature",
+  "例如：怎样修改收货地址？": "For example: How do I edit a shipping address?",
+  "正在查找教程...": "Searching the guide...",
+  "教程助手正在思考...": "The guide assistant is thinking...",
+  "暂时无法回答": "Unable to answer right now.",
+  "当前教程没有这项说明，请查看页面提示。": "This guide does not cover that yet. Please check the on-page tips.",
+  "暂时无法回答，请稍后再试。": "Unable to answer right now. Please try again later.",
+  "询问教程助手": "Ask the guide",
+  "<div class=\"addr-empty\">暂无收货地址</div>": "<div class=\"addr-empty\">No shipping addresses yet</div>",
+  "收货人": "Recipient",
+  "<em>默认</em>": "<em>Default</em>",
+  "未填写详细地址": "No address details provided",
+  "\\')\">设默认</button>": "\\')\">Set default</button>",
+  "\\')\">编辑</button>": "\\')\">Edit</button>",
+  "\\')\">删除</button>": "\\')\">Delete</button>",
+  "加载收货地址失败": "Unable to load shipping addresses.",
+  "购买实物版前，请先添加收货地址": "Please add a shipping address before ordering a printed edition.",
+  "✨ 提交并生成绘本": "✨ Create my storybook",
+  "请输入当前密码": "Please enter your current password.",
+  "注销账号": "DELETE ACCOUNT",
+  "请输入“注销账号”确认操作": "Type DELETE ACCOUNT to confirm.",
+  "正在注销...": "Deleting account...",
+  "注销失败": "Unable to delete the account.",
+  "账号已注销。已完成订单及依法需保留的记录将按规则保存。": "Your account has been deleted. Completed orders and legally required records will be retained according to the applicable rules.",
+  "注销失败，请稍后再试": "Unable to delete the account. Please try again later.",
+  "确认永久注销": "Permanently delete account",
+  "编辑地址": "Edit address",
+  "新增地址": "Add address",
+  "请填写收货人姓名": "Please enter a recipient name.",
+  "请填写正确的11位手机号": "Please enter a phone number.",
+  "请填写详细地址": "Please enter a full address.",
+  "保存地址失败": "Unable to save the address. Please try again.",
+  "网络错误": "Network error. Please try again.",
+  "设置默认地址失败": "Unable to set the default address. Please try again.",
+  "确认删除这个收货地址吗？": "Delete this shipping address?",
+  "删除地址失败": "Unable to delete the address. Please try again.",
+  "当前账号还没有原密码": "This account does not have a current password.",
+  "请先完成手机号绑定": "Please link a phone number first.",
+  "当前账号尚未绑定已验证手机号，请先完成手机号绑定。": "This account does not have a verified phone number. Please link one first.",
+  "请先绑定并验证手机号": "Please link and verify a phone number first.",
+  "获取验证码": "Get code",
+  " 秒后重发": " seconds until resend",
+  "重新获取": "Send again",
+  "发送中...": "Sending...",
+  "验证码发送失败": "Unable to send the verification code.",
+  "新密码至少6位": "Your new password must have at least 6 characters.",
+  "两次输入的新密码不一致": "The new passwords do not match.",
+  "请输入正确的11位手机号": "Please enter a valid phone number.",
+  "手机号绑定成功！": "Phone number linked successfully!",
+  "该手机号已绑定账号“": "This phone number is linked to account “",
+  "其他账号": "another account",
+  "”。如需转移绑定，请先获取该手机号的验证码。": "”. To transfer it, first request a verification code for this phone number.",
+  "验证码已发送至该手机号。": "A verification code was sent to this phone number.",
+  "请填写反馈内容": "Please enter your feedback.",
+  "感谢反馈！": "Thank you for your feedback!",
+  "提交失败": "Unable to send feedback. Please try again.",
+  "暂时无法加载技术支持信息": "Unable to load support details.",
+  "网络错误，请稍后再试": "Network error. Please try again later."
+});
+  /* END baseline-derived script translations */
+
+  // The existing table is authored as Chinese -> English. Build its reverse once
+  // so pages that now contain English source text can switch back to Chinese too.
+  var reverseTranslations = {};
+  Object.keys(translations).forEach(function (chinese) {
+    var english = translations[chinese];
+    if (english && !(english in reverseTranslations)) reverseTranslations[english] = chinese;
+  });
+  Object.assign(reverseTranslations, {
+    'Terms of service': '用户协议',
+    'Privacy policy': '隐私政策',
+    'Child privacy rules': '儿童隐私规则',
+    'Delete account': '注销账号',
+    'Enter your current password': '请输入当前密码'
+  });
+  // Runtime messages include dynamically assembled UI states that need exact reverse lookup.
+  var runtimeTranslations = {
+  "Start creating here and discover warm family stories from the community.": "从这里开始创作，也可以发现社区里温暖的家庭故事。",
+  "Home is the starting point for creating a storybook and discovering stories shared by other families.": "首页是创作绘本、发现其他家庭分享故事的起点。",
+  "Select Create our story or Create in the top navigation to begin.": "点击“变出我们的故事”或顶部导航中的“创作”即可开始。",
+  "Discover complete storybooks that families have chosen to share.": "发现其他家庭主动分享的完整绘本。",
+  "Open a storybook to choose a reading voice, or read it without audio.": "打开绘本后可选择朗读音色，也可以静音阅读。",
+  "Sign in to access storybooks saved to your account.": "登录后即可查看保存到账号中的绘本。",
+  "Check Orders to see storybook creation progress.": "在“订单”中查看绘本创作进度。",
+  "What does Story community show on Home?": "首页的绘本社区展示什么？",
+  "It shows complete storybooks that their creators have chosen to share.": "这里展示创作者主动选择分享的完整绘本。",
+  "Why is my new storybook not visible yet?": "为什么新绘本暂时还看不到？",
+  "Confirm payment is complete, then check Orders for its creation status.": "请确认付款已完成，然后在“订单”中查看创作状态。",
+  "Share details about your child or chat with the assistant to create a personal story.": "填写孩子信息，或与助手聊天来创作专属故事。",
+  "Create offers a guided form and a chat assistant. More details usually make the story feel more personal.": "创作页提供引导表单和聊天助手；信息越充分，故事通常越贴近孩子。",
+  "Enter your child name, age, and gender.": "填写孩子的姓名、年龄和性别。",
+  "Add personality, hobbies, recent experiences, and a special wish if you would like to.": "你还可以填写性格、爱好、近期经历和特别愿望。",
+  "Photos are optional. Confirm guardian permission before uploading up to two photos.": "照片为选填；上传最多两张照片前，请确认已获得监护人授权。",
+  "Choose an edition and page count, then submit the order and complete payment.": "选择版本和页数后提交订单并完成支付。",
+  "We can still design a cartoon hero from the details you share if you do not upload a photo.": "即使不上传照片，我们也会根据你提供的信息设计卡通主角。",
+  "Printed editions need a shipping address. Delivery costs are shown before checkout.": "纸质版需要收货地址，结算前会展示运费。",
+  "What if I do not know how to write a story?": "不会写故事怎么办？",
+  "Tell the assistant about your child and the story you hope to tell. It will help organize the form.": "告诉助手孩子的情况和你想讲的故事，它会帮助整理表单。",
+  "What are photos used for?": "照片有什么用途？",
+  "Photos help create a storybook character that feels closer to your child.": "照片有助于让绘本角色更贴近孩子。",
+  "Read, listen, ask questions, download storybooks, and manage sharing.": "在这里阅读、聆听、提问、下载绘本并管理分享。",
+  "Library is your family reading shelf for ready storybooks, expired storybooks, and drafts.": "绘本馆是家庭阅读书架，包含可共读绘本、过期绘本和草稿。",
+  "Open a storybook in Read together and choose a reading voice, or read without audio.": "在“亲子共读”中打开绘本并选择朗读音色，也可以静音阅读。",
+  "Swipe or use the arrows to turn pages.": "轻扫或使用箭头翻页。",
+  "Use the Features menu to control narration, ask a question, open the guide, or download a PDF.": "使用功能菜单控制朗读、提问、打开教程或下载 PDF。",
+  "Choose Share with community on a completed storybook to publish it, or stop sharing whenever you choose.": "在已完成绘本中选择“公开到社区”即可发布，也可随时停止分享。",
+  "When you share a storybook, its names, text, and images may be visible to other people.": "公开绘本后，其中的姓名、文字和图片可能会被其他用户看到。",
+  "Some voice features require matching membership benefits.": "部分声音功能需要相应的会员权益。",
+  "Where can I download a PDF?": "在哪里下载 PDF？",
+  "Open the Features menu in the storybook reader and select Download PDF.": "在绘本阅读器中打开功能菜单，然后选择“下载 PDF”。",
+  "Can I stop sharing later?": "之后可以停止分享吗？",
+  "Yes. Find the completed storybook in Library and select Stop sharing.": "可以。在绘本馆中找到已完成绘本并选择“取消公开”。",
+  "Share complete storybooks, send flowers, and exchange flowers for offers.": "分享完整绘本、赠送花朵，并用花朵兑换优惠。",
+  "Story community is a garden for families to share complete storybooks they choose to publish.": "绘本社区是供家庭分享主动公开完整绘本的花园。",
+  "Open Library, find a completed storybook, and select Share with community.": "打开绘本馆，找到已完成绘本并选择“公开到社区”。",
+  "Read stories from other families, then like a book or send a flower if you enjoy it.": "阅读其他家庭的故事，喜欢的话可以点赞或送花。",
+  "Claim one flower on your first visit each day, or buy flowers from the community page.": "每天首次访问可领取一朵花，也可以在社区页购买花朵。",
+  "Exchange flowers in the Flower shop for eligible offers.": "可在花朵小铺中用花朵兑换符合条件的优惠。",
+  "Return to Library and select Stop sharing whenever you want to remove a storybook.": "想下架绘本时，返回绘本馆并选择“取消公开”。",
+  "Flowers cannot be withdrawn or transferred back after they are sent.": "花朵送出后无法提现或转回。",
+  "How do I claim flowers?": "如何领取花朵？",
+  "On your first visit each day, open Community and select Claim today flower.": "每天首次访问时，打开社区并选择“领取今日花朵”。",
+  "Can flowers be exchanged for cash?": "花朵可以兑换现金吗？",
+  "No. Flowers are only for sending to storybooks or exchanging for on-site offers.": "不能。花朵只能用于赠送绘本或兑换站内优惠。",
+  "Follow payment, storybook creation, printing, and delivery in one place.": "在这里统一查看支付、绘本创作、印刷和配送。",
+  "Orders brings together your history and shows storybook creation and printed delivery progress.": "订单汇总历史记录，并展示绘本创作和纸质版配送进度。",
+  "Open Orders to view the order number, edition, page count, amount, and purchase time.": "打开订单可查看订单号、版本、页数、金额和购买时间。",
+  "Complete pending-payment orders to begin the creation process.": "完成待支付订单后才会开始创作。",
+  "View the current progress for a storybook being created.": "查看正在创作的绘本当前进度。",
+  "For printed editions, shipping details appear after dispatch.": "纸质版发货后会显示物流信息。",
+  "Use the status shown on the order page as the source of truth for creation, printing, and delivery.": "请以订单页显示的状态为准，了解创作、印刷和配送进度。",
+  "Check your shipping address and contact details before ordering a printed edition.": "订购纸质版前，请检查收货地址和联系方式。",
+  "Manage your account, membership, voice features, and shipping information.": "管理账号、会员、声音功能和收货信息。",
+  "Account deletion requires your current password and cannot be undone.": "注销账号需要输入当前密码，且操作无法撤销。",
+  "Only upload recordings when you have permission to use them for voice cloning.": "仅在已获录音者授权时上传用于声音复刻的录音。",
+  "Some completed orders and legally required records may be retained after account deletion.": "账号注销后，部分已完成订单和依法必须保留的记录仍可能被保存。",
+  "Every small act of courage becomes a gift for your future. 🎁": "每一次小小的勇敢，都会成为送给未来的礼物。🎁",
+  "You are growing brighter every day. ✨": "你每天都在变得更加闪耀。✨",
+  "Be kind to yourself and let your imagination shine. 🌟": "温柔对待自己，让想象力闪闪发光。🌟",
+  "Every new idea can become a wonderful adventure. 🦋": "每一个新想法都能变成美妙的冒险。🦋",
+  "You are loved, brave, and ready to explore. 🌈": "你被爱着、很勇敢，也已准备好去探索。🌈",
+  "Creating your free beta book...": "正在创作免费线测绘本...",
+  "✨ Create another storybook": "✨ 再创作一本绘本",
+  "🎙️ Add-on service": "🎙️ 增值服务",
+  "Voice cloning can be purchased once with an active VIP or SVIP membership.": "持有有效 VIP 或 SVIP 会员时，可一次性购买声音复刻服务。",
+  "Voice cloning is purchased. Open My voice to submit or manage recordings.": "已购买声音复刻服务。打开“我的声音”即可提交或管理录音。",
+  "Manage voice cloning": "管理声音复刻",
+  "Purchase voice cloning": "购买声音复刻",
+  "Please sign in to view membership.": "请先登录后查看会员信息。",
+  "Your membership has expired. Renew to restore full voice features.": "会员已到期，续费后可恢复完整声音功能。",
+  "Unable to load membership. Please try again later.": "无法加载会员信息，请稍后重试。",
+  "Loading your current allowance...": "正在加载当前额度...",
+  "Please sign in to view your allowance.": "请先登录后查看额度。",
+  "Unable to load your allowance. Please try again later.": "无法加载额度，请稍后重试。",
+  "Pending confirmation": "待确认",
+  "Please enter a 6-digit verification code.": "请输入 6 位验证码。",
+  "Password reset failed.": "密码重置失败。",
+  "Password reset. Please sign in with your new password.": "密码已重置，请使用新密码登录。",
+  "Account ID must contain 3 to 12 digits": "账号 ID 必须为 3 到 12 位数字。",
+  "Unable to save the setting.": "无法保存设置。",
+  "Unable to save the setting. Please try again later.": "无法保存设置，请稍后重试。",
+  "This contact address is for SVIP technical support only. Please do not forward or publish it.": "此联系方式仅用于 SVIP 技术支持，请勿转发或公开。",
+  "Sign in with your email and password": "使用邮箱和密码登录",
+  "Your books and orders will be saved to your account.": "你的绘本和订单将保存到账号中。",
+  "Please enter your email and password.": "请输入邮箱和密码。",
+  "Welcome back!": "欢迎回来！",
+  "Sign-in failed.": "登录失败。",
+  "Network error.": "网络错误。",
+  "Please enter a valid email address.": "请输入有效的邮箱地址。",
+  "Verification code sent.": "验证码已发送。",
+  "Send code": "发送验证码",
+  "Unable to send code.": "无法发送验证码。",
+  "Please accept the terms and privacy policy.": "请阅读并同意用户协议和隐私政策。",
+  "Registration successful!": "注册成功！",
+  "Registration failed.": "注册失败。",
+  "Password reset successfully.": "密码重置成功。"
+};
+  var runtimeFragments = {
+  "Voice questions": "语音提问",
+  "Voice playback": "语音播放",
+  " has about ": "今日约剩余 ",
+  " minutes left today.": " 分钟。",
+  "Current plan: ": "当前套餐：",
+  ", valid until ": "，有效期至 ",
+  " trial uses each.": " 次体验机会。",
+  "VIP price: ": "VIP 价格：",
+  ". Purchase once to submit a recording.": "。购买后即可提交录音。",
+  " seconds until resend": " 秒后可重新发送",
+  " selected": " 项已选择"
+};
+  function translateRuntimeFragments(value) {
+    return Object.keys(runtimeFragments).sort(function (a, b) { return b.length - a.length; }).reduce(function (result, english) {
+      return result.split(english).join(runtimeFragments[english]);
+    }, value);
+  }
+
+  var textState = new WeakMap();
+  var attrState = new WeakMap();
+  var locale = localStorage.getItem('kidbook_locale') || 'en';
+  var originalTitle = document.title;
+
+  function translated(value, targetLocale) {
+    var match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/);
+    var leading = match ? match[1] : '';
+    var source = match ? match[2] : value;
+    var trailing = match ? match[3] : '';
+    var translation = targetLocale === 'zh-CN' ? (runtimeTranslations[source] || reverseTranslations[source]) : translations[source];
+    if (!translation && targetLocale === 'zh-CN') translation = translateRuntimeFragments(source);
+    if (!translation && targetLocale === 'en' && /^\d+(?:-\d+)? 页$/.test(source)) {
+      translation = source.replace(' 页', ' pages');
+    }
+    if (!translation && targetLocale === 'en' && /\/页$/.test(source)) {
+      translation = source.slice(0, -2) + '/page';
+    }
+    return translation ? leading + translation + trailing : value;
+  }
   function updateText(node) {
     if (!node.nodeValue || !node.nodeValue.trim()) return;
-    if (!textOriginal.has(node)) textOriginal.set(node, node.nodeValue);
-    var original = textOriginal.get(node);
-    var nextValue = locale === 'en' ? translated(original) : original;
+    var state = textState.get(node);
+    if (!state || node.nodeValue !== state.rendered) state = { source: node.nodeValue, rendered: node.nodeValue };
+    var nextValue = translated(state.source, locale);
+    state.rendered = nextValue;
+    textState.set(node, state);
     if (node.nodeValue !== nextValue) node.nodeValue = nextValue;
   }
   function updateAttributes(element) {
     ['placeholder', 'title', 'aria-label', 'alt'].forEach(function (name) {
       var value = element.getAttribute(name);
       if (!value) return;
-      var saved = attrOriginal.get(element) || {};
-      if (!(name in saved)) { saved[name] = value; attrOriginal.set(element, saved); }
-      var nextValue = locale === 'en' ? translated(saved[name]) : saved[name];
+      var saved = attrState.get(element) || {};
+      var state = saved[name];
+      if (!state || value !== state.rendered) state = { source: value, rendered: value };
+      var nextValue = translated(state.source, locale);
+      state.rendered = nextValue;
+      saved[name] = state;
+      attrState.set(element, saved);
       if (element.getAttribute(name) !== nextValue) element.setAttribute(name, nextValue);
     });
   }
@@ -79,6 +778,7 @@
   }
   function applyLocale() {
     document.documentElement.lang = locale;
+    document.title = translated(originalTitle, locale);
     translateTree(document.body);
     var selector = document.getElementById('localeSelector');
     if (selector) selector.value = locale;
@@ -88,11 +788,24 @@
     localStorage.setItem('kidbook_locale', locale);
     applyLocale();
   }
-  window.KidBookI18n = { setLocale: setLocale, getLocale: function () { return locale; } };
+  window.KidBookI18n = { setLocale: setLocale, getLocale: function () { return locale; }, translate: function (value) { return translated(value, locale); } };
+  function translateMessage(value) {
+    var source = String(value == null ? '' : value);
+    var translation = translated(source, locale);
+    if (translation !== source) return translation;
+    if (locale === 'en' && /^\d+ 秒后重发$/.test(source)) return source.replace(' 秒后重发', ' seconds before resending');
+    if (locale === 'en' && source === '重新获取') return 'Resend code';
+    if (locale === 'en' && source === '获取验证码') return 'Get verification code';
+    if (locale === 'en' && source === '发送中...') return 'Sending...';
+    return source;
+  }
+  var nativeAlert = window.alert.bind(window);
+  var nativeConfirm = window.confirm.bind(window);
+  window.alert = function (message) { return nativeAlert(translateMessage(message)); };
+  window.confirm = function (message) { return nativeConfirm(translateMessage(message)); };
   document.addEventListener('DOMContentLoaded', function () {
     applyLocale();
     new MutationObserver(function (records) {
-      if (locale !== 'en') return;
       records.forEach(function (record) {
         record.addedNodes.forEach(translateTree);
         if (record.type === 'characterData') updateText(record.target);

@@ -1,4 +1,4 @@
-﻿# agents/chat_agent.py
+# agents/chat_agent.py
 # 聊天对话 Agent - 使用 DeepSeek 进行温柔对话
 # 不提取结构化信息，直接用聊天历史生成绘本
 
@@ -397,14 +397,20 @@ class ChatAgent:
 
     def answer_tutorial_question(self, tutorial_context: str, question: str) -> str:
         """Answer website-operation questions using only published tutorial content."""
+        is_english_question = not bool(re.search(r"[\u4e00-\u9fff]", question))
+        response_language = (
+            "Use clear, warm English and give actionable steps in no more than five sentences."
+            if is_english_question
+            else "使用亲切、简洁的中文，给出可执行的步骤；不超过 5 句。"
+        )
         messages = [
             {
                 "role": "system",
                 "content": (
                     "你是绘芽网站的操作教程助手，服务对象是孩子的家长。"
                     "只能依据提供的操作教程回答，不得编造页面、价格、政策、客服渠道或功能。"
-                    "若教程没有答案，要明确说“当前教程没有这项说明”，并建议家长查看页面提示。"
-                    "使用亲切、简洁的中文，给出可执行的步骤；不超过 5 句。"
+                    "若教程没有答案，要明确说明该教程没有涵盖，并建议家长查看页面提示。"
+                    + response_language
                 ),
             },
             {
@@ -415,6 +421,8 @@ class ChatAgent:
         answer = self._call_api(messages, max_tokens=420)
         if answer:
             return re.sub(r"\s+", " ", answer).strip()[:900]
+        if is_english_question:
+            return "The guide assistant is unavailable right now. Please check the relevant guide section and try again later."
         return "当前教程问答暂时无法连接，请先查看对应模块的操作说明，稍后再试。"
 
     def _call_api(
