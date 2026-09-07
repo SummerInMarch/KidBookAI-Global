@@ -189,7 +189,7 @@ class Order(Base):
     # 锁定总价用于商品/运费校验；实收金额单独保存，免单时为 0。
     amount_cents: Mapped[int] = mapped_column(Integer, default=0)
     charged_amount_cents: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    currency: Mapped[str] = mapped_column(String(8), default="CNY")
+    currency: Mapped[str] = mapped_column(String(8), default="USD")
     provider: Mapped[str] = mapped_column(String(32), default="wechat_pay")
     provider_trade_no: Mapped[str] = mapped_column(String(96), default="", index=True)
     product_code: Mapped[str] = mapped_column(String(48), default="book_generation")
@@ -777,6 +777,8 @@ class AppDatabase:
             additions.append(f"ALTER TABLE orders ADD COLUMN factory_updated_at {datetime_type}")
         if "charged_amount_cents" not in columns:
             additions.append("ALTER TABLE orders ADD COLUMN charged_amount_cents INTEGER")
+        if "currency" not in columns:
+            additions.append("ALTER TABLE orders ADD COLUMN currency VARCHAR(8) DEFAULT 'USD'")
         if additions:
             with self.engine.begin() as connection:
                 for stmt in additions:
@@ -1343,6 +1345,7 @@ class AppDatabase:
         status: str = "draft",
         amount_cents: int = 0,
         charged_amount_cents: Optional[int] = None,
+        currency: str = "USD",
         provider: str = "wechat_pay",
         product_code: str = "book_generation",
         page_count: int = 12,
@@ -1363,6 +1366,7 @@ class AppDatabase:
                 status=status,
                 amount_cents=amount_cents,
                 charged_amount_cents=(amount_cents if charged_amount_cents is None else charged_amount_cents),
+                currency=str(currency or "USD").upper(),
                 provider=provider,
                 product_code=product_code,
                 page_count=page_count,

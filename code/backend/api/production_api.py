@@ -29,6 +29,7 @@ from PIL import Image
 
 from config import (
     ALIPAY_ENABLED,
+    PAYPAL_ENABLED,
     ADMIN_PASSWORD,
     ADMIN_USERNAME,
     ALLOWED_EXTENSIONS,
@@ -48,6 +49,7 @@ from core import AppDatabase, GenerationQueue, PhotoModerationService, parse_xml
 from feedback import WeComCustomerService
 from payment import (
     AlipayService,
+    PayPalService,
     WeChatPayService,
     get_book_price,
     get_membership_plan,
@@ -87,6 +89,7 @@ def create_production_blueprint(
     queue = generation_queue
     payments = WeChatPayService(db)
     alipay = AlipayService(db)
+    paypal = PayPalService()
     wecom = WeComCustomerService()
     moderation = PhotoModerationService()
     entitlements = EntitlementService(db)
@@ -520,6 +523,80 @@ def create_production_blueprint(
             logger.warning("支付宝同步返回拒绝：%s", exc)
             return "支付宝返回参数校验失败，请从“我的订单”查看支付状态", 400
 
+
+    @bp.post("/api/payments/paypal/webhook")
+    def paypal_webhook():
+        """Verify each PayPal webhook remotely before accepting a completed capture."""
+        if not PAYPAL_ENABLED:
+            return "", 404
+        try:
+            event = paypal.verify_webhook(dict(request.headers), request.get_json(force=True))
+            if event.event_type != "PAYMENT.CAPTURE.COMPLETED":
+                return "", 204
+
+            capture = event.resource
+            paypal_order_id = str(
+                ((capture.get("supplementary_data") or {}).get("related_ids") or {}).get("order_id") or ""
+            ).strip()
+            capture_id = str(capture.get("id") or "").strip()
+            if not paypal_order_id or not capture_id:
+                raise ValueError("PayPal capture lacks an order or capture ID")
+            checkout = paypal.get_checkout_order(paypal_order_id)
+            unit = (checkout.get("purchase_units") or [{}])[0]
+            order_no = str(unit.get("custom_id") or unit.get("reference_id") or "").strip()
+            order = db.get_order_by_no(order_no)
+            if not order or order.get("provider") != "paypal":
+                raise ValueError("PayPal merchant order does not match")
+            metadata = order.get("metadata") or {}
+            if str(metadata.get("paypal_order_id") or "") != paypal_order_id:
+                raise ValueError("PayPal checkout order does not match stored order")
+            amount = unit.get("amount") or {}
+            if (
+                str(order.get("currency") or "").upper() != "USD"
+                or str(amount.get("currency_code") or "").upper() != "USD"
+                or Decimal(str(amount.get("value") or "")) != Decimal(int(order["amount_cents"])) / Decimal(100)
+            ):
+                raise ValueError("PayPal amount or currency does not match the USD order")
+            if str(checkout.get("status") or "").upper() != "COMPLETED":
+                raise ValueError("PayPal checkout order is not completed")
+
+            books.mark_order_paid(order["id"], capture_id)
+            inserted = db.record_payment_event(
+                "paypal", event.event_id, event.event_type, event.raw, order["id"], True
+            )
+            if inserted:
+                fulfill_paid_order(db.get_order(order["id"]))
+            return "", 204
+        except (PermissionError, ValueError, InvalidOperation, RuntimeError) as exc:
+            logger.warning("PayPal webhook rejected: %s", exc)
+            return jsonify({"error": "webhook rejected"}), 400
+        except Exception:
+            logger.exception("PayPal webhook processing failed")
+            return jsonify({"error": "webhook processing failed"}), 500
+
+    def _paypal_return_redirect(cancelled: bool):
+        order_no = str(request.args.get("order_no") or "").strip()
+        token = str(request.args.get("token") or "").strip()
+        order = db.get_order_by_no(order_no)
+        if not order or order.get("provider") != "paypal":
+            return "PayPal order not found", 404
+        expected = str((order.get("metadata") or {}).get("paypal_order_id") or "")
+        if not token or not hmac.compare_digest(expected, token):
+            return "PayPal return could not be verified", 400
+        return redirect("/?" + urlencode({
+            "pay": "cancelled" if cancelled else "done",
+            "provider": "paypal",
+            "order_no": order_no,
+        }))
+
+    @bp.get("/api/payments/paypal/return")
+    def paypal_pay_return():
+        """Return is informational only; the verified webhook remains authoritative."""
+        return _paypal_return_redirect(False)
+
+    @bp.get("/api/payments/paypal/cancel")
+    def paypal_pay_cancel():
+        return _paypal_return_redirect(True)
     @bp.route("/pay/mock/<order_no>", methods=["GET", "POST"])
     def mock_pay(order_no: str):
         if not MOCK_WECHAT_PAY:

@@ -183,8 +183,12 @@ DOWNLOAD_TOKEN_TTL_SECONDS = max(300, int(os.environ.get("DOWNLOAD_TOKEN_TTL_SEC
 
 # 对外法律文档。运营主体与隐私联系渠道应与网站实际公示信息保持一致。
 LEGAL_ENTITY_NAME = os.environ.get("LEGAL_ENTITY_NAME", "杭州萨摩智能科技有限公司")
-PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "samoai@163.com")
-LEGAL_POLICY_VERSION = os.environ.get("LEGAL_POLICY_VERSION", "2026-07-27")
+LEGAL_ENTITY_ADDRESS = os.environ.get(
+    "LEGAL_ENTITY_ADDRESS", "浙江省杭州市西湖区古荡街道西溪路525号C楼5731室"
+)
+BRAND_NAME = os.environ.get("BRAND_NAME", "TrueMiwa").strip() or "TrueMiwa"
+PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "rui@truemiwa.xyz")
+LEGAL_POLICY_VERSION = os.environ.get("LEGAL_POLICY_VERSION", "2026-09-07")
 
 # 腾讯云短信：未配置时手机号绑定与短信登录保持关闭，避免未验证手机号进入账号体系。
 TENCENT_SMS_SECRET_ID = os.environ.get("TENCENT_SMS_SECRET_ID", "")
@@ -262,6 +266,22 @@ ALIPAY_NOTIFY_URL = os.environ.get(
 ).strip()
 ALIPAY_RETURN_URL = os.environ.get(
     "ALIPAY_RETURN_URL", f"{PUBLIC_BASE_URL}/api/payments/alipay/return"
+).strip()
+# PayPal Checkout（海外网页仅以 USD 收款）。所有凭据均从环境变量读取，禁止提交。
+PAYPAL_ENABLED = os.environ.get("PAYPAL_ENABLED", "false").lower() in {"1", "true", "yes", "on"}
+PAYPAL_MODE = os.environ.get("PAYPAL_MODE", "sandbox").strip().lower()
+PAYPAL_CLIENT_ID = os.environ.get("PAYPAL_CLIENT_ID", "").strip()
+PAYPAL_CLIENT_SECRET = os.environ.get("PAYPAL_CLIENT_SECRET", "").strip()
+PAYPAL_WEBHOOK_ID = os.environ.get("PAYPAL_WEBHOOK_ID", "").strip()
+PAYPAL_API_BASE = os.environ.get(
+    "PAYPAL_API_BASE",
+    "https://api-m.paypal.com" if PAYPAL_MODE == "live" else "https://api-m.sandbox.paypal.com",
+).rstrip("/")
+PAYPAL_RETURN_URL = os.environ.get(
+    "PAYPAL_RETURN_URL", f"{PUBLIC_BASE_URL}/api/payments/paypal/return"
+).strip()
+PAYPAL_CANCEL_URL = os.environ.get(
+    "PAYPAL_CANCEL_URL", f"{PUBLIC_BASE_URL}/api/payments/paypal/cancel"
 ).strip()
 
 # 企业微信「微信客服」配置
@@ -580,6 +600,22 @@ def collect_security_problems():
                 problems.append("生产环境的 ALIPAY_NOTIFY_URL 必须使用公网 HTTPS 地址")
             if not ALIPAY_RETURN_URL.lower().startswith("https://"):
                 problems.append("生产环境的 ALIPAY_RETURN_URL 必须使用公网 HTTPS 地址")
+        if PAYPAL_ENABLED:
+            if GLOBAL_FREE_BETA:
+                problems.append("启用 PayPal 时必须关闭 GLOBAL_FREE_BETA")
+            for name, value in {
+                "PAYPAL_CLIENT_ID": PAYPAL_CLIENT_ID,
+                "PAYPAL_CLIENT_SECRET": PAYPAL_CLIENT_SECRET,
+                "PAYPAL_WEBHOOK_ID": PAYPAL_WEBHOOK_ID,
+            }.items():
+                if not value or value in _PLACEHOLDER_VALUES:
+                    problems.append(f"启用 PayPal 时必须配置 {name}")
+            if PAYPAL_MODE != "live":
+                problems.append("生产环境启用 PayPal 时 PAYPAL_MODE 必须为 live")
+            if not PAYPAL_RETURN_URL.lower().startswith("https://"):
+                problems.append("生产环境的 PAYPAL_RETURN_URL 必须使用公网 HTTPS 地址")
+            if not PAYPAL_CANCEL_URL.lower().startswith("https://"):
+                problems.append("生产环境的 PAYPAL_CANCEL_URL 必须使用公网 HTTPS 地址")
         if MOCK_WECOM:
             problems.append("生产环境必须关闭 MOCK_WECOM（改用真实企业微信客服回调）")
         if MINIAPP_MOCK_LOGIN:

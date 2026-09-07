@@ -334,14 +334,15 @@ class PlatformFlowTest(unittest.TestCase):
         cls.client = app_module.app.test_client()
 
     def test_pricing(self):
-        self.assertEqual(get_book_price(12).amount_cents, 1990)
-        self.assertEqual(get_book_price(20).amount_cents, 2990)
-        self.assertEqual(get_book_price(30).amount_cents, 3990)
-        self.assertEqual(get_book_price(31).amount_cents, 4090)
-        self.assertEqual(get_book_price(50).amount_cents, 5990)
-        self.assertEqual(get_book_price(12, edition="physical").amount_cents, 10990)
-        self.assertEqual(get_book_price(20, edition="physical").amount_cents, 15990)
-
+        self.assertEqual(get_book_price(12).amount_cents, 299)
+        self.assertEqual(get_book_price(20).amount_cents, 449)
+        self.assertEqual(get_book_price(32).amount_cents, 599)
+        self.assertEqual(get_book_price(50).amount_cents, 869)
+        self.assertEqual(get_book_price(20, edition="physical", binding_type="wireless").amount_cents, 1049)
+        self.assertEqual(get_book_price(32, edition="physical", binding_type="butterfly").amount_cents, 1949)
+        self.assertEqual(get_book_price(50, edition="physical", binding_type="butterfly").amount_cents, 2759)
+        with self.assertRaises(ValueError):
+            get_book_price(51)
     def test_notification_service_imports_directly_from_code_root(self):
         code_root = Path(__file__).resolve().parents[1]
         result = subprocess.run(

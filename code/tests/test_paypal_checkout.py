@@ -1,0 +1,86 @@
+import os
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("DATABASE_MODE", "legacy")
+os.environ.setdefault("PAYPAL_ENABLED", "false")
+
+from backend.payment import get_book_price
+from backend.payment.paypal_service import PayPalService
+from backend.payment import paypal_service
+
+
+class _Response:
+    def __init__(self, payload, status_code=200):
+        self._payload = payload
+        self.status_code = status_code
+
+    def json(self):
+        return self._payload
+
+
+class UsdPricingTest(unittest.TestCase):
+    def test_public_usd_book_prices(self):
+        self.assertEqual(get_book_price(12).amount_cents, 299)
+        self.assertEqual(get_book_price(20).amount_cents, 449)
+        self.assertEqual(get_book_price(32).amount_cents, 599)
+        self.assertEqual(get_book_price(40).amount_cents, 719)
+        self.assertEqual(get_book_price(20, "physical", "wireless").amount_cents, 1049)
+        self.assertEqual(get_book_price(32, "physical", "butterfly").amount_cents, 1949)
+        self.assertEqual(get_book_price(40, "physical", "butterfly").amount_cents, 2309)
+
+
+class PayPalCheckoutTest(unittest.TestCase):
+    def setUp(self):
+        self.patches = [
+            patch.object(paypal_service, "PAYPAL_ENABLED", True),
+            patch.object(paypal_service, "PAYPAL_CLIENT_ID", "test-client"),
+            patch.object(paypal_service, "PAYPAL_CLIENT_SECRET", "test-secret"),
+            patch.object(paypal_service, "PAYPAL_WEBHOOK_ID", "WH-TEST"),
+            patch.object(paypal_service, "PAYPAL_API_BASE", "https://paypal.test"),
+            patch.object(paypal_service, "PAYPAL_RETURN_URL", "https://truemiwa.xyz/api/payments/paypal/return"),
+            patch.object(paypal_service, "PAYPAL_CANCEL_URL", "https://truemiwa.xyz/api/payments/paypal/cancel"),
+        ]
+        for item in self.patches:
+            item.start()
+        self.addCleanup(lambda: [item.stop() for item in reversed(self.patches)])
+
+    def test_creates_usd_checkout_order_with_server_amount(self):
+        service = PayPalService()
+        order = {"order_no": "TM-100", "currency": "USD", "amount_cents": 599, "edition": "electronic", "page_count": 32}
+        responses = [
+            _Response({"access_token": "token"}),
+            _Response({"id": "PAYPAL-ORDER-1", "links": [{"rel": "approve", "href": "https://paypal.test/approve"}]}),
+        ]
+        with patch.object(paypal_service.requests, "post", side_effect=responses) as post:
+            link = service.create_checkout_order(order)
+        self.assertEqual(link.payment_url, "https://paypal.test/approve")
+        self.assertEqual(link.params["paypal_order_id"], "PAYPAL-ORDER-1")
+        body = post.call_args_list[1].kwargs["json"]
+        self.assertEqual(body["purchase_units"][0]["amount"], {"currency_code": "USD", "value": "5.99"})
+        self.assertEqual(body["purchase_units"][0]["custom_id"], "TM-100")
+
+    def test_rejects_non_usd_checkout_order(self):
+        with self.assertRaises(ValueError):
+            PayPalService().create_checkout_order({"order_no": "TM-101", "currency": "CNY", "amount_cents": 599})
+
+    def test_verifies_webhook_before_returning_event(self):
+        event = {"id": "WH-EVENT-1", "event_type": "PAYMENT.CAPTURE.COMPLETED", "resource": {"id": "CAP-1"}}
+        headers = {
+            "PAYPAL-AUTH-ALGO": "SHA256withRSA",
+            "PAYPAL-CERT-URL": "https://api.paypal.test/cert",
+            "PAYPAL-TRANSMISSION-ID": "tx-1",
+            "PAYPAL-TRANSMISSION-SIG": "signature",
+            "PAYPAL-TRANSMISSION-TIME": "2026-09-07T00:00:00Z",
+        }
+        service = PayPalService()
+        with patch.object(service, "_access_token", return_value="token"), patch.object(
+            paypal_service.requests, "post", return_value=_Response({"verification_status": "SUCCESS"})
+        ):
+            parsed = service.verify_webhook(headers, event)
+        self.assertEqual(parsed.event_id, "WH-EVENT-1")
+        self.assertEqual(parsed.event_type, "PAYMENT.CAPTURE.COMPLETED")
+
+
+if __name__ == "__main__":
+    unittest.main()

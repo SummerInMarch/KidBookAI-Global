@@ -30,7 +30,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from config import SERVER_HOST, SERVER_PORT, OUTPUT_DIR, LOG_LEVEL, LOG_FORMAT, SECRET_KEY, UPLOAD_DIR, ALLOWED_EXTENSIONS, MAX_CONTENT_LENGTH, DATA_DIR, BASE_DIR, FRONTEND_DIR, ADMIN_USERNAME, ADMIN_PASSWORD, INTERNAL_WEB_TOKEN, INTERNAL_TEST_ACCOUNTS, GLOBAL_FREE_BETA, MOCK_WECHAT_PAY, WECHAT_PAY_ENABLED, WECHAT_PAY_MCH_ID, ENABLE_TEST_GENERATION, IS_PRODUCTION, CUSTOMER_SERVICE_URL, ASR_MAX_AUDIO_BYTES, ASR_MAX_AUDIO_SECONDS, MOCK_ASR, CLONE_MAX_AUDIO_BYTES, VOICE_CLONE_RECORDING_TEXT, VOLCANO_CLONE_DEMO_TEXT, CLONE_MAX_WAIT_HOURS, ENABLE_VOICE_CLONE, LEGAL_ENTITY_NAME, PRIVACY_CONTACT_EMAIL, LEGAL_POLICY_VERSION, RATE_LIMIT_DEFAULT_PER_MINUTE, RATE_LIMIT_AUTH_PER_15_MINUTES, RATE_LIMIT_SMS_PER_HOUR, RATE_LIMIT_CHAT_PER_HOUR, RATE_LIMIT_VOICE_PER_MINUTE, RATE_LIMIT_READER_MEDIA_PER_MINUTE, RATE_LIMIT_UPLOAD_PER_HOUR, READER_MEDIA_BANDWIDTH_BYTES_PER_SECOND, TRUSTED_PROXY_COUNT, SMS_CODE_TTL_SECONDS, PUBLIC_BASE_URL, WECHAT_WEB_APP_ID, WECHAT_WEB_APP_SECRET, WECHAT_WEB_JSAPI_ENABLED, WECHAT_WEB_OAUTH_DOMAINS, WECHAT_WEB_OAUTH_CALLBACK_DOMAIN, SESSION_COOKIE_DOMAIN
-from config import ALIPAY_ENABLED, MOCK_ALIPAY_PAY
+from config import ALIPAY_ENABLED, MOCK_ALIPAY_PAY, PAYPAL_ENABLED, BRAND_NAME, LEGAL_ENTITY_ADDRESS
 from api.miniapp import create_miniapp_blueprint
 from chat import ChatAgent
 from core import AppDatabase, ReaderMediaBandwidthScheduler
@@ -65,6 +65,7 @@ from payment import (
     is_voice_clone_product,
     voice_clone_offer,
 )
+from payment import PayPalService
 from payment.payment_service import PaymentLink
 from explain import (
     DEFAULT_VOICE,
@@ -208,6 +209,7 @@ feedback_notifications = FeedbackNotificationService()
 photo_moderation = PhotoModerationService()
 web_payments = WeChatPayService(app_db)
 alipay_payments = AlipayService(app_db)
+paypal_payments = PayPalService()
 entitlement_service = EntitlementService(app_db)
 book_retention_service = BookRetentionService(app_db)
 shipping_service = ShippingService(app_db)
@@ -309,6 +311,18 @@ def _client_ip() -> str:
     """
     return request.remote_addr or "127.0.0.1"
 
+
+
+def _create_paypal_payment(order):
+    """Create an authoritative USD PayPal Checkout order and retain its ID."""
+    if str(order.get("currency") or "").upper() != "USD":
+        raise ValueError("海外网页订单必须以 USD 创建")
+    link = paypal_payments.create_checkout_order(order)
+    metadata = dict(order.get("metadata") or {})
+    metadata["paypal_order_id"] = (link.params or {}).get("paypal_order_id", "")
+    metadata["payment_provider"] = "paypal"
+    app_db.update_order(order["id"], metadata=metadata)
+    return link
 
 def _create_alipay_payment(order):
     """Choose Alipay's WAP product only for mobile browser requests."""
@@ -898,6 +912,8 @@ def _render_index_page(active_page: str = "home", initial_book_task_id: str = ""
             customer_service_url=CUSTOMER_SERVICE_URL,
             wechat_pay_enabled=WECHAT_PAY_ENABLED,
             alipay_enabled=ALIPAY_ENABLED,
+            paypal_enabled=PAYPAL_ENABLED,
+            brand_name=BRAND_NAME,
             global_free_beta=GLOBAL_FREE_BETA,
             active_page=active_page,
             initial_book_task_id=initial_book_task_id,
@@ -960,6 +976,9 @@ def legal_document(document):
         "agreement": "Terms of Service",
         "children": "Children Privacy Rules",
         "data-rights": "Data Deletion and Account Closure",
+        "refunds": "Refund Policy",
+        "contact": "Contact Us",
+        "shipping": "Shipping Information",
     }
     title = documents.get(document)
     if not title:
@@ -969,6 +988,8 @@ def legal_document(document):
         document=document,
         title=title,
         entity_name=LEGAL_ENTITY_NAME,
+        entity_address=LEGAL_ENTITY_ADDRESS,
+        brand_name=BRAND_NAME,
         contact_email=PRIVACY_CONTACT_EMAIL,
         policy_version=LEGAL_POLICY_VERSION,
     )
@@ -2008,39 +2029,26 @@ def web_upload():
 
 @app.route('/api/web/generate', methods=['POST'])
 def web_generate():
-    """网页版提交生成：创建订单 → 支付 → 加入队列"""
+    """Create a USD PayPal order for a web storybook; payment webhook starts generation."""
     try:
-        checkout_started_at = time.monotonic()
-        data = request.get_json(silent=True) or {}
-        user_id = session.get('web_user_id')
-        if not user_id:
-            return jsonify({"success": False, "error": "请先初始化会话"}), 401
         if GLOBAL_FREE_BETA:
-            payment_provider = "free_beta"
-            payment_is_mock = True
-        else:
-            default_provider = "alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat"
-            payment_provider = str(data.get("payment_provider", default_provider) or default_provider).strip().lower()
-            if payment_provider not in {"wechat", "alipay"}:
-                return jsonify({"success": False, "error": "不支持的支付方式"}), 400
-            if payment_provider == "wechat" and not WECHAT_PAY_ENABLED:
-                return jsonify({"success": False, "error": "微信支付暂未启用，请选择支付宝支付"}), 503
-            if payment_provider == "alipay" and not ALIPAY_ENABLED:
-                return jsonify({"success": False, "error": "支付宝支付暂未启用，请选择微信支付"}), 503
-            payment_is_mock = MOCK_ALIPAY_PAY if payment_provider == "alipay" else MOCK_WECHAT_PAY
+            return jsonify({"success": False, "error": "Free beta must be disabled before PayPal sales are available."}), 503
+        if not PAYPAL_ENABLED:
+            return jsonify({"success": False, "error": "PayPal is not configured yet. Please contact support."}), 503
+        data = request.get_json(silent=True) or {}
+        user_id = session.get("web_user_id")
+        if not user_id:
+            return jsonify({"success": False, "error": "Please sign in before checkout."}), 401
+
         chat_session_id = str(data.get("session_id", "")).strip()
         chat_context = {"photo_paths": [], "collected_info": {}}
         if chat_session_id:
-            if not _is_safe_id(chat_session_id):
-                return jsonify({"success": False, "error": "创作草稿无效，请刷新页面后重试"}), 400
-            if not _has_web_chat_session_access(chat_session_id):
-                return jsonify({"success": False, "error": "无权访问该创作草稿"}), 403
+            if not _is_safe_id(chat_session_id) or not _has_web_chat_session_access(chat_session_id):
+                return jsonify({"success": False, "error": "You do not have access to this storybook draft."}), 403
             chat_context = chat_agent.get_generation_context(chat_session_id)
-
         chat_info = chat_context.get("collected_info", {}) or {}
 
-        def _submitted_or_chat_value(field, *aliases):
-            """以用户提交的表单为准；浏览器缺字段时回退到已保存的聊天资料。"""
+        def submitted_value(field, *aliases):
             for key in (field, *aliases):
                 value = str(data.get(key, "") or "").strip()
                 if value:
@@ -2051,80 +2059,56 @@ def web_generate():
                     return value
             return ""
 
-        child_name = _submitted_or_chat_value('child_name')
-        child_age = _submitted_or_chat_value('child_age')
-        child_gender = _submitted_or_chat_value('child_gender')
+        child_name = submitted_value("child_name")
+        child_age = submitted_value("child_age")
+        child_gender = submitted_value("child_gender")
         if not child_name or not child_age or not child_gender:
-            return jsonify({"success": False, "error": "请填写孩子姓名、年龄并选择性别"}), 400
-        story_fields = normalize_creation_story_fields({
-            "other_info": _submitted_or_chat_value("other_info"),
-            "child_personality": _submitted_or_chat_value("child_personality", "personality"),
-            "child_hobbies": _submitted_or_chat_value("child_hobbies", "hobbies"),
-            "recent_experience": _submitted_or_chat_value("recent_experience"),
-            "mood": _submitted_or_chat_value("mood"),
-            "upcoming": _submitted_or_chat_value("upcoming"),
-            "story_theme": _submitted_or_chat_value("story_theme"),
-            "favorite_animal": _submitted_or_chat_value("favorite_animal"),
-            "family_members": _submitted_or_chat_value("family_members"),
-            "special_wish": _submitted_or_chat_value("special_wish"),
-        })
-        # 填表创作不接收自定义书名；由剧本生成阶段的 DeepSeek 统一命名。
-        review_started_at = time.monotonic()
+            return jsonify({"success": False, "error": "Please provide the child's name, age, and gender."}), 400
         blocked = _review_creation_content(data, source="form")
-        logger.info(
-            "网页结算内容审核完成 duration_ms=%d",
-            int((time.monotonic() - review_started_at) * 1000),
-        )
         if blocked:
             return blocked
 
-        page_count = int(data.get('page_count', 12))
-        edition = 'electronic' if GLOBAL_FREE_BETA else str(data.get('edition', 'electronic'))
-        if edition not in ("electronic", "physical"):
-            edition = "electronic"
+        page_count = int(data.get("page_count", 12))
+        edition = str(data.get("edition", "electronic"))
+        if edition not in {"electronic", "physical"}:
+            return jsonify({"success": False, "error": "Invalid edition."}), 400
         binding_type = str(data.get("binding_type", "") or "").strip().lower()
         if edition == "physical" and not binding_type:
-            return jsonify({"success": False, "error": "请选择装订方式：无线精装或蝴蝶对裱"}), 400
+            return jsonify({"success": False, "error": "Please select a binding type."}), 400
         try:
             price = get_book_price(page_count, edition=edition, binding_type=binding_type)
-            page_count = price.page_count
         except ValueError as exc:
             return jsonify({"success": False, "error": str(exc)}), 400
 
         shipping_address = None
-        shipping_quote = None
         if edition == "physical":
-            user = app_db.get_user(user_id)
-            profile = _read_profile(user)
+            profile = _read_profile(app_db.get_user(user_id))
             address_id = str(data.get("shipping_address_id", "")).strip()
             addresses = _profile_addresses(profile)
-            if address_id:
-                shipping_address = next((addr for addr in addresses if addr.get("id") == address_id), None)
+            shipping_address = next((item for item in addresses if item.get("id") == address_id), None) if address_id else None
             if not shipping_address:
-                shipping_address = next((addr for addr in addresses if addr.get("is_default")), None)
+                shipping_address = next((item for item in addresses if item.get("is_default")), None)
             if not shipping_address:
-                return jsonify({"success": False, "error": "购买实物版前，请先在个人中心添加并设置默认收货地址"}), 400
-            try:
-                draw = _decode_shipping_draw(user_id, str(data.get("shipping_draw_token", "") or "").strip())
-                shipping_quote = shipping_service.quote(
-                    user_id=user_id,
-                    address=shipping_address,
-                    page_count=page_count,
-                    product_amount_cents=price.amount_cents,
-                    binding_type=binding_type,
-                    draw_discount_bps=draw.get("discount_bps"),
-                    draw_label=draw.get("label", ""),
-                )
-            except ShippingQuoteError as exc:
-                return jsonify({"success": False, "error": str(exc)}), 422
+                return jsonify({"success": False, "error": "Please add a shipping address before ordering a printed book."}), 400
 
+        story_fields = normalize_creation_story_fields({
+            "other_info": submitted_value("other_info"),
+            "child_personality": submitted_value("child_personality", "personality"),
+            "child_hobbies": submitted_value("child_hobbies", "hobbies"),
+            "recent_experience": submitted_value("recent_experience"),
+            "mood": submitted_value("mood"),
+            "upcoming": submitted_value("upcoming"),
+            "story_theme": submitted_value("story_theme"),
+            "favorite_animal": submitted_value("favorite_animal"),
+            "family_members": submitted_value("family_members"),
+            "special_wish": submitted_value("special_wish"),
+        })
         draft = {
             "title_source": "deepseek",
             "child_name": child_name,
             "child_age": child_age,
             "child_gender": child_gender,
             **story_fields,
-            # 浏览器只提交草稿会话标识；绝对文件路径只在服务端解析。
             "photo_paths": chat_context.get("photo_paths", [])[:2],
             "photo_ids": [item["photo_id"] for item in chat_agent.get_photo_references(chat_session_id)] if chat_session_id else [],
             "chat_session_id": chat_session_id,
@@ -2132,247 +2116,80 @@ def web_generate():
             "edition": edition,
             "binding_type": binding_type,
         }
-        # 网页端填写的孩子资料立即进入两端共用的 children 表，不再等到
-        # 支付完成/任务入队后才创建。重复使用同一孩子姓名时更新原档案。
         child_id = app_db.upsert_child(
-            user_id,
-            name=child_name,
-            age=child_age,
-            gender=child_gender,
+            user_id, name=child_name, age=child_age, gender=child_gender,
             profile=app_db._child_history_profile(draft),
         )
         draft["child_id"] = child_id
-        # 网页上传的儿童照片已在上传阶段完成监护人授权和内容审核；此处只保存
-        # 卡通化后的长期角色形象，供网页、小程序后的所有绘本创作直接复用。
         if chat_session_id and draft["photo_paths"]:
-            avatar_started_at = time.monotonic()
-            _save_web_child_cartoon_avatar(
-                user_id, child_id, chat_session_id, draft["photo_paths"]
-            )
-            logger.info(
-                "网页结算头像准备完成 duration_ms=%d",
-                int((time.monotonic() - avatar_started_at) * 1000),
-            )
+            _save_web_child_cartoon_avatar(user_id, child_id, chat_session_id, draft["photo_paths"])
+        if shipping_address:
+            draft["shipping_address"] = shipping_address
+            draft["shipping_address_id"] = shipping_address.get("id", "")
+
         metadata = {
             "source": "web",
-            "payment_provider": payment_provider,
-            "payment_mode": "free_beta" if GLOBAL_FREE_BETA else _web_payment_mode(payment_provider),
+            "payment_provider": "paypal",
+            "payment_mode": "paypal_redirect",
+            "currency": "USD",
+            "shipping_method": "sf_express_freight_collect" if edition == "physical" else "not_applicable",
+            "shipping_charge_in_paypal_cents": 0,
         }
         if binding_type:
             metadata["binding_type"] = binding_type
         if shipping_address:
-            draft["shipping_address"] = shipping_address
-            draft["shipping_address_id"] = shipping_address.get("id", "")
             metadata["shipping_address"] = shipping_address
-            metadata["shipping_quote"] = shipping_quote
 
-        # 从绘本馆继续编辑的内容会携带原待支付订单号。内容修改但套餐、金额和
-        # 支付渠道不变时复用原订单；其余修改则关闭旧订单后创建新订单，避免同一
-        # 订单号在第三方支付侧出现价格或渠道不一致。
+        existing = None
         draft_order_no = str(data.get("draft_order_no", "") or "").strip()
-        existing_draft_order = None
-        if draft_order_no:
-            if not _is_safe_id(draft_order_no):
-                return jsonify({"success": False, "error": "草稿订单无效，请从绘本馆重新打开"}), 400
-            existing_draft_order = app_db.get_order_by_no(draft_order_no)
-            if (
-                not existing_draft_order
-                or int(existing_draft_order.get("user_id", 0)) != int(user_id)
-                or existing_draft_order.get("status") != "pending_payment"
-                or existing_draft_order.get("product_code") != "book_generation"
-            ):
-                return jsonify({"success": False, "error": "该草稿已不可编辑，请刷新绘本馆后重试"}), 409
-
-        base_amount_cents = shipping_quote["total_amount_cents"] if shipping_quote else price.amount_cents
-        # Beta 订单保留锁定原价用于校验，但不参与优惠券校验、预留或核销。
-        flower_coupon_code = "" if GLOBAL_FREE_BETA else str(data.get("flower_coupon_code", "") or "").strip().upper()
-        flower_coupon = None
-        flower_discount_cents = 0
-        if flower_coupon_code:
-            try:
-                flower_coupon = app_db.get_usable_flower_coupon(
-                    int(user_id), flower_coupon_code, base_amount_cents, edition,
-                )
-            except ValueError as exc:
-                return jsonify({"success": False, "error": str(exc)}), 400
-            flower_discount_cents = int(flower_coupon.get("discount_cents") or 0)
-            if flower_coupon.get("coupon_type") == "shipping_3":
-                flower_discount_cents = min(
-                    flower_discount_cents,
-                    int((shipping_quote or {}).get("shipping_amount_cents") or 0),
-                )
-            flower_discount_cents = min(flower_discount_cents, base_amount_cents)
-            metadata["flower_coupon"] = {
-                "code": flower_coupon_code,
-                "type": flower_coupon.get("coupon_type"),
-                "discount_cents": flower_discount_cents,
-            }
-        amount_cents = base_amount_cents - flower_discount_cents
-        provider_code = "free_beta" if GLOBAL_FREE_BETA else ("mock" if payment_is_mock else ("alipay" if payment_provider == "alipay" else "wechat_pay"))
-        can_reuse_draft_order = bool(
-            existing_draft_order
-            and existing_draft_order.get("provider") == provider_code
-            and int(existing_draft_order.get("amount_cents") or 0) == int(amount_cents)
-            and int(existing_draft_order.get("page_count") or 0) == int(page_count)
-            and existing_draft_order.get("edition") == edition
-            and (existing_draft_order.get("metadata") or {}).get("binding_type", "") == binding_type
-            and (existing_draft_order.get("metadata") or {}).get("payment_mode", "")
-            == metadata["payment_mode"]
+        if draft_order_no and _is_safe_id(draft_order_no):
+            candidate = app_db.get_order_by_no(draft_order_no)
+            if candidate and int(candidate.get("user_id", 0)) == int(user_id) and candidate.get("status") == "pending_payment":
+                existing = candidate
+        reusable = bool(
+            existing
+            and existing.get("provider") == "paypal"
+            and str(existing.get("currency") or "").upper() == "USD"
+            and int(existing.get("amount_cents") or 0) == price.amount_cents
+            and int(existing.get("page_count") or 0) == price.page_count
+            and existing.get("edition") == edition
+            and (existing.get("metadata") or {}).get("binding_type", "") == binding_type
         )
-        if can_reuse_draft_order:
-            order_id = existing_draft_order["id"]
-            previous_coupon = ((existing_draft_order.get("metadata") or {}).get("flower_coupon") or {}).get("code")
-            if previous_coupon and previous_coupon != flower_coupon_code:
-                app_db.release_flower_coupon_reservation(order_id)
+        if reusable:
+            order_id = existing["id"]
             app_db.update_order(
-                order_id,
-                amount_cents=amount_cents,
-                charged_amount_cents=0 if GLOBAL_FREE_BETA else amount_cents,
-                page_count=page_count,
-                edition=edition,
-                draft=draft,
-                metadata=metadata,
+                order_id, amount_cents=price.amount_cents, charged_amount_cents=price.amount_cents,
+                page_count=price.page_count, edition=edition, draft=draft, metadata=metadata,
             )
         else:
-            if existing_draft_order:
-                app_db.release_flower_coupon_reservation(existing_draft_order["id"])
-                app_db.update_order(existing_draft_order["id"], status="cancelled")
+            if existing:
+                app_db.update_order(existing["id"], status="cancelled")
             order_id = app_db.create_order(
-                user_id=user_id,
-                status="pending_payment",
-                amount_cents=amount_cents,
-                charged_amount_cents=0 if GLOBAL_FREE_BETA else None,
-                provider=provider_code,
-                product_code="book_generation",
-                page_count=page_count,
-                edition=edition,
-                draft=draft,
-                metadata=metadata,
+                user_id=user_id, status="pending_payment", amount_cents=price.amount_cents,
+                charged_amount_cents=price.amount_cents, currency="USD", provider="paypal",
+                product_code="book_generation", page_count=price.page_count, edition=edition,
+                draft=draft, metadata=metadata,
             )
 
-        if flower_coupon:
-            try:
-                app_db.reserve_flower_coupon(int(user_id), flower_coupon_code, order_id)
-            except ValueError as exc:
-                return jsonify({"success": False, "error": str(exc)}), 409
-
-        if GLOBAL_FREE_BETA:
-            # Beta 订单直接进入正常生成流程；不创建支付单，也不触碰免单资格。
-            app_db.mark_order_paid(
-                order_id, provider_trade_no=f"free_beta_{uuid.uuid4().hex[:16]}"
-            )
-            prepared = book_service.prepare_paid_generation(
-                user_source="web",
-                external_user_id=str(user_id),
-                order_id=order_id,
-                book_request=draft,
-                user_id=user_id,
-            )
-            queue_details = generation_queue.enqueue(prepared.task_id)
-            return jsonify({
-                "success": True,
-                "requires_payment": False,
-                "payment_provider": "free_beta",
-                "task_id": prepared.task_id,
-                "order_id": order_id,
-                "amount_cents": 0,
-                "locked_amount_cents": amount_cents,
-                "bill": customer_shipping_quote(shipping_quote),
-                **queue_details,
-            })
-
-        free_purchase = _redeem_free_purchase(user_id, order_id)
-        if free_purchase:
-            # 免单资格与真实支付一样直接进入已付后的标准生成流程。
-            prepared = book_service.prepare_paid_generation(
-                user_source="web",
-                external_user_id=str(user_id),
-                order_id=order_id,
-                book_request=draft,
-                user_id=user_id,
-            )
-            queue_details = generation_queue.enqueue(prepared.task_id)
-            return jsonify({
-                "success": True,
-                "requires_payment": False,
-                "free_purchase_used": True,
-                "task_id": prepared.task_id,
-                "order_id": order_id,
-                "amount_cents": 0,
-                "bill": customer_shipping_quote(shipping_quote),
-                **queue_details,
-            })
-
-        # 真实支付模式：创建支付单并把支付信息返回给前端，
-        # 生成任务由支付渠道的验签异步回调确认收款后才入队，
-        # 严禁网页端零成本生成。
-        if not payment_is_mock:
-            order = app_db.get_order(order_id)
-            try:
-                payment_started_at = time.monotonic()
-                if payment_provider == "alipay":
-                    link = _create_alipay_payment(order)
-                else:
-                    link = _create_web_wechat_payment(order)
-                logger.info(
-                    "网页支付链接已创建 provider=%s duration_ms=%d checkout_duration_ms=%d",
-                    payment_provider,
-                    int((time.monotonic() - payment_started_at) * 1000),
-                    int((time.monotonic() - checkout_started_at) * 1000),
-                )
-            except RuntimeError as e:
-                logger.error("网页支付创建失败 order_id=%s: %s", order_id, e)
-                admin_notifications.order_failed(order_id, user_id, str(e), {"source": "web_book_payment"})
-                return jsonify({
-                    "success": False,
-                    "error": "支付服务暂不可用，请稍后再试或联系客服",
-                    "detail": str(e),
-                    "order_id": order_id,
-                }), 503
-            return jsonify({
-                "success": True,
-                "requires_payment": True,
-                "order_id": order_id,
-                "order_no": order["order_no"],
-                "amount_cents": order["amount_cents"],
-                "bill": customer_shipping_quote(
-                    (order.get("metadata") or {}).get("shipping_quote")
-                ),
-                "payment_provider": payment_provider,
-                "payment": _payment_payload(link),
-            })
-
-        # Mock 支付模式：仅用于本地联调，直接标记已付并生成。
-        app_db.mark_order_paid(order_id, provider_trade_no=f"mock_web_{uuid.uuid4().hex[:16]}")
-        if flower_coupon:
-            app_db.consume_flower_coupon_for_order(order_id)
-
-        prepared = book_service.prepare_paid_generation(
-            user_source="web",
-            external_user_id=str(user_id),
-            order_id=order_id,
-            book_request=draft,
-            user_id=user_id,
-        )
-        queue_details = generation_queue.enqueue(prepared.task_id)
-
+        order = app_db.get_order(order_id)
+        link = _create_paypal_payment(order)
         return jsonify({
             "success": True,
-            "requires_payment": False,
-            "task_id": prepared.task_id,
+            "requires_payment": True,
             "order_id": order_id,
-            "amount_cents": (
-                shipping_quote["total_amount_cents"]
-                if shipping_quote
-                else price.amount_cents
-            ),
-            "bill": customer_shipping_quote(shipping_quote),
-            **queue_details,
+            "order_no": order["order_no"],
+            "amount_cents": order["amount_cents"],
+            "currency": "USD",
+            "payment_provider": "paypal",
+            "shipping": "SF Express freight collect" if edition == "physical" else "",
+            "payment": _payment_payload(link),
         })
-    except Exception as e:
-        logger.error(f"网页版生成出错: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
-
+    except (ValueError, RuntimeError) as exc:
+        logger.warning("PayPal checkout creation failed: %s", exc)
+        return jsonify({"success": False, "error": "Payment could not be started. Please try again or contact rui@truemiwa.xyz."}), 503
+    except Exception:
+        logger.exception("Web PayPal checkout failed")
+        return jsonify({"success": False, "error": "Unable to create this order."}), 500
 
 @app.route('/api/web/wechat/oauth/callback', methods=['GET'])
 def web_wechat_oauth_callback():
@@ -2504,46 +2321,34 @@ def web_order_payment_status(order_no):
 
 @app.route('/api/web/orders/<order_no>/pay', methods=['POST'])
 def web_resume_order_payment(order_no):
-    """为当前用户重新生成一笔待支付订单的支付入口，不创建重复订单。"""
+    """Create/reuse a real PayPal Checkout approval link for a pending USD order."""
+    user_id = session.get("web_user_id")
+    if not user_id:
+        return jsonify({"success": False, "error": "Please sign in."}), 401
+    if not PAYPAL_ENABLED:
+        return jsonify({"success": False, "error": "PayPal is not configured yet."}), 503
+    order = app_db.get_order_by_no(order_no)
+    if not order or int(order.get("user_id", 0)) != int(user_id):
+        return jsonify({"success": False, "error": "Order not found."}), 404
+    if order.get("status") not in {"draft", "pending_payment"}:
+        return jsonify({"success": False, "error": "This order no longer requires payment."}), 409
+    if order.get("provider") != "paypal" or str(order.get("currency") or "").upper() != "USD":
+        return jsonify({"success": False, "error": "This is a legacy order and cannot be paid through PayPal."}), 409
     try:
-        user_id = session.get('web_user_id')
-        if not user_id:
-            return jsonify({"success": False, "error": "请先登录"}), 401
-        if not _is_safe_id(order_no):
-            return jsonify({"success": False, "error": "订单号格式不正确"}), 400
-
-        order = app_db.get_order_by_no(order_no)
-        if not order or int(order.get("user_id", 0)) != int(user_id):
-            return jsonify({"success": False, "error": "订单不存在"}), 404
-        if order.get("status") not in {"draft", "pending_payment"}:
-            return jsonify({"success": False, "error": "该订单当前无需支付"}), 409
-
-        provider = order.get("provider")
-        if provider == "alipay":
-            link = _create_alipay_payment(order)
-            payment_provider = "alipay"
-        elif provider in {"wechat", "wechat_pay"}:
-            link = _create_web_wechat_payment(order)
-            payment_provider = "wechat"
-        else:
-            return jsonify({"success": False, "error": "该订单暂不支持继续支付"}), 409
-
+        link = _create_paypal_payment(order)
         return jsonify({
             "success": True,
             "requires_payment": True,
             "order_id": order["id"],
             "order_no": order["order_no"],
             "amount_cents": order["amount_cents"],
-            "payment_provider": payment_provider,
+            "currency": "USD",
+            "payment_provider": "paypal",
             "payment": _payment_payload(link),
         })
-    except RuntimeError as exc:
-        logger.warning("继续支付失败 order_no=%s: %s", order_no, exc)
-        return jsonify({"success": False, "error": "支付服务暂不可用，请稍后重试"}), 503
-    except Exception as exc:
-        logger.exception("继续支付异常 order_no=%s", order_no)
-        return jsonify({"success": False, "error": str(exc)}), 500
-
+    except (ValueError, RuntimeError) as exc:
+        logger.warning("PayPal resume failed order_no=%s: %s", order_no, exc)
+        return jsonify({"success": False, "error": "Payment service is temporarily unavailable."}), 503
 
 @app.route('/api/web/membership/plans', methods=['GET'])
 def web_membership_plans():
