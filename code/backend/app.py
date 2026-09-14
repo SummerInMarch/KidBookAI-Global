@@ -60,6 +60,7 @@ from payment import (
     list_membership_plans,
     membership_price_for_user,
     VOICE_CLONE_BASE_CENTS,
+    VOICE_CLONE_USD_BASE_CENTS,
     VOICE_CLONE_PRODUCT_CODE,
     SVIP_CLONE_DISCOUNT_OPTIONS,
     is_voice_clone_product,
@@ -192,6 +193,9 @@ else:
         _handler.setFormatter(RedactingFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')))
 logger = logging.getLogger(__name__)
 SVIP_TECH_SUPPORT_EMAIL = "488995771@qq.com"
+WEB_FLOWER_PACK_USD_CENTS = max(
+    1, int(os.environ.get("PRICE_USD_FLOWER_PACK_CENTS", "99"))
+)
 
 # 初始化 ChatAgent
 chat_agent = ChatAgent()
@@ -447,7 +451,9 @@ def _reconcile_web_wechat_paid_order(order):
 
 def _web_payment_mode(payment_provider: str) -> str:
     """Return the payment mode used to create a web order."""
-    if payment_provider != "wechat":
+    if payment_provider == "paypal":
+        return "paypal_redirect"
+    if payment_provider == "alipay":
         return "alipay"
     host = _wechat_web_request_host()
     if (
@@ -918,7 +924,7 @@ def _render_index_page(active_page: str = "home", initial_book_task_id: str = ""
             active_page=active_page,
             initial_book_task_id=initial_book_task_id,
             web_session_authenticated=web_session_authenticated,
-            auth_mode=os.environ.get("AUTH_MODE", "phone").strip().lower(),
+            auth_mode=os.environ.get("AUTH_MODE", "email").strip().lower(),
         )
     )
     return response
@@ -1853,7 +1859,7 @@ def _voice_clone_discount_payload(user_id: int, create: bool = False) -> dict:
     if not draw:
         return {}
     discount_bps = int(draw["discount_bps"])
-    offer = voice_clone_offer("svip", discount_bps)
+    offer = voice_clone_offer("svip", discount_bps, currency="USD")
     token = voice_clone_discount_serializer.dumps({
         "user_id": int(user_id), "level": "svip", "discount_bps": discount_bps,
         "draw_id": int(draw["id"]),
@@ -2061,9 +2067,22 @@ def web_generate():
 
         child_name = submitted_value("child_name")
         child_age = submitted_value("child_age")
-        child_gender = submitted_value("child_gender")
-        if not child_name or not child_age or not child_gender:
-            return jsonify({"success": False, "error": "Please provide the child's name, age, and gender."}), 400
+        child_gender = submitted_value("child_gender")  # Legacy field retained for existing drafts.
+        character_pronouns = submitted_value("character_pronouns") or "name"
+        language_aliases = {"en": "en-us", "en_us": "en-us", "en-gb": "en-gb", "en-au": "en-au", "zh-cn": "zh"}
+        book_language = language_aliases.get(submitted_value("book_language").lower(), submitted_value("book_language").lower() or "en-us")
+        valid_age_ranges = {"0-2", "3-4", "5-7", "8-10", "11-12"}
+        valid_pronouns = {"she-her", "he-him", "they-them", "name", "prefer-not-to-say"}
+        valid_languages = {"en-us", "en-gb", "en-au", "zh", "bilingual"}
+        legacy_age_pattern = r"[0-9]{1,2}(?:\s*岁|\s*(?:years?|yrs?)(?:\s*old)?)?"
+        if not child_name or not child_age:
+            return jsonify({"success": False, "error": "Please provide the child's name and age range."}), 400
+        if len(child_name) > 80 or (child_age not in valid_age_ranges and not re.fullmatch(legacy_age_pattern, child_age, re.IGNORECASE)):
+            return jsonify({"success": False, "error": "Please provide a valid child name and age range."}), 400
+        if character_pronouns not in valid_pronouns:
+            return jsonify({"success": False, "error": "Please select a valid character pronoun option."}), 400
+        if book_language not in valid_languages:
+            return jsonify({"success": False, "error": "Please select a valid book language."}), 400
         blocked = _review_creation_content(data, source="form")
         if blocked:
             return blocked
@@ -2091,7 +2110,7 @@ def web_generate():
             if not shipping_address:
                 return jsonify({"success": False, "error": "Please add a shipping address before ordering a printed book."}), 400
 
-        story_fields = normalize_creation_story_fields({
+        raw_story_fields = {
             "other_info": submitted_value("other_info"),
             "child_personality": submitted_value("child_personality", "personality"),
             "child_hobbies": submitted_value("child_hobbies", "hobbies"),
@@ -2102,12 +2121,26 @@ def web_generate():
             "favorite_animal": submitted_value("favorite_animal"),
             "family_members": submitted_value("family_members"),
             "special_wish": submitted_value("special_wish"),
-        })
+            "cultural_setting": submitted_value("cultural_setting"),
+            "topics_to_avoid": submitted_value("topics_to_avoid"),
+        }
+        story_field_limits = {
+            "other_info": 500, "child_personality": 300, "child_hobbies": 300,
+            "favorite_animal": 120, "recent_experience": 800, "mood": 200,
+            "upcoming": 300, "story_theme": 300, "family_members": 300,
+            "special_wish": 300, "cultural_setting": 160, "topics_to_avoid": 300,
+        }
+        for field, maximum in story_field_limits.items():
+            if len(str(raw_story_fields.get(field, "") or "")) > maximum:
+                return jsonify({"success": False, "error": f"{field.replace('_', ' ')} is too long."}), 400
+        story_fields = normalize_creation_story_fields(raw_story_fields)
         draft = {
             "title_source": "deepseek",
             "child_name": child_name,
             "child_age": child_age,
             "child_gender": child_gender,
+            "character_pronouns": character_pronouns,
+            "book_language": book_language,
             **story_fields,
             "photo_paths": chat_context.get("photo_paths", [])[:2],
             "photo_ids": [item["photo_id"] for item in chat_agent.get_photo_references(chat_session_id)] if chat_session_id else [],
@@ -2353,7 +2386,7 @@ def web_resume_order_payment(order_no):
 @app.route('/api/web/membership/plans', methods=['GET'])
 def web_membership_plans():
     """可购买的会员套餐。SVIP 未开放售卖时不会出现在列表里。"""
-    plans = list_membership_plans()
+    plans = list_membership_plans(currency="USD")
     user_id = session.get('web_user_id')
     if user_id:
         current_level = entitlement_service.get_for_user(user_id).get("level", "normal")
@@ -2366,7 +2399,7 @@ def web_membership_plans():
                 "period": plan.period,
                 "days": plan.days,
                 "period_label": "按自然月",
-                "amount_cents": membership_price_for_user(plan, current_level),
+                "amount_cents": membership_price_for_user(plan, current_level, currency="USD"),
                 "label": "SVIP 月卡升级（首月补差价）",
                 "upgrade": True,
                 "upgrade_from": current_level,
@@ -2392,7 +2425,7 @@ def web_membership_status():
         upgrade_plans.append({
             "code": plan.code,
             "label": "SVIP 月卡升级（首月补差价）",
-            "amount_cents": membership_price_for_user(plan, info["level"]),
+            "amount_cents": membership_price_for_user(plan, info["level"], currency="USD"),
             "upgrade": True,
         })
     return jsonify({
@@ -2417,16 +2450,19 @@ def web_membership_order():
             return jsonify({"success": False, "error": "请先登录"}), 401
 
         data = request.get_json(silent=True) or {}
-        default_provider = "alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat"
+        default_provider = "paypal" if PAYPAL_ENABLED else ("alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat")
         payment_provider = str(data.get("payment_provider", default_provider) or default_provider).strip().lower()
-        if payment_provider not in {"wechat", "alipay"}:
+        if payment_provider not in {"wechat", "alipay", "paypal"}:
             return jsonify({"success": False, "error": "不支持的支付方式"}), 400
+        if payment_provider == "paypal" and not PAYPAL_ENABLED:
+            return jsonify({"success": False, "error": "PayPal is not configured yet. Please contact support."}), 503
         if payment_provider == "wechat" and not WECHAT_PAY_ENABLED:
             return jsonify({"success": False, "error": "微信支付暂未启用，请选择支付宝支付"}), 503
         if payment_provider == "alipay" and not ALIPAY_ENABLED:
             return jsonify({"success": False, "error": "支付宝支付暂未启用"}), 503
         payment_is_mock = (
-            MOCK_ALIPAY_PAY if payment_provider == "alipay" else MOCK_WECHAT_PAY
+            MOCK_ALIPAY_PAY if payment_provider == "alipay"
+            else (MOCK_WECHAT_PAY if payment_provider == "wechat" else False)
         )
         current_level = entitlement_service.get_for_user(user_id).get("level", "normal")
         is_vip_upgrade = current_level == "vip" and data.get("plan_code") == "svip_monthly"
@@ -2434,16 +2470,17 @@ def web_membership_order():
             plan = get_membership_plan(data.get("plan_code", ""), allow_unavailable_svip=is_vip_upgrade)
         except ValueError as e:
             return jsonify({"success": False, "error": str(e)}), 400
-        amount_cents = membership_price_for_user(plan, current_level)
+        amount_cents = membership_price_for_user(plan, current_level, currency="USD")
 
         order_id = app_db.create_order(
             user_id=user_id,
             status="pending_payment",
             amount_cents=amount_cents,
+            currency="USD",
             provider=(
                 "mock"
                 if payment_is_mock
-                else ("alipay" if payment_provider == "alipay" else "wechat_pay")
+                else ("paypal" if payment_provider == "paypal" else ("alipay" if payment_provider == "alipay" else "wechat_pay"))
             ),
             product_code=plan.code,
             metadata={
@@ -2482,11 +2519,13 @@ def web_membership_order():
             })
 
         try:
-            if payment_provider == "alipay":
+            if payment_provider == "paypal":
+                link = _create_paypal_payment(order)
+            elif payment_provider == "alipay":
                 link = _create_alipay_payment(order)
             else:
                 link = _create_web_wechat_payment(order)
-        except RuntimeError as e:
+        except (ValueError, RuntimeError) as e:
             logger.error("会员支付创建失败 order_id=%s: %s", order_id, e)
             admin_notifications.order_failed(order_id, user_id, str(e), {"source": "web_membership_payment"})
             return jsonify({
@@ -2911,14 +2950,16 @@ def web_purchase_flower_pack():
     if not user_id:
         return jsonify({"success": False, "error": "请先登录"}), 401
     data = request.get_json(silent=True) or {}
-    default_provider = "alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat"
+    default_provider = "paypal" if PAYPAL_ENABLED else ("alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat")
     provider = str(data.get('payment_provider') or default_provider).strip().lower()
-    if provider not in {"wechat", "alipay"}:
+    if provider not in {"wechat", "alipay", "paypal"}:
         return jsonify({"success": False, "error": "不支持的支付方式"}), 400
+    if provider == "paypal" and not PAYPAL_ENABLED:
+        return jsonify({"success": False, "error": "PayPal is not configured yet. Please contact support."}), 503
     if (provider == "wechat" and not WECHAT_PAY_ENABLED) or (provider == "alipay" and not ALIPAY_ENABLED):
         return jsonify({"success": False, "error": "当前支付方式暂不可用"}), 503
-    is_mock = MOCK_ALIPAY_PAY if provider == "alipay" else MOCK_WECHAT_PAY
-    provider_code = "mock" if is_mock else ("alipay" if provider == "alipay" else "wechat_pay")
+    is_mock = MOCK_ALIPAY_PAY if provider == "alipay" else (MOCK_WECHAT_PAY if provider == "wechat" else False)
+    provider_code = "mock" if is_mock else ("paypal" if provider == "paypal" else ("alipay" if provider == "alipay" else "wechat_pay"))
     payment_mode = _web_payment_mode(provider)
     existing = app_db.get_pending_product_order(int(user_id), "flower_pack_10")
     existing_metadata = existing.get("metadata") if existing else {}
@@ -2933,7 +2974,8 @@ def web_purchase_flower_pack():
         if existing:
             app_db.update_order(existing['id'], status='cancelled')
         order_id = app_db.create_order(
-            user_id=int(user_id), status='pending_payment', amount_cents=100,
+            user_id=int(user_id), status='pending_payment', amount_cents=WEB_FLOWER_PACK_USD_CENTS,
+            currency='USD',
             provider=provider_code, product_code='flower_pack_10', page_count=0,
             edition='electronic', draft={}, metadata={
                 'source': 'web', 'flower_amount': 10, 'payment_mode': payment_mode,
@@ -2943,10 +2985,10 @@ def web_purchase_flower_pack():
     if is_mock:
         app_db.mark_order_paid(order['id'], provider_trade_no=f"mock_flower_{uuid.uuid4().hex[:16]}")
         result = app_db.grant_paid_flowers(order['id'])
-        return jsonify({"success": True, "requires_payment": False, "amount_cents": 100, **result})
+        return jsonify({"success": True, "requires_payment": False, "amount_cents": WEB_FLOWER_PACK_USD_CENTS, **result})
     try:
-        link = _create_alipay_payment(order) if provider == 'alipay' else _create_web_wechat_payment(order)
-    except RuntimeError as exc:
+        link = _create_paypal_payment(order) if provider == 'paypal' else (_create_alipay_payment(order) if provider == 'alipay' else _create_web_wechat_payment(order))
+    except (ValueError, RuntimeError) as exc:
         return jsonify({"success": False, "error": "支付服务暂不可用，请稍后重试"}), 503
     return jsonify({
         "success": True, "requires_payment": True, "order_no": order['order_no'],
@@ -3007,9 +3049,9 @@ def web_order_draft(order_no):
 
     raw_draft = order.get("draft") or {}
     editable_fields = {
-        "book_title", "child_name", "child_age", "child_gender", "other_info",
+        "book_title", "child_name", "child_age", "child_gender", "character_pronouns", "book_language", "other_info",
         "child_personality", "child_hobbies", "favorite_animal", "recent_experience",
-        "mood", "upcoming", "story_theme", "family_members", "special_wish",
+        "mood", "upcoming", "story_theme", "family_members", "special_wish", "cultural_setting", "topics_to_avoid",
     }
     draft = {key: raw_draft.get(key, "") for key in editable_fields}
     draft["edition"] = order.get("edition") or "electronic"
@@ -3312,7 +3354,7 @@ def web_voice_clone_status():
         "purchase": {
             "eligible": access["eligible"],
             "purchased": access["purchased"],
-            "base_amount_cents": VOICE_CLONE_BASE_CENTS,
+            "base_amount_cents": VOICE_CLONE_USD_BASE_CENTS,
             "svip_discount_options": [
                 {"discount_bps": bps, "label": label}
                 for bps, label in SVIP_CLONE_DISCOUNT_OPTIONS
@@ -3384,10 +3426,12 @@ def web_voice_clone_order():
             return jsonify({"success": False, "error": "你已开通声音复刻，无需重复购买"}), 409
 
         data = request.get_json(silent=True) or {}
-        default_provider = "alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat"
+        default_provider = "paypal" if PAYPAL_ENABLED else ("alipay" if ALIPAY_ENABLED and not WECHAT_PAY_ENABLED else "wechat")
         payment_provider = str(data.get("payment_provider", default_provider) or default_provider).strip().lower()
-        if payment_provider not in {"wechat", "alipay"}:
+        if payment_provider not in {"wechat", "alipay", "paypal"}:
             return jsonify({"success": False, "error": "不支持的支付方式"}), 400
+        if payment_provider == "paypal" and not PAYPAL_ENABLED:
+            return jsonify({"success": False, "error": "PayPal is not configured yet. Please contact support."}), 503
         if payment_provider == "wechat" and not WECHAT_PAY_ENABLED:
             return jsonify({"success": False, "error": "微信支付暂未启用，请选择支付宝支付"}), 503
         if payment_provider == "alipay" and not ALIPAY_ENABLED:
@@ -3421,19 +3465,19 @@ def web_voice_clone_order():
             discount = _decode_voice_clone_discount(
                 user_id, str(data.get("discount_draw_token", "") or ""), access["level"]
             )
-            offer = voice_clone_offer(access["level"], discount.get("discount_bps"))
-            payment_is_mock = MOCK_ALIPAY_PAY if payment_provider == "alipay" else MOCK_WECHAT_PAY
+            offer = voice_clone_offer(access["level"], discount.get("discount_bps"), currency="USD")
+            payment_is_mock = MOCK_ALIPAY_PAY if payment_provider == "alipay" else (MOCK_WECHAT_PAY if payment_provider == "wechat" else False)
             order_id = app_db.create_order(
                 user_id=user_id,
                 status="pending_payment",
                 amount_cents=offer.amount_cents,
-                provider="mock" if payment_is_mock else ("alipay" if payment_provider == "alipay" else "wechat_pay"),
+                provider="mock" if payment_is_mock else ("paypal" if payment_provider == "paypal" else ("alipay" if payment_provider == "alipay" else "wechat_pay")),
                 product_code=VOICE_CLONE_PRODUCT_CODE,
                 metadata={
                     "source": "web", "payment_provider": payment_provider,
                     "payment_mode": requested_payment_mode,
                     "clone_membership_level": access["level"],
-                    "base_amount_cents": VOICE_CLONE_BASE_CENTS,
+                    "base_amount_cents": VOICE_CLONE_USD_BASE_CENTS,
                     "discount_bps": offer.discount_bps,
                     "discount_label": offer.discount_label,
                 },
@@ -3455,7 +3499,7 @@ def web_voice_clone_order():
             app_db.mark_order_paid(order["id"], provider_trade_no=f"mock_clone_{uuid.uuid4().hex[:16]}")
             return jsonify({"success": True, "requires_payment": False, "order_no": order["order_no"], "purchased": True})
 
-        link = _create_alipay_payment(order) if payment_provider == "alipay" else _create_web_wechat_payment(order)
+        link = _create_paypal_payment(order) if payment_provider == "paypal" else (_create_alipay_payment(order) if payment_provider == "alipay" else _create_web_wechat_payment(order))
         return jsonify({
             "success": True, "requires_payment": True, "order_id": order["id"],
             "order_no": order["order_no"], "amount_cents": order["amount_cents"],
@@ -4117,6 +4161,18 @@ def _hash_password(password: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt.encode('utf-8'), 100000).hex()
 
 
+def _verify_web_password(profile: dict, password: str) -> bool:
+    """验证旧账号与邮箱账号使用的两种密码哈希。"""
+    stored_hash = str(profile.get("password_hash") or "")
+    if not stored_hash:
+        return False
+    if profile.get("password_hash_scheme") == "werkzeug":
+        try:
+            return check_password_hash(stored_hash, password)
+        except ValueError:
+            return False
+    return hmac.compare_digest(_hash_password(password, profile.get("password_salt", "")), stored_hash)
+
 def _remove_managed_files(file_paths: list[str]) -> None:
     """只删除数据目录下由本服务生成的文件，防止注销请求越界删除。"""
     data_root = os.path.abspath(DATA_DIR)
@@ -4149,6 +4205,7 @@ def _profile_addresses(profile: dict) -> list:
             "id": address_id,
             "recipient_name": str(item.get("recipient_name", "")).strip(),
             "phone": str(item.get("phone", "")).strip(),
+            "country": str(item.get("country", "")).strip(),
             "province": str(item.get("province", "")).strip(),
             "city": str(item.get("city", "")).strip(),
             "district": str(item.get("district", "")).strip(),
@@ -4164,7 +4221,8 @@ def _profile_addresses(profile: dict) -> list:
 
 def _clean_shipping_address(data: dict, address_id: str = "") -> dict:
     recipient_name = str(data.get("recipient_name", "")).strip()
-    phone = str(data.get("phone", "")).strip()
+    phone = re.sub(r"[()\s-]", "", str(data.get("phone", "")).strip())
+    country = str(data.get("country", "")).strip()
     province = str(data.get("province", "")).strip()
     city = str(data.get("city", "")).strip()
     district = str(data.get("district", "")).strip()
@@ -4173,20 +4231,21 @@ def _clean_shipping_address(data: dict, address_id: str = "") -> dict:
     label = str(data.get("label", "")).strip()
     if not recipient_name:
         raise ValueError("请填写收货人姓名")
-    if not re.match(r"^1[0-9]{10}$", phone):
-        raise ValueError("请填写正确的11位手机号")
+    if not (re.fullmatch(r"\+[1-9]\d{6,14}", phone) or re.fullmatch(r"1[0-9]{10}", phone)):
+        raise ValueError("Please enter a valid international phone number.")
     if not detail:
         raise ValueError("请填写详细地址")
     return {
         "id": address_id or uuid.uuid4().hex[:12],
         "recipient_name": recipient_name[:40],
         "phone": phone,
-        "province": province[:40],
-        "city": city[:40],
-        "district": district[:40],
+        "country": country[:80],
+        "province": province[:80],
+        "city": city[:80],
+        "district": district[:80],
         "detail": detail[:180],
         "postal_code": postal_code[:20],
-        "label": label[:20],
+        "label": label[:40],
         "is_default": bool(data.get("is_default")),
     }
 
@@ -4290,7 +4349,7 @@ def web_register():
 
 
 def _email_auth_enabled() -> bool:
-    return os.environ.get("AUTH_MODE", "phone").strip().lower() == "email"
+    return os.environ.get("AUTH_MODE", "email").strip().lower() == "email"
 
 
 def _normalized_email(value: str) -> str:
@@ -4467,7 +4526,7 @@ def web_delete_account():
     user = app_db.get_user(user_id)
     profile = _read_profile(user)
     password = data.get("password", "")
-    if not profile.get("password_hash") or _hash_password(password, profile.get("password_salt", "")) != profile.get("password_hash"):
+    if not _verify_web_password(profile, password):
         return jsonify({"success": False, "error": "当前密码不正确"}), 401
     avatar = profile.get("avatar", "")
     file_paths = app_db.anonymize_user(int(user_id))
@@ -4590,12 +4649,13 @@ def web_user_me():
         return jsonify({"success": False, "user": None})
     user = app_db.get_user(user_id)
     membership = app_db.get_membership(user_id)
-    info = {"id": user_id, "display_name": "", "account": "", "phone": "",
+    info = {"id": user_id, "display_name": "", "account": "", "email": "", "phone": "",
             "has_password": False, "avatar": "", "is_guest": True}
     if user:
         profile = _read_profile(user)
         info["display_name"] = user.get("display_name", "")
         info["phone"] = user.get("phone", "") or ""
+        info["email"] = app_db.get_user_identity_value(int(user_id), "email")
         info["has_password"] = bool(profile.get("password_hash"))
         info["avatar"] = profile.get("avatar", "")
         info["shipping_addresses"] = _profile_addresses(profile)
@@ -4767,7 +4827,7 @@ def web_change_password():
         if verification_method == "password":
             if not profile.get('password_hash'):
                 return jsonify({"success": False, "error": "当前账号没有原密码，请使用手机验证码"}), 400
-            if _hash_password(old_pwd, profile.get('password_salt', '')) != profile['password_hash']:
+            if not _verify_web_password(profile, old_pwd):
                 return jsonify({"success": False, "error": "原密码不正确"}), 401
         elif verification_method == "sms":
             phone = (user.get("phone") or "").strip()
@@ -4786,9 +4846,12 @@ def web_change_password():
             if not u:
                 return jsonify({"success": False, "error": "用户不存在"}), 404
             profile = _read_profile({"profile_json": u.profile_json})
-            salt = secrets.token_hex(16)
-            profile['password_salt'] = salt
-            profile['password_hash'] = _hash_password(new_pwd, salt)
+            if profile.get("password_hash_scheme") == "werkzeug":
+                profile['password_hash'] = generate_password_hash(new_pwd)
+            else:
+                salt = secrets.token_hex(16)
+                profile['password_salt'] = salt
+                profile['password_hash'] = _hash_password(new_pwd, salt)
             profile['password_changed_at'] = utc_now().isoformat()
             profile.pop('password_text', None)  # 清除历史明文密码
             u.profile_json = json.dumps(profile, ensure_ascii=False)

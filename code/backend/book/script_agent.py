@@ -46,7 +46,8 @@ class ScriptAgent:
                  personality: str = "", interests: str = "", favorite_animal: str = "",
                  values: str = "", scene: str = "", family_members: str = "",
                  special_wish: str = "", other_info: str = "", recent_event: str = "", mood: str = "",
-                 upcoming: str = "", style_prompt: str = "", scene_count: int = 12,
+                 upcoming: str = "", character_pronouns: str = "", cultural_setting: str = "", topics_to_avoid: str = "",
+                 style_prompt: str = "", scene_count: int = 12,
                  chat_history: list = None, content_language: str = "en") -> str:
         """
         生成绘本剧本
@@ -77,8 +78,8 @@ class ScriptAgent:
         prompt = self._build_prompt(
             child_name, child_age, gender, personality, interests,
             favorite_animal, values, scene, family_members, special_wish,
-            other_info, recent_event, mood, upcoming, style_prompt, scene_count, chat_history,
-            content_language,
+            other_info, recent_event, mood, upcoming, character_pronouns, cultural_setting, topics_to_avoid,
+            style_prompt, scene_count, chat_history, content_language,
         )
         return self._call_api(prompt)
 
@@ -86,7 +87,8 @@ class ScriptAgent:
                       personality: str, interests: str, favorite_animal: str,
                       values: str, scene: str, family_members: str,
                       special_wish: str, other_info: str = "", recent_event: str = "",
-                      mood: str = "", upcoming: str = "",
+                      mood: str = "", upcoming: str = "", character_pronouns: str = "",
+                      cultural_setting: str = "", topics_to_avoid: str = "",
                       style_prompt: str = "", scene_count: int = 12,
                       chat_history: list = None, content_language: str = "en") -> str:
         """构建提示词（含深度寓意 + 近期经历的融入 + 聊天历史）"""
@@ -96,8 +98,18 @@ class ScriptAgent:
         child_name = child_name if child_name else "宝贝"
         child_age = child_age if child_age else "（请从对话历史中判断）"
 
-        # 构建主角描述
-        gender_desc = "小男孩" if gender in ["男孩", "男"] else "小女孩" if gender in ["女孩", "女"] else "小朋友"
+        # Use an optional pronoun preference for new Global Web books. Legacy gender values
+        # are mapped only when no newer preference exists, so existing drafts keep working.
+        pronoun_key = str(character_pronouns or "").strip().lower()
+        if not pronoun_key:
+            pronoun_key = "she-her" if gender in ["女孩", "女"] else "he-him" if gender in ["男孩", "男"] else "name"
+        pronoun_desc = {
+            "she-her": "使用 she/her（中文可用她）称呼主角",
+            "he-him": "使用 he/him（中文可用他）称呼主角",
+            "they-them": "使用 they/them；中文优先重复主角名字，避免强行使用性别代词",
+            "prefer-not-to-say": "优先重复主角名字，避免使用性别代词",
+            "name": "优先使用主角名字，避免假设性别",
+        }.get(pronoun_key, "优先使用主角名字，避免假设性别")
 
         # 构建性格描述
         personality_text = personality if personality else "活泼开朗、勇敢善良"
@@ -138,6 +150,8 @@ class ScriptAgent:
 
         # 构建其他补充资料
         other_text = f"\n- 孩子的其他补充资料：{other_info}" if other_info else ""
+        cultural_text = f"\n- 国家或文化背景：{cultural_setting}（仅在自然且尊重的前提下融入季节、节日、日常细节）" if cultural_setting else ""
+        avoid_text = f"\n- 避开这些主题或表达：{topics_to_avoid}。不要以任何形式加入这些内容。" if topics_to_avoid else ""
 
         # 构建"最近经历" —— 这是故事情感核心的关键素材
         recent_bits = []
@@ -157,13 +171,13 @@ class ScriptAgent:
         
         if scene_count <= 4:
             structure_advice = f"""【故事详细结构建议】
-- 第1个场景（引入）：介绍{child_name}和他/她最日常的一件小事——比如一件心爱的东西、一个习惯
+- 第1个场景（引入）：介绍{child_name}最日常的一件小事——比如一件心爱的东西、一个习惯
 - 第2个场景（冲突）：发生了一件让{child_name}心里咯噔一下的小事，出现一个需要解决的问题
 - 第3个场景（情感拐点）：{child_name}做出一个勇敢或善良的选择，体现主题寓意
 - 第4个场景（温暖结尾）：安静、温暖的结尾，画面治愈，故事的寓意自然浮现"""
         elif scene_count <= 12:
             structure_advice = f"""【故事详细结构建议】
-- 第1个场景（引入）：介绍{child_name}和他/她最日常的一件小事——比如一件心爱的东西、一个习惯——让读者立刻认识他/她
+- 第1个场景（引入）：介绍{child_name}最日常的一件小事——比如一件心爱的东西、一个习惯——让读者立刻认识主角
 - 第2个场景（铺垫）：展示{child_name}的兴趣爱好，建立故事世界；同时悄悄埋下一个"小小的遗憾/担忧"，不要太大声
 - 第3个场景（引入冲突）：发生了一件事——不是惊天动地的冒险，而是一件让{child_name}心里咯噔一下的小事
 - 第4个场景（冒险开始）：{child_name}决定做点什么，带着一点害怕、一点期待出发，遇到第一个阻碍
@@ -172,13 +186,13 @@ class ScriptAgent:
 - 第{emotion_turn_point - 1}个场景（铺垫）：冲突继续升级，{child_name}面临艰难的选择
 - 第{emotion_turn_point}个场景（关键选择）：情感拐点！{child_name}做出一个让人印象深刻的选择，体现主题寓意（这里最好有对话）
 - 第{emotion_turn_point + 1}个场景（高潮/释放）：选择带来了结果——不一定是"赢了"，而是某种释然、某种和解；画面要有张力
-- 第{scene_count - 2}个场景（结局）：回到日常，但{child_name}已经不是出发前的那个孩子——他/她带着一点点新的理解，回到家、朋友或家人身边
+- 第{scene_count - 2}个场景（结局）：回到日常，但{child_name}已经不是出发前的那个孩子——主角带着一点点新的理解，回到家、朋友或家人身边
 - 第{scene_count - 1}个场景（过渡）：平静的过渡，为结尾做铺垫
 - 第{scene_count}个场景（主题升华）：安静、温暖的结尾。不要说教，用一个画面、一句真心话，让故事的寓意自然浮现。画面温暖治愈"""
         else:
             structure_advice = f"""【故事详细结构建议】
-- 第1-3个场景（引入与铺垫）：介绍{child_name}和他/她的日常，展示兴趣爱好，建立故事世界，悄悄埋下伏笔
-- 第4-6个场景（冲突引入与发展）：发生了一件让{child_name}心里咯噔一下的小事，他/她决定做点什么，遇到第一个阻碍，认识新朋友
+- 第1-3个场景（引入与铺垫）：介绍{child_name}的日常，展示兴趣爱好，建立故事世界，悄悄埋下伏笔
+- 第4-6个场景（冲突引入与发展）：发生了一件让{child_name}心里咯噔一下的小事，主角决定做点什么，遇到第一个阻碍，认识新朋友
 - 第{emotion_turn_point - 3}到第{emotion_turn_point - 1}个场景（冲突升级）：遇到真正的挑战，{child_name}面临艰难的选择
 - 第{emotion_turn_point}个场景（关键选择）：情感拐点！{child_name}做出一个让人印象深刻的选择，体现主题寓意（这里最好有对话）
 - 第{emotion_turn_point + 1}到第{scene_count - 3}个场景（高潮与释放）：选择带来了结果，{child_name}经历一次成长，慢慢理解了更深的东西
@@ -216,12 +230,25 @@ class ScriptAgent:
 - 对话记录中家长提到的所有细节（性格、爱好、最近发生的事、家庭成员等）都应作为故事创作的素材
 """
 
-        output_language = "English" if str(content_language).lower().startswith("en") else "Chinese"
+        language_key = str(content_language or "en-us").strip().lower()
+        language_rules = {
+            "en": "Write every story title, scene title, narration, dialogue, and image description in natural US English.",
+            "en-us": "Write every story title, scene title, narration, dialogue, and image description in natural US English. Use US spelling, vocabulary, measurements, and everyday cultural details.",
+            "en-gb": "Write every story title, scene title, narration, dialogue, and image description in natural UK English. Use UK spelling, vocabulary, measurements, and everyday cultural details.",
+            "en-au": "Write every story title, scene title, narration, dialogue, and image description in natural Australian English. Use Australian spelling, vocabulary, measurements, and everyday cultural details.",
+            "zh": "用自然、温暖的简体中文写每个绘本标题、场景标题、旁白、对话和画面描述。",
+        }
+        if language_key == "bilingual":
+            language_instruction = (
+                "For every story title, scene title, narration, dialogue, and image description, write an English paragraph first, "
+                "then its Chinese equivalent on the next line. Never mix English and Chinese within one sentence."
+            )
+        else:
+            language_instruction = language_rules.get(language_key, language_rules["en-us"])
         language_rule = (
             "\n\n[OUTPUT LANGUAGE — STRICT]\n"
-            f"Write every story title, scene title, narration, dialogue, and image description in {output_language}. "
-            "Keep the required structural labels (for example 【场景1】 and 【文字1】) exactly as specified below, "
-            "but never write story content in another language.\n"
+            + language_instruction
+            + " Keep the required structural labels (for example 【场景1】 and 【文字1】) exactly as specified below.\n"
         )
 
         base_prompt = f"""请为一位名叫{child_name}的{child_age}小朋友，写一部**有深意、有情感重量、能让人读完后想一会儿**的定制儿童绘本短篇小说。
@@ -229,8 +256,8 @@ class ScriptAgent:
 【孩子档案】
 - 主角名字：{child_name}
 - 年龄：{child_age}
-- 性别：{gender_desc}
-- 性格特点：{personality_text}{interests_text}{animal_text}{values_text}{scene_text}{family_text}{wish_text}{other_text}{recent_text}
+- 主角称呼规则：{pronoun_desc}
+- 性格特点：{personality_text}{interests_text}{animal_text}{values_text}{scene_text}{family_text}{wish_text}{other_text}{cultural_text}{avoid_text}{recent_text}
 {chat_history_section}
 【关于"最近经历"的创作要求】{'（非常重要）' if use_recent_as_driver else ''}
 {'请把孩子的"最近经历"作为故事的情感核心 —— 不是把原话念出来，而是把那种心情、那种在意，变成一件可以发生在主角身上的小事。' if use_recent_as_driver else ''}
@@ -241,8 +268,8 @@ class ScriptAgent:
 
 【关于"有深意"的明确要求】
 - 这个故事不是简单的"遇到困难→解决困难→开心大结局"。
-- 让{child_name}在故事中经历一次**真心的情绪波动**：他/她可以感到困惑、失落、羡慕、舍不得、害怕——这些负面情绪不丢人，它们是成长的一部分。
-- 故事的"寓意"要**藏在细节里，不说教**。不要让主角在结尾说"所以我们要勇敢！"，而是让他/她用一个动作、一句真心话，去完成主题。
+- 让{child_name}在故事中经历一次**真心的情绪波动**：主角可以感到困惑、失落、羡慕、舍不得、害怕——这些负面情绪不丢人，它们是成长的一部分。
+- 故事的"寓意"要**藏在细节里，不说教**。不要让主角在结尾说"所以我们要勇敢！"，而是让主角用一个动作、一句真心话，去完成主题。
 - 对儿童的共情能力有信心。{child_age}的孩子能理解：失去、遗憾、分享、牺牲、等待、理解别人的难处。请大胆写进去。
 - 推荐可驾驭的深层主题（选一个融入故事，不要直白宣讲）：
   • 接纳不完美（自己或朋友有缺点，仍然值得被爱）
@@ -289,7 +316,7 @@ class ScriptAgent:
 - 每个 `【文字N】` 标签后必须紧跟该场景的完整正文，不能留空。
 - 只输出绘本剧本本身，不要输出说明、前言、Markdown 代码块或格式解释。
 - 主角名字必须是"{child_name}"，不要换成其他名字
-- 对话用引号标注，旁白直接叙述；可以有内心独白（用"他/她想：……"）
+- 对话用引号标注，旁白直接叙述；可以有内心独白（用"主角想：……"）
 - 画面描述要具体到可以让AI画出高质量图像的程度
 - 可以用拟声词、感叹词，增加童趣
 - **第{emotion_turn_point}页的"选择"和第{scene_count}页的"回味"是整本书最重要的两个时刻，一定要写得饱满、真诚**

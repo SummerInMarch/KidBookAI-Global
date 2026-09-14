@@ -530,7 +530,10 @@ def create_production_blueprint(
         if not PAYPAL_ENABLED:
             return "", 404
         try:
-            event = paypal.verify_webhook(dict(request.headers), request.get_json(force=True))
+            payload = request.get_json(silent=True)
+            if not isinstance(payload, dict):
+                raise ValueError("PayPal webhook payload must be a JSON object")
+            event = paypal.verify_webhook(dict(request.headers), payload)
             if event.event_type != "PAYMENT.CAPTURE.COMPLETED":
                 return "", 204
 
@@ -650,8 +653,8 @@ def create_production_blueprint(
         draft = dict(order.get("draft") or {})
         for field in ORDER_FIELDS:
             draft[field] = request.form.get(field, "").strip()
-        if not draft.get("child_name") or not draft.get("child_age") or not draft.get("child_gender"):
-            return jsonify({"success": False, "error": "请填写孩子姓名、年龄和性别"}), 400
+        if not draft.get("child_name") or not draft.get("child_age"):
+            return jsonify({"success": False, "error": "请填写孩子姓名和年龄"}), 400
         draft["book_title"] = draft.get("book_title") or f"{draft['child_name']}的绘本"
         if len(draft["book_title"]) > 60:
             return jsonify({"success": False, "error": "绘本名称不能超过60个字"}), 400

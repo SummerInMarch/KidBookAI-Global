@@ -12,6 +12,7 @@ from .membership_pricing import (
 )
 from .voice_clone_pricing import (
     VOICE_CLONE_BASE_CENTS,
+    VOICE_CLONE_USD_BASE_CENTS,
     VOICE_CLONE_PRODUCT_CODE,
     SVIP_CLONE_DISCOUNT_OPTIONS,
     is_voice_clone_product,

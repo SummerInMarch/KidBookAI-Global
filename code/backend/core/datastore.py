@@ -1139,6 +1139,16 @@ class AppDatabase:
             row = session.get(User, identity.user_id)
             return self._as_dict(row) if row else None
 
+    def get_user_identity_value(self, user_id: int, source: str) -> str:
+        """Return one identity value without exposing unrelated identities."""
+        with self.session_scope() as session:
+            identity = session.scalar(
+                select(UserIdentity)
+                .where(UserIdentity.user_id == int(user_id), UserIdentity.source == source)
+                .order_by(UserIdentity.id.asc())
+            )
+            return str(identity.external_id) if identity else ""
+
     def account_identity_exists(self, account: str) -> bool:
         """判断统一账号或兼容中的历史账号是否已存在。"""
         value = str(account or "").strip()
@@ -2415,6 +2425,10 @@ class AppDatabase:
             "recent_experience": ("recent_experience", "recent_event"),
             "mood": ("mood",),
             "upcoming": ("upcoming",),
+            "character_pronouns": ("character_pronouns",),
+            "book_language": ("book_language",),
+            "cultural_setting": ("cultural_setting",),
+            "topics_to_avoid": ("topics_to_avoid",),
         }
         profile: Dict[str, Any] = {}
         for target, candidates in aliases.items():

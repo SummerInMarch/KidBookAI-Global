@@ -11,14 +11,15 @@ class BookPrice:
     binding_type: str = ""  # "wireless" | "butterfly"
 
 
-# USD 商品定价；纸质书运费由顺丰到付，不纳入 PayPal 收款。
-ELECTRONIC_FIXED_PRICES = {12: 299, 20: 449, 32: 599}
-ELECTRONIC_CUSTOM_BASE_CENTS = 599
-ELECTRONIC_CUSTOM_EXTRA_PER_PAGE_CENTS = 15
+# 临时 USD 测试价：所有海外商品统一为 $0.10；纸质书运费仍由顺丰到付。
+USD_TEST_PRODUCT_CENTS = 10
+ELECTRONIC_FIXED_PRICES = {12: USD_TEST_PRODUCT_CENTS, 20: USD_TEST_PRODUCT_CENTS, 32: USD_TEST_PRODUCT_CENTS}
+ELECTRONIC_CUSTOM_BASE_CENTS = USD_TEST_PRODUCT_CENTS
+ELECTRONIC_CUSTOM_EXTRA_PER_PAGE_CENTS = 0
 
 NEW_PHYSICAL_BINDING_PRICES = {
-    "wireless": {"base_20": 1049, "base_32": 1349, "extra": 30, "label": "Perfect-bound hardcover"},
-    "butterfly": {"base_20": 1499, "base_32": 1949, "extra": 45, "label": "Butterfly lay-flat hardcover"},
+    "wireless": {"base_20": USD_TEST_PRODUCT_CENTS, "base_32": USD_TEST_PRODUCT_CENTS, "extra": 0, "label": "Perfect-bound hardcover"},
+    "butterfly": {"base_20": USD_TEST_PRODUCT_CENTS, "base_32": USD_TEST_PRODUCT_CENTS, "extra": 0, "label": "Butterfly lay-flat hardcover"},
 }
 # 兼容未提供装订方式的历史内部调用；海外网页会始终提供 binding_type。
 FIXED_PRICES = {

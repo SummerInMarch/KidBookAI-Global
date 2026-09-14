@@ -21,13 +21,13 @@ class _Response:
 
 class UsdPricingTest(unittest.TestCase):
     def test_public_usd_book_prices(self):
-        self.assertEqual(get_book_price(12).amount_cents, 299)
-        self.assertEqual(get_book_price(20).amount_cents, 449)
-        self.assertEqual(get_book_price(32).amount_cents, 599)
-        self.assertEqual(get_book_price(40).amount_cents, 719)
-        self.assertEqual(get_book_price(20, "physical", "wireless").amount_cents, 1049)
-        self.assertEqual(get_book_price(32, "physical", "butterfly").amount_cents, 1949)
-        self.assertEqual(get_book_price(40, "physical", "butterfly").amount_cents, 2309)
+        self.assertEqual(get_book_price(12).amount_cents, 10)
+        self.assertEqual(get_book_price(20).amount_cents, 10)
+        self.assertEqual(get_book_price(32).amount_cents, 10)
+        self.assertEqual(get_book_price(40).amount_cents, 10)
+        self.assertEqual(get_book_price(20, "physical", "wireless").amount_cents, 10)
+        self.assertEqual(get_book_price(32, "physical", "butterfly").amount_cents, 10)
+        self.assertEqual(get_book_price(40, "physical", "butterfly").amount_cents, 10)
 
 
 class PayPalCheckoutTest(unittest.TestCase):
@@ -81,6 +81,19 @@ class PayPalCheckoutTest(unittest.TestCase):
         self.assertEqual(parsed.event_id, "WH-EVENT-1")
         self.assertEqual(parsed.event_type, "PAYMENT.CAPTURE.COMPLETED")
 
+
+class PayPalWebhookRouteTest(unittest.TestCase):
+    def test_rejects_empty_webhook_payload_with_bad_request(self):
+        from api import production_api
+        from backend.app import app
+
+        with patch.object(production_api, "PAYPAL_ENABLED", True):
+            response = app.test_client().post(
+                "/api/payments/paypal/webhook",
+                data=b"",
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 400)
 
 if __name__ == "__main__":
     unittest.main()

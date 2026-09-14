@@ -15,11 +15,15 @@ CREATION_STORY_FIELDS = (
     "family_members",
     "special_wish",
     "other_info",
+    "cultural_setting",
+    "topics_to_avoid",
 )
 
 CREATION_STORY_FIELD_LIMITS = {
     "child_personality": 300,
-    **{field: 500 for field in CREATION_STORY_FIELDS if field != "child_personality"},
+    "cultural_setting": 160,
+    "topics_to_avoid": 300,
+    **{field: 500 for field in CREATION_STORY_FIELDS if field not in {"child_personality", "cultural_setting", "topics_to_avoid"}},
 }
 
 

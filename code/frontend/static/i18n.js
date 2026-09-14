@@ -24,9 +24,9 @@
     '把温暖的故事，种进社区': 'Plant warm stories in our community', '在这里遇见其他家庭的完整绘本，读到喜欢的故事，就送上一朵花吧。': 'Discover full storybooks from other families and send a flower to stories you love.',
     '完整公开': 'Shared in full', '友善互动': 'Kind interactions', '一起共读': 'Read together', '我的花朵': 'My flowers', '领取今日 1 朵花': 'Claim today\'s flower', '1 元购买 10 朵': 'Buy 10 flowers',
     '花朵小铺': 'Flower shop', '大家正在分享的绘本': 'Stories people are sharing', '每本作品均由创作者主动选择完整公开': 'Every story is shared in full by its creator.',
-    '基本信息': 'Basic information', '孩子姓名 *': 'Child\'s name *', '年龄 *': 'Age *', '性别 *': 'Gender *', '其他（可选）': 'Other (optional)',
+    '基本信息': 'Basic information', '孩子姓名 *': 'Child\'s name *', '年龄 *': 'Age *', '性别 *': 'Gender *', '其他（可选）': 'Other (optional)', '孩子姓名或昵称 *': 'Child\'s name or preferred name *', '年龄段 *': 'Age range *', '绘本语言 *': 'Book language *', '主角称呼（可选）': 'Character pronouns (optional)', '重要的人或家庭角色（可选）': 'Important people or family roles (optional)', '国家或文化背景（可选）': 'Country or cultural setting (optional)', '希望避开的主题（可选）': 'Topics to avoid (optional)', '英语（美国）': 'English (US)', '英语（英国）': 'English (UK)', '英语（澳大利亚）': 'English (Australia)', '双语（英语 + 中文）': 'Bilingual (English + Chinese)', '0–2 岁': '0–2 years', '3–4 岁': '3–4 years', '5–7 岁': '5–7 years', '8–10 岁': '8–10 years', '11–12 岁': '11–12 years', '使用孩子的名字': 'Use the child\'s name', '她 / she · her': 'She / her', '他 / he · him': 'He / him', 'TA / they · them': 'They / them', '不透露': 'Prefer not to say',
     '如：小明': 'e.g. Alex', '如：5岁': 'e.g. 5', '请选择': 'Please select', '男宝 👦': 'Boy 👦', '女宝 👧': 'Girl 👧',
-    '如：星座、属相、小名、口头禅等': 'e.g. nickname, favorite saying, or anything special', '性格与兴趣': 'Personality & interests',
+    '如：星座、属相、小名、口头禅等': 'e.g. nickname, favorite saying, or anything special', '如：名字读音、小名、常说的话，或其他想告诉我们的事': 'e.g. name pronunciation, nickname, favorite saying, or anything else we should know', '如：好奇、有活力': 'e.g. curious and energetic', '如：奶奶、两位爸爸、最好的朋友': 'e.g. a grandparent, two dads, or a best friend', '如：英国、墨西哥家庭、排灯节': 'e.g. the UK, a Mexican family, or Diwali', '如：可怕的场景、失去、竞争': 'e.g. scary situations, loss, or competition', '性格与兴趣': 'Personality & interests',
     '性格（可选）': 'Personality (optional)', '爱好（可选）': 'Interests (optional)', '喜欢的动物（可选）': 'Favorite animal (optional)',
     '如：活泼好动': 'e.g. curious and energetic', '如：画画、恐龙': 'e.g. drawing, dinosaurs', '如：小狗': 'e.g. dogs',
     '故事素材': 'Story ingredients', '最近发生的事（可选）': 'Something recent (optional)', '心情（可选）': 'Mood (optional)', '期待的事（可选）': 'Something to look forward to (optional)',
@@ -41,7 +41,7 @@
     '选择后显示价格': 'Price shown after selection', '实物版价格不含运费。提交纸质版绘本时可先抽取本单运费折扣。': 'Shipping is not included. You can draw for a shipping discount before ordering a printed book.',
     '提交并生成绘本': 'Create my storybook', '打开小绘智能填表助手': 'Open the story helper', '我是小绘': 'I\'m Sprout',
     '点我聊天，我会帮你整理孩子信息并自动填表。': 'Chat with me and I\'ll organize your details and fill in the form.',
-    '请填写孩子姓名、年龄并选择性别': 'Please enter the child\'s name and age, then select a gender.', '请选择绘本套餐': 'Please choose a storybook package',
+    '请填写孩子姓名、年龄并选择性别': 'Please enter the child\'s name and age, then select a gender.', '请填写孩子姓名、年龄段并选择绘本语言': 'Please enter the child\'s name and age range, then select a book language.', '请选择绘本套餐': 'Please choose a storybook package',
     '请选择装订方式': 'Please choose a binding type', '正在审核并创建支付订单...': 'Reviewing details and creating your order...', '生成失败': 'Could not create the book',
     '网络错误': 'Network error', '再创作一本': 'Create another book', '电子版': 'Digital edition', '实物版': 'Printed edition',
     '退出登录': 'Sign out', '登录': 'Sign in', '注册': 'Create account', '忘记密码': 'Forgot password?', '保存': 'Save', '取消': 'Cancel', '关闭': 'Close',
@@ -500,7 +500,7 @@
   /* END baseline-derived homepage translations */
 
   Object.assign(translations, {
-    '✨ 会员': '✨ VIP', '✨ 会员中心': '✨ Membership', '下载 PDF 文件': 'Download PDF', '我的故事城堡（账户）': 'My story castle', '故事花园': 'STORY GARDEN', '故事': 'Story',
+    '✨ 会员': '✨ VIP', '✨ 会员中心': '✨ Membership', '🛍️ 商店': '🛍️ Store', '商店': 'Store', '浏览方案与增值服务': 'Browse plans & add-ons', '下载 PDF 文件': 'Download PDF', '我的故事城堡（账户）': 'My story castle', '故事花园': 'STORY GARDEN', '故事': 'Story',
     '领取今日花朵': "Claim today's flower", '探索故事': 'DISCOVER STORIES',
     '如何使用 StorySprout': 'HOW TO USE STORYSPROUT', '下载 PDF': 'Download a PDF',
     '我们的故事书架': 'OUR STORY SHELF', '绘本旅程': 'BOOK JOURNEY', '创作中的故事': 'STORY IN THE MAKING',
@@ -600,7 +600,15 @@
     'Privacy policy': '隐私政策',
     'Child privacy rules': '儿童隐私规则',
     'Delete account': '注销账号',
-    'Enter your current password': '请输入当前密码'
+    'Enter your current password': '请输入当前密码',
+    'Email': '邮箱',
+    'Country / region': '国家/地区',
+    'State / province / region': '州/省/地区',
+    'Address line 2 / district': '地址第二行/区县',
+    'Address line 1': '地址第一行',
+    'Postal / ZIP code': '邮编',
+    'Phone number, e.g. +14155552671': '电话号码，例如 +14155552671',
+    'Use your current password to change it. You can reset it from the sign-in screen if needed.': '使用当前密码修改；如忘记密码，可在登录页面重置。'
   });
   // Runtime messages include dynamically assembled UI states that need exact reverse lookup.
   var runtimeTranslations = {

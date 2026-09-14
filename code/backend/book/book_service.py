@@ -225,9 +225,9 @@ class BookGenerationService:
         merged = {**(order.get("draft") or {}), **book_request}
         child_name = str(merged.get("child_name", "") or "宝贝")
         child_age = str(merged.get("child_age", ""))
+        # Legacy gender values remain readable; new Global Web books use optional pronouns.
         child_gender = str(merged.get("child_gender") or merged.get("gender") or "").strip()
-        if not child_gender:
-            raise ValueError("请选择孩子性别")
+        character_pronouns = str(merged.get("character_pronouns") or "").strip()
         auto_generate_title = str(merged.get("title_source") or "").lower() == "deepseek"
         book_title = str(merged.get("book_title") or "").strip()
         if not book_title and not auto_generate_title:
@@ -267,6 +267,7 @@ class BookGenerationService:
             "child_name": child_name,
             "child_age": child_age,
             "gender": child_gender,
+            "character_pronouns": character_pronouns,
             "other_info": merged.get("other_info", ""),
             "personality": merged.get("child_personality") or merged.get("personality", ""),
             "interests": merged.get("child_hobbies") or merged.get("interests", ""),
@@ -275,6 +276,8 @@ class BookGenerationService:
             "scene": merged.get("scene", ""),
             "family_members": merged.get("family_members", ""),
             "special_wish": merged.get("supplementary_requirements") or merged.get("special_wish", ""),
+            "cultural_setting": merged.get("cultural_setting", ""),
+            "topics_to_avoid": merged.get("topics_to_avoid", ""),
             "recent_event": merged.get("recent_experience") or merged.get("recent_event", ""),
             "mood": merged.get("mood", ""),
             "upcoming": merged.get("upcoming", ""),

@@ -23,6 +23,8 @@ from sqlalchemy import select
 
 
 TEST_DB = Path(__file__).resolve().parents[2] / "data" / f"test_{uuid.uuid4().hex}.sqlite3"
+os.environ["APP_ENV"] = "dev"
+os.environ["DATABASE_MODE"] = "legacy"
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["MOCK_WECHAT_PAY"] = "true"
 os.environ["MOCK_WECOM"] = "true"
@@ -334,13 +336,13 @@ class PlatformFlowTest(unittest.TestCase):
         cls.client = app_module.app.test_client()
 
     def test_pricing(self):
-        self.assertEqual(get_book_price(12).amount_cents, 299)
-        self.assertEqual(get_book_price(20).amount_cents, 449)
-        self.assertEqual(get_book_price(32).amount_cents, 599)
-        self.assertEqual(get_book_price(50).amount_cents, 869)
-        self.assertEqual(get_book_price(20, edition="physical", binding_type="wireless").amount_cents, 1049)
-        self.assertEqual(get_book_price(32, edition="physical", binding_type="butterfly").amount_cents, 1949)
-        self.assertEqual(get_book_price(50, edition="physical", binding_type="butterfly").amount_cents, 2759)
+        self.assertEqual(get_book_price(12).amount_cents, 10)
+        self.assertEqual(get_book_price(20).amount_cents, 10)
+        self.assertEqual(get_book_price(32).amount_cents, 10)
+        self.assertEqual(get_book_price(50).amount_cents, 10)
+        self.assertEqual(get_book_price(20, edition="physical", binding_type="wireless").amount_cents, 10)
+        self.assertEqual(get_book_price(32, edition="physical", binding_type="butterfly").amount_cents, 10)
+        self.assertEqual(get_book_price(50, edition="physical", binding_type="butterfly").amount_cents, 10)
         with self.assertRaises(ValueError):
             get_book_price(51)
     def test_notification_service_imports_directly_from_code_root(self):
@@ -1746,15 +1748,35 @@ class PlatformFlowTest(unittest.TestCase):
         self.assertEqual(order["provider"], "alipay")
         create.assert_called_once()
 
-    def test_web_generation_requires_gender(self):
+    def test_web_generation_allows_optional_pronouns_without_gender(self):
         client = app_module.app.test_client()
-        self.assertEqual(client.post("/api/web/init").status_code, 200)
-        response = client.post(
-            "/api/web/generate",
-            json={"child_name": "小雨", "child_age": "6岁", "page_count": 12},
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("性别", response.get_json()["error"])
+        user_id = app_module.app_db.ensure_user("web", f"global-book-{uuid.uuid4().hex}")
+        csrf_token = "global-book-csrf"
+        with client.session_transaction() as session_data:
+            session_data["web_user_id"] = user_id
+            session_data["csrf_token"] = csrf_token
+        headers = {"X-CSRF-Token": csrf_token}
+        link = SimpleNamespace(method="redirect", payment_url="https://paypal.test/checkout", expires_in_seconds=1800)
+        with (
+            patch.object(app_module, "GLOBAL_FREE_BETA", False),
+            patch.object(app_module, "PAYPAL_ENABLED", True),
+            patch.object(app_module, "_create_paypal_payment", return_value=link),
+        ):
+            response = client.post(
+                "/api/web/generate",
+                json={
+                    "child_name": "Avery",
+                    "child_age": "5-7",
+                    "character_pronouns": "they-them",
+                    "book_language": "en-gb",
+                    "page_count": 12,
+                },
+                headers=headers,
+            )
+        self.assertEqual(response.status_code, 200)
+        order = app_module.app_db.get_order(response.get_json()["order_id"])
+        self.assertEqual(order["draft"]["character_pronouns"], "they-them")
+        self.assertEqual(order["draft"]["book_language"], "en-gb")
 
     def test_image_agent_creates_reference_when_photo_is_missing(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1820,6 +1842,34 @@ class PlatformFlowTest(unittest.TestCase):
         self.assertEqual(len(remaining), 1)
         self.assertEqual(remaining[0]["id"], second_id)
         self.assertTrue(remaining[0]["is_default"])
+
+    def test_web_address_accepts_e164_phone_and_country(self):
+        client = app_module.app.test_client()
+        user_id = app_module.app_db.ensure_user("web", f"global-address-{uuid.uuid4().hex}")
+        csrf_token = "global-address-csrf"
+        with client.session_transaction() as session_data:
+            session_data["web_user_id"] = user_id
+            session_data["csrf_token"] = csrf_token
+        response = client.post(
+            "/api/web/user/addresses",
+            json={
+                "recipient_name": "Avery Smith",
+                "phone": "+1 (415) 555-2671",
+                "country": "United States",
+                "province": "California",
+                "city": "San Francisco",
+                "district": "Apartment 5",
+                "detail": "1 Market Street",
+                "postal_code": "94105",
+                "is_default": True,
+            },
+            headers={"X-CSRF-Token": csrf_token},
+        )
+        self.assertEqual(response.status_code, 200)
+        address = response.get_json()["address"]
+        self.assertEqual(address["phone"], "+14155552671")
+        self.assertEqual(address["country"], "United States")
+        self.assertEqual(address["postal_code"], "94105")
 
     def test_physical_web_generation_requires_default_shipping_address(self):
         client = app_module.app.test_client()

@@ -59,7 +59,16 @@ MEMBERSHIP_PLANS: Dict[str, MembershipPlan] = {
     ),
 }
 
-# SVIP 需要声音复刻能力，复刻注册接口未对接前不对外售卖
+# 海外网页使用独立的美元定价；人民币渠道继续读取 MembershipPlan.amount_cents。
+USD_MEMBERSHIP_PRICE_CENTS = {
+    "vip_daily": _cents("PRICE_USD_VIP_DAILY_CENTS", 99),
+    "vip_monthly": _cents("PRICE_USD_VIP_MONTHLY_CENTS", 999),
+    "vip_yearly": _cents("PRICE_USD_VIP_YEARLY_CENTS", 9999),
+    "svip_monthly": _cents("PRICE_USD_SVIP_MONTHLY_CENTS", 1899),
+    "svip_yearly": _cents("PRICE_USD_SVIP_YEARLY_CENTS", 18999),
+}
+
+# SVIP 需要声音复刻能力，复刻注册接口对接完成前不对外售卖
 SVIP_SALES_ENABLED = os.environ.get("SVIP_SALES_ENABLED", "true").lower() in {
     "1", "true", "yes", "on"
 }
@@ -74,16 +83,26 @@ def get_membership_plan(code: str, allow_unavailable_svip: bool = False) -> Memb
     return plan
 
 
-def membership_price_for_user(plan: MembershipPlan, current_level: str = "normal") -> int:
-    """VIP 升级 SVIP 月卡时，首月只收两档月卡的差价。"""
+def membership_price_for_user(
+    plan: MembershipPlan, current_level: str = "normal", currency: str = "CNY"
+) -> int:
+    """按币种返回会员价格；VIP 升级 SVIP 月卡时首月只收差价。"""
+    currency = str(currency or "CNY").upper()
+    amount_cents = USD_MEMBERSHIP_PRICE_CENTS[plan.code] if currency == "USD" else plan.amount_cents
     if str(current_level or "normal") == "vip" and plan.code == "svip_monthly":
         vip_monthly = MEMBERSHIP_PLANS["vip_monthly"]
-        return max(0, plan.amount_cents - vip_monthly.amount_cents)
-    return plan.amount_cents
+        vip_amount_cents = (
+            USD_MEMBERSHIP_PRICE_CENTS[vip_monthly.code]
+            if currency == "USD"
+            else vip_monthly.amount_cents
+        )
+        return max(0, amount_cents - vip_amount_cents)
+    return amount_cents
 
 
-def list_membership_plans() -> List[dict]:
-    """列出可售会员套餐，供前端渲染。"""
+def list_membership_plans(currency: str = "CNY") -> List[dict]:
+    """列出指定币种的可售会员套餐，供前端渲染。"""
+    currency = str(currency or "CNY").upper()
     plans = []
     for plan in MEMBERSHIP_PLANS.values():
         if plan.level == "svip" and not SVIP_SALES_ENABLED:
@@ -94,7 +113,8 @@ def list_membership_plans() -> List[dict]:
             "period": plan.period,
             "period_label": {"daily": "24 小时", "monthly": "按自然月", "yearly": "按自然年"}.get(plan.period, ""),
             "days": plan.days,
-            "amount_cents": plan.amount_cents,
+            "amount_cents": membership_price_for_user(plan, currency=currency),
+            "currency": currency,
             "label": plan.label,
         })
     return plans
