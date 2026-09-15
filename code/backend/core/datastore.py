@@ -364,7 +364,6 @@ class FlowerCoupon(Base):
 
 
 FLOWER_COUPON_OFFERS = {
-    "shipping_3": {"flowers": 30, "discount_cents": 300, "min_order_cents": 3900},
     "discount_5": {"flowers": 50, "discount_cents": 500, "min_order_cents": 5000},
     "discount_99": {"flowers": 100, "discount_cents": 990, "min_order_cents": 9900},
 }
@@ -586,11 +585,11 @@ DEFAULT_PRINT_CONFIG = {
 # 面向家长的操作教程以结构化 JSON 保存，便于前端展示与后台维护。
 DEFAULT_TUTORIAL_MODULES = [
     {"slug": "home", "title": "书屋", "summary": "从这里开始创作，也能发现社区里温暖的亲子故事。", "icon": "🏠", "sort_order": 10, "content": {"intro": "书屋是绘芽的首页，适合从这里开始创作，也能看看大家正在分享的绘本故事。", "steps": ["点击“开始创作”或顶部“创作”，进入绘本创作页面。", "页面会随机展示一句暖心话语，陪伴家长和孩子开启创作。", "首页下方的“绘本社区”会展示其他家庭主动公开的完整绘本，点击即可阅读。", "打开绘本后可先选择陪读声音，也可暂不使用语音直接阅读。"], "tips": ["未登录时无法查看自己保存的绘本，建议先登录账号。", "绘本生成进度请前往“订单”查看。"], "faqs": [{"question": "首页的绘本社区显示什么？", "answer": "显示由创作者主动选择完整公开的绘本，首页最多展示三本。"}, {"question": "为什么没有看到新绘本？", "answer": "请先确认是否已完成支付，再到“订单”查看生成状态。"}]}},
-    {"slug": "create", "title": "创作", "summary": "填写孩子信息，或和小绘聊天，生成专属故事。", "icon": "🎨", "sort_order": 20, "content": {"intro": "创作页提供填表创作和智能填表助手两种方式。信息越完整，故事通常会越贴近孩子。", "steps": ["填写孩子姓名、年龄和性别，这三项为必填信息。", "按需补充性格、爱好、喜欢的动物、最近发生的事和特别愿望等内容。", "也可点击左下角的小绘，用聊天方式说明孩子和故事想法，小绘会协助整理并填写表单。", "照片为选填，最多上传两张；勾选监护人授权后上传，照片会用于让绘本角色更像孩子。", "选择电子版或实物版、页数后提交订单并完成支付，系统会开始后台生成。"], "tips": ["不上传照片时，系统也会根据填写信息自动设计卡通主角。", "实物版需要先填写收货地址，配送费用以提交订单时页面显示为准。"], "faqs": [{"question": "不会写故事怎么办？", "answer": "可以直接告诉小绘孩子的年龄、爱好和想讲的事情，小绘会协助完成填表。"}, {"question": "照片有什么作用？", "answer": "照片用于帮助生成更贴近孩子形象的绘本角色；上传前请确认已获得监护人授权。"}]}},
+    {"slug": "create", "title": "创作", "summary": "填写孩子信息，或和小绘聊天，生成专属故事。", "icon": "🎨", "sort_order": 20, "content": {"intro": "创作页提供填表创作和智能填表助手两种方式。信息越完整，故事通常会越贴近孩子。", "steps": ["填写孩子姓名、年龄和性别，这三项为必填信息。", "按需补充性格、爱好、喜欢的动物、最近发生的事和特别愿望等内容。", "也可点击左下角的小绘，用聊天方式说明孩子和故事想法，小绘会协助整理并填写表单。", "照片为选填，最多上传两张；勾选监护人授权后上传，照片会用于让绘本角色更像孩子。", "选择页数后提交电子绘本订单并完成支付，系统会开始后台生成。"], "tips": ["不上传照片时，系统也会根据填写信息自动设计卡通主角。"], "faqs": [{"question": "不会写故事怎么办？", "answer": "可以直接告诉小绘孩子的年龄、爱好和想讲的事情，小绘会协助完成填表。"}, {"question": "照片有什么作用？", "answer": "照片用于帮助生成更贴近孩子形象的绘本角色；上传前请确认已获得监护人授权。"}]}},
     {"slug": "books", "title": "绘本馆", "summary": "阅读、听讲解、提问、下载和管理绘本公开状态。", "icon": "📚", "sort_order": 30, "content": {"intro": "绘本馆是亲子共读的书架，可查看可读绘本、过期绘本和待支付草稿，也可决定是否把完成的绘本公开到社区。", "steps": ["在“亲子共读”中点击绘本，选择陪读声音后进入阅读；也可跳过声音直接阅读。", "左右轻扫绘本，或点击左右箭头翻页。", "打开右上角“功能”菜单，可播放或暂停讲解、开启连播、更换音色或绘本伙伴。", "有语音权益时，轻点绘本小伙伴可暂停或继续讲解；按住小伙伴约 0.5 秒，听到提示后说话，松开即可发送问题。", "也可以在“功能”中使用文字提问、查看使用教程，或下载 PDF。", "在已完成绘本的卡片上点击“公开到社区”，阅读确认提示后即可让系统展示这本完整绘本；需要停止分享时，点击“取消公开”。"], "tips": ["公开后，绘本中的姓名、文字和图片都可能被其他用户看到；确认前请和孩子一起考虑。", "语音朗读、语音提问和部分音色需要相应会员权益，具体以页面提示为准。", "语音识别请在安静环境中使用，并允许浏览器访问麦克风。"], "faqs": [{"question": "怎样暂停朗读？", "answer": "有语音权益时，轻点绘本小伙伴即可暂停或继续，也可在“功能”菜单中操作。"}, {"question": "PDF 在哪里下载？", "answer": "打开绘本阅读页右上角的“功能”菜单，点击“下载 PDF”。"}, {"question": "公开后还能取消吗？", "answer": "可以。在绘本馆找到该已完成绘本，点击“取消公开”后，它会立即从社区下架。"}]}},
     {"slug": "community", "title": "绘本社区", "summary": "分享完整绘本、点赞送花，并用花朵兑换优惠。", "icon": "🌼", "sort_order": 35, "content": {"intro": "绘本社区是家庭之间分享故事的花园。只有创作者在绘本馆中主动确认公开的完整绘本，才会在这里展示。", "steps": ["进入“绘本馆”，找到已完成的绘本，点击“公开到社区”。", "仔细阅读提示：公开后，绘本中的姓名、文字和图片都可能被其他用户看到；确认后，系统会进行基础筛选并展示。", "在“社区”阅读其他家庭的绘本；喜欢某本作品时，可点赞或点击“送 1 朵花”。", "每天首次登录可领取 1 朵花；也可以在社区页面按提示购买花朵。", "在“花朵小铺”用花朵兑换运费抵扣券或优惠券；下次购买绘本时，在结算页选择可用的券即可。", "想停止分享自己的绘本时，回到“绘本馆”点击“取消公开”，绘本会立即从社区下架。"], "tips": ["社区目前仅支持“完整公开”或“不公开”两种状态，不提供匿名或部分公开。", "送出的花朵会从你的花朵余额扣除；花朵不可提现，也不能转回。", "请只为真正喜欢的作品送花，共同维护温暖友善的故事花园。"], "faqs": [{"question": "公开绘本会显示哪些内容？", "answer": "会展示绘本的完整内容，包括绘本中的姓名、文字和图片；公开前请认真确认。"}, {"question": "怎么领花？", "answer": "每天首次登录后，在社区页点击“领取今日 1 朵花”即可。"}, {"question": "花朵能换成现金吗？", "answer": "不能。花朵仅用于给绘本送花或兑换站内可用的运费抵扣券、优惠券。"}, {"question": "送花后可以提现吗？", "answer": "送出的花朵会计入作者的花朵余额，但花朵不能兑换现金。"}]}},
-    {"slug": "orders", "title": "订单", "summary": "查看付款、绘本生成、印刷和配送的全过程。", "icon": "📦", "sort_order": 40, "content": {"intro": "订单页汇总所有历史订单，也是查看绘本生成进度和实物配送进度的入口。", "steps": ["进入“订单”查看订单编号、版本、页数、金额和下单时间。", "待支付订单可继续支付；支付成功后，订单会进入排队或生成状态。", "正在生成的订单可查看当前处理进度；失败或需要人工处理时，按页面提示查看处理状态。", "购买实物版后，订单发货会显示物流公司和物流单号。"], "tips": ["绘本生成和印刷配送都以订单页面显示的状态为准。", "请在购买实物版前确认收货地址和联系方式正确。"], "faqs": [{"question": "绘本生成到哪里了？", "answer": "进入“订单”，找到对应订单即可查看排队、生成或完成状态。"}, {"question": "在哪里查看物流？", "answer": "实物版发货后，对应订单会显示物流公司和物流单号。"}]}},
-    {"slug": "profile", "title": "我的", "summary": "管理账号、会员、声音和收货信息。", "icon": "👤", "sort_order": 50, "content": {"intro": "“我的”集中管理账号资料、会员权益、声音复刻、收货地址和账号安全。", "steps": ["点击头像可上传或更换头像；可查看账号和已绑定手机号。", "在“会员中心”购买服务、查看权益和当前语音额度。", "在“声音设置”中，符合条件并购买声音复刻后，可按提示录制约 10 至 20 秒音频、试听并启用专属声音。", "在“我的绘本”进入绘本馆，在“印刷配送”进入订单页面。", "在收货地址中新增、编辑、删除地址或设置默认地址；绑定手机号后可用于找回密码。", "注销账号需要输入当前密码和“注销账号”确认，操作不可撤销。"], "tips": ["声音复刻仅可上传已获得授权的录音。", "账号注销后，可删除的账号和儿童资料会按规则处理；已完成订单及依法需保留的记录会按合规要求保留。"], "faqs": [{"question": "怎么找回密码？", "answer": "在登录页点击“忘记密码”，使用已绑定手机号接收验证码后重设密码。"}, {"question": "声音复刻怎么使用？", "answer": "先在会员中心购买符合条件的声音复刻服务，再到“声音设置”录音、试听并确认启用。"}]}},
+    {"slug": "orders", "title": "订单", "summary": "查看付款和电子绘本生成进度。", "icon": "📋", "sort_order": 40, "content": {"intro": "订单页汇总电子绘本订单，并展示生成进度。", "steps": ["进入“订单”查看订单编号、页数、金额和下单时间。", "待支付订单可继续支付；支付成功后，订单会进入排队或生成状态。", "正在生成的订单可查看当前处理进度；失败或需要人工处理时，按页面提示查看处理状态。", "完成后可在线共读或下载 PDF。"], "tips": ["绘本生成状态以订单页面显示为准。"], "faqs": [{"question": "绘本生成到哪里了？", "answer": "进入“订单”，找到对应订单即可查看排队、生成或完成状态。"}]}},
+    {"slug": "profile", "title": "我的", "summary": "管理账号、会员、声音和账号安全。", "icon": "👤", "sort_order": 50, "content": {"intro": "“我的”集中管理账号资料、会员权益、声音复刻和账号安全。", "steps": ["点击头像可上传或更换头像；可查看账号和已绑定手机号。", "在“会员中心”购买服务、查看权益和当前语音额度。", "在“声音设置”中，符合条件并购买声音复刻后，可按提示录制约 10 至 20 秒音频、试听并启用专属声音。", "在“我的绘本”进入绘本馆，在“订单”查看电子绘本生成进度。", "绑定手机号后可用于找回密码。", "注销账号需要输入当前密码和“注销账号”确认，操作不可撤销。"], "tips": ["声音复刻仅可上传已获得授权的录音。", "账号注销后，可删除的账号和儿童资料会按规则处理；已完成订单及依法需保留的记录会按合规要求保留。"], "faqs": [{"question": "怎么找回密码？", "answer": "在登录页点击“忘记密码”，使用已绑定手机号接收验证码后重设密码。"}, {"question": "声音复刻怎么使用？", "answer": "先在会员中心购买符合条件的声音复刻服务，再到“声音设置”录音、试听并确认启用。"}]}},
 ]
 
 
@@ -1090,7 +1089,14 @@ class AppDatabase:
                     select(TutorialModule).where(TutorialModule.slug == item["slug"])
                 )
                 if existing:
-                    self._supplement_community_tutorial(existing)
+                    if item["slug"] in {"create", "orders", "profile"}:
+                        existing.title = item["title"]
+                        existing.summary = item["summary"]
+                        existing.icon = item["icon"]
+                        existing.content_json = _json_dump(item["content"])
+                        existing.sort_order = item["sort_order"]
+                    else:
+                        self._supplement_community_tutorial(existing)
                     continue
                 session.add(TutorialModule(
                     slug=item["slug"],
@@ -2786,15 +2792,6 @@ class AppDatabase:
                     BookTask.created_at <= overdue_generation_before, real_task,
                 ).order_by(BookTask.created_at.asc()).limit(20)
             ).all()
-            awaiting_shipment = session.execute(
-                select(Order).where(
-                    paid,
-                    Order.edition == "physical",
-                    Order.status != "shipped",
-                    (Order.tracking_number == "") | (Order.tracking_number.is_(None)), real_order,
-                ).order_by(Order.paid_at.asc()).limit(20)
-            ).scalars().all()
-
         task_counts = {str(status): int(count) for status, count in task_rows}
         def order_summary(order: Order) -> Dict[str, Any]:
             return {
@@ -2815,7 +2812,6 @@ class AppDatabase:
         todos.extend({"category": "paid_without_task", **order_summary(row)} for row in paid_book_without_task)
         todos.extend(task_summary(task, order, "generation_attention") for task, order in attention_tasks)
         todos.extend(task_summary(task, order, "generation_overdue") for task, order in overdue_tasks)
-        todos.extend({"category": "awaiting_shipment", **order_summary(row)} for row in awaiting_shipment)
         return {
             "generated_at": now,
             "online_users": online_users,
@@ -2848,7 +2844,6 @@ class AppDatabase:
                 "paid_without_task": len(paid_book_without_task),
                 "generation_attention": len(attention_tasks),
                 "generation_overdue": len(overdue_tasks),
-                "awaiting_shipment": len(awaiting_shipment),
             },
             "definitions": {
                 "online_users": "最近 5 分钟内有请求的已登录网页用户",

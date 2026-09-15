@@ -7,8 +7,8 @@
 <title>TrueMiwa — Personalized Storybooks for Children</title>
 <link rel="stylesheet" href="/static/style.css?v=20260816-community-reader-1">
 <link rel="stylesheet" href="/static/ui-refresh.css?v=20260830-global-1">
-<script src="/static/i18n.js?v=20260830-global-17" defer></script>
-<script src="/static/address_regions.js?v=20260727-1"></script>
+<link rel="stylesheet" href="/static/academy.css?v=20260914-global-academy-2">
+<script src="/static/i18n.js?v=20260914-global-academy-2" defer></script>
 </head>
 <body class="page-{{ active_page|default('home') }}{% if not web_session_authenticated %} auth-required{% endif %}">
 <a class="brand-corner-logo global-brand" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
@@ -30,7 +30,7 @@
     <a class="nav-logo" href="/"><span class="logo-mark">✦</span><span>TrueMiwa</span></a>
     <div class="nav-links" id="navLinks">
       <a class="nav-link {% if active_page == 'home' %}active{% endif %}" data-p="home" href="/"><span class="nav-link-icon emoji-icon" aria-hidden="true">🏠</span><span>书屋</span></a>
-      <a class="nav-link {% if active_page == 'tutorial' %}active{% endif %}" data-p="tutorial" href="/tutorials"><span class="nav-link-icon emoji-icon" aria-hidden="true">🤖</span><span>Learn</span></a>
+      <a class="nav-link {% if active_page == 'academy' %}active{% endif %}" data-p="academy" href="/academy"><span class="nav-link-icon emoji-icon" aria-hidden="true">🔭</span><span>AI Academy</span></a>
       <a class="nav-link {% if active_page == 'community' %}active{% endif %}" data-p="community" href="/community"><span class="nav-link-icon emoji-icon" aria-hidden="true">🌼</span><span>社区</span></a>
       <a class="nav-link {% if active_page == 'books' %}active{% endif %}" data-p="books" href="/books"><span class="nav-link-icon emoji-icon" aria-hidden="true">📚</span><span>绘本馆</span></a>
 
@@ -61,7 +61,7 @@
           <h1>把宝贝的奇思妙想，<span>变成一本真的绘本</span></h1>
           <p>只需说说孩子的名字、爱好和一个小愿望，绘芽就会为 TA 写故事、画插图，还能印成精装书收藏。</p>
           <a class="btn btn-hero" href="#" onclick="go('create');return false"><span class="hero-cta-icon" aria-hidden="true">✦</span> 变出我们的故事 <span aria-hidden="true">→</span></a>
-          <div class="hero-trust" aria-label="服务特点"><span>7 分钟完成设定</span><span>孩子专属主角</span><span>可印刷收藏</span></div>
+          <div class="hero-trust" aria-label="服务特点"><span>7 分钟完成设定</span><span>孩子专属主角</span><span>随时在线共读</span></div>
         </div>
         <div class="hero-visual"><img src="/static/images/hero-story-world.png?v=20260905-1" alt="一本发光的故事书展开奇幻冒险世界"><span class="hero-magic-note">✦ 今日魔法已就绪</span></div>
       </div>
@@ -71,7 +71,7 @@
         <div class="step-arrow" aria-hidden="true"><i></i></div>
         <div class="step"><div class="step-num">2</div><div class="step-icon palette-icon">🪄</div><h3>说个小秘密</h3><p>告诉小绘一个愿望<br>把回忆变成故事线索</p><span class="step-time">约 3 分钟</span></div>
         <div class="step-arrow" aria-hidden="true"><i></i></div>
-        <div class="step"><div class="step-num">3</div><div class="step-icon plane-icon">📖</div><h3>生成绘本</h3><p>定制专属绘本并绘制插图<br>完成后共读或印刷收藏</p><span class="step-time">魔法生成中</span></div>
+        <div class="step"><div class="step-num">3</div><div class="step-icon plane-icon">📖</div><h3>生成绘本</h3><p>定制专属绘本并绘制插图<br>完成后即可在线共读</p><span class="step-time">魔法生成中</span></div>
       </div>
       <div class="quote-card" id="quoteCard"><span class="q-icon">💬</span><p id="quoteText">加载中...</p></div>
       <div class="recent community-preview"><div class="recent-title-row"><div><span>一起分享童年的想象</span><h2 class="sec-title">绘本社区</h2></div><a href="/community">查看全部 →</a></div><div class="books-grid" id="homeCommunityGrid"><div class="loading">加载中...</div></div></div>
@@ -154,41 +154,7 @@
 
         <div class="submit-area">
           <div class="page-selector">
-            <label style="font-weight:600;margin-bottom:10px;display:block">📦 Choose your storybook</label>
-            <div style="margin-bottom:14px">
-              <label style="font-weight:600;display:block;margin-bottom:8px">版本选择</label>
-              <div class="edition-toggle" role="group" aria-label="版本选择">
-                <label class="edition-option" id="editionElectronic">
-                  <input type="radio" name="edition" value="electronic" hidden onchange="onEditionChange()">
-                  <span class="edition-icon">PDF</span>
-                  <span class="edition-label">仅电子版</span>
-                  <span class="edition-desc">PDF 下载</span>
-                </label>
-                <label class="edition-option active" id="editionPhysical">
-                  <input type="radio" name="edition" value="physical" hidden checked onchange="onEditionChange()">
-                  <span class="edition-icon">🖨️</span>
-                  <span class="edition-label">实物版+电子版</span>
-                  <span class="edition-desc">印刷邮寄 + PDF</span>
-                </label>
-              </div>
-            </div>
-            <div id="bindingSelector" style="margin-bottom:14px">
-              <label style="font-weight:600;display:block;margin-bottom:8px">装订方式</label>
-              <div class="edition-toggle" role="group" aria-label="装订方式">
-                <label class="edition-option" id="bindingWireless">
-                  <input type="radio" name="binding_type" value="wireless" hidden onchange="onBindingChange()">
-                  <span class="edition-icon">📕</span>
-                  <span class="edition-label">无线精装</span>
-                  <span class="edition-desc">稳固耐翻</span>
-                </label>
-                <label class="edition-option" id="bindingButterfly">
-                  <input type="radio" name="binding_type" value="butterfly" hidden onchange="onBindingChange()">
-                  <span class="edition-icon">🦋</span>
-                  <span class="edition-label">蝴蝶对裱</span>
-                  <span class="edition-desc">摊开平展</span>
-                </label>
-              </div>
-            </div>
+            <label style="font-weight:600;margin-bottom:10px;display:block">Choose your digital storybook</label>
             <div class="package-cards">
               <label class="package-card" data-v="12" id="pkg12">
                 <input type="radio" name="pCount" value="12" hidden>
@@ -218,15 +184,12 @@
                 <input type="radio" name="pCount" value="custom" hidden>
                 <div class="pkg-icon">📚</div>
                 <div class="pkg-pages">32-50 页</div>
-                <div class="pkg-price" id="customPrice">请选择装订</div>
-                <div class="pkg-per" id="customPer">选择后显示价格</div>
+                <div class="pkg-price" id="customPrice">$5.99 起</div>
+                <div class="pkg-per" id="customPer">$0.15/增加页</div>
                 <div class="pkg-desc">长篇定制</div>
               </label>
             </div>
             <div class="price-detail" id="priceDetail" style="margin-top:8px;font-size:.82rem;color:var(--t2)"></div>
-            <div class="shipping-note" id="shippingNote" style="display:block;margin-top:8px;font-size:.8rem;color:#888;background:#f9f7f1;padding:8px 12px;border-radius:8px">
-              📦 Printed books ship to SF Express serviceable areas. Freight is collected on delivery and is not charged through PayPal.
-            </div>
             <div id="flowerCouponCheckout" style="display:none;margin-top:10px;font-size:.8rem;color:var(--t2)"></div>
           </div>
           <button class="btn btn-submit" id="btnSubmit" onclick="doSubmit()">✨ Create my storybook</button>
@@ -253,6 +216,78 @@
           <button class="chat-upload-btn" onclick="document.getElementById('chatPhotoInput').click()" title="上传照片">📎</button>
           <input type="text" class="chat-input" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendChat()">
           <button class="chat-send" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== AI Academy ===== -->
+  <section class="page {% if active_page == 'academy' %}active{% endif %}" id="pg-academy">
+    <div class="pg-inner academy-page academy-shell">
+      <header class="academy-hero">
+        <div class="academy-hero-copy">
+          <span class="academy-eyebrow"><i></i>AI LEARNING STUDIO</span>
+          <h2>Turn curiosity<br>into a <em>story adventure</em></h2>
+          <p>Start with one big question. We shape it into an age-aware storybook that helps children observe, try, and discover.</p>
+          <div class="academy-hero-trust"><span>Age-aware language</span><span>Safety reviewed</span><span>Made for shared reading</span></div>
+          <a class="academy-hero-cta" id="academyExploreButton" href="#academy-builder" aria-controls="academy-exploration" aria-expanded="false" onclick="startAcademyExploration();return false">Start an exploration <b>↓</b></a>
+        </div>
+        <div class="academy-hero-note" aria-hidden="true"><strong>From question to story</strong><span>Three easy steps</span></div>
+      </header>
+
+      <div id="academy-exploration" hidden>
+        <div class="academy-flow" aria-label="Creation steps">
+          <span><b>01</b>Ask a question</span><i></i>
+          <span><b>02</b>Shape the journey</span><i></i>
+          <span><b>03</b>Create the book</span>
+        </div>
+
+        <div class="academy-layout" id="academy-builder">
+          <section class="academy-card academy-question-card">
+            <div class="academy-card-heading"><span class="academy-step-number">01</span><div><small>THE BIG QUESTION</small><h3>What would your child love to understand?</h3></div></div>
+            <label class="academy-field-label" for="educationKnowledge">Learning topic <b>Required</b></label>
+            <textarea id="educationKnowledge" rows="4" maxlength="240" placeholder="For example: Why do rainbows appear? How does a seed know which way to grow? Why can AI make mistakes?"></textarea>
+            <p class="academy-field-hint">Enter a question, a phenomenon, or one of those wonderful “why” questions children keep asking.</p>
+            <fieldset class="academy-age-row">
+              <legend class="academy-field-label">Age range <b>Required</b></legend>
+              <small>Vocabulary, pacing, and conceptual depth adapt automatically.</small>
+              <div class="academy-age-options" role="radiogroup" aria-label="Age range">
+                <label class="academy-age-option"><input type="radio" name="educationAgeBand" value="3-5"><b>3–5</b><span>First discoveries</span></label>
+                <label class="academy-age-option active"><input type="radio" name="educationAgeBand" value="6-8" checked><b>6–8</b><span>Curious explorers</span></label>
+                <label class="academy-age-option"><input type="radio" name="educationAgeBand" value="9-12"><b>9–12</b><span>Deeper thinking</span></label>
+              </div>
+            </fieldset>
+          </section>
+
+          <section class="academy-card academy-profile-card">
+            <div class="academy-card-heading"><span class="academy-step-number">02</span><div><small>OPTIONAL PERSONALIZATION</small><h3>Let your child lead the discovery <em>(optional)</em></h3></div><span class="academy-card-badge">More relatable</span></div>
+            <p class="academy-profile-intro">Choose an existing profile to use real interests and experiences as learning analogies. You can also continue without one.</p>
+            <div class="academy-child-picker"><span class="academy-child-icon">◉</span><div class="fg"><label for="educationChildSelect">Child profile</label><select id="educationChildSelect"><option value="">No profile — use “Little Explorer”</option></select></div></div>
+            <div class="academy-profile-summary" id="educationChildSummary" aria-live="polite">No profile is required. The story will use “Little Explorer” without creating a fictional child profile.</div>
+            <div class="academy-language-field">
+              <label class="academy-field-label" for="educationLanguage">Storybook language <b>Required</b></label>
+              <select id="educationLanguage">
+                <option value="en-us">English (US)</option>
+                <option value="en-gb">English (UK)</option>
+                <option value="en-au">English (Australia)</option>
+                <option value="zh">Simplified Chinese</option>
+                <option value="bilingual">Bilingual (English + Chinese)</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="academy-card academy-spec-card" aria-labelledby="educationSpecTitle">
+            <div class="academy-card-heading"><span class="academy-step-number">03</span><div><small>BOOK SPECIFICATION</small><h3 id="educationSpecTitle">Choose the storybook format</h3></div></div>
+            <fieldset class="academy-spec-options"><legend>Pages</legend><label class="active"><input type="radio" name="educationPageCount" value="12" checked>12 pages</label><label><input type="radio" name="educationPageCount" value="20">20 pages</label><label><input type="radio" name="educationPageCount" value="32">32 pages</label></fieldset>
+            <p id="educationRecommendation" class="academy-recommendation" aria-live="polite">Enter a topic and we will suggest a page count. You remain in control.</p>
+            <p class="academy-field-hint">Digital edition · Downloadable PDF</p>
+            <p id="educationPriceSummary" class="academy-field-hint" aria-live="polite">The server will confirm the price before checkout.</p>
+          </section>
+
+          <div class="academy-submit-card">
+            <div class="academy-submit-copy"><span class="academy-submit-icon"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 0-3 3z"/><path d="M5 4.5v18M9 8h6M9 11.5h6"/></svg></span><div><small>READY TO EXPLORE</small><strong id="educationSpecSummary">12-page digital educational storybook</strong><span id="educationPriceSummaryFooter">The server will confirm the price before checkout.</span></div></div>
+            <button class="btn btn-submit" id="educationSubmitBtn" type="button">Create my educational storybook <b>→</b></button>
+          </div>
         </div>
       </div>
     </div>
@@ -290,7 +325,7 @@
             <button type="button" onclick="askTutorialQuick('How do I download a PDF?')">Download a PDF</button>
           </div>
           <label class="sr-only" for="tutorialQuestion">Ask a question about using StorySprout</label>
-          <textarea id="tutorialQuestion" maxlength="500" placeholder="For example: How do I edit a shipping address?"></textarea>
+          <textarea id="tutorialQuestion" maxlength="500" placeholder="For example: How do I create a storybook?"></textarea>
           <button id="tutorialAskButton" class="btn btn-submit tutorial-ask-button" type="button" onclick="askTutorialQuestion()">Ask the guide</button>
           <div id="tutorialAnswer" class="tutorial-answer" style="display:none" aria-live="polite"></div>
         </aside>
@@ -302,7 +337,7 @@
     <div class="pg-inner library-page">
       <div class="library-hero">
         <div><span class="page-eyebrow">OUR STORY SHELF</span><h2>绘本馆</h2><p>每一个故事，都是我们一起收藏的童年。</p></div>
-        <div class="library-stats"><div><strong id="libraryBookCount">—</strong><span>本专属故事</span></div><i></i><div><strong id="libraryPrintCount">—</strong><span>份印刷订单</span></div></div>
+        <div class="library-stats"><div><strong id="libraryBookCount">—</strong><span>本电子绘本</span></div></div>
       </div>
       <div id="bookRetentionBanner" style="display:none;margin:0 0 16px;padding:13px 15px;border:1px solid #edc66d;border-radius:12px;background:#fff9e9;color:#6a4a08;font-size:.9rem;line-height:1.55"></div>
       <div class="library-toolbar">
@@ -326,7 +361,6 @@
 <footer class="site-legal-footer">
   <span>© TrueMiwa · 杭州萨摩智能科技有限公司</span>
   <a href="/legal/contact" target="_blank" rel="noopener noreferrer">Contact</a>
-  <a href="/legal/shipping" target="_blank" rel="noopener noreferrer">Shipping</a>
   <a href="/legal/refunds" target="_blank" rel="noopener noreferrer">Refund Policy</a>
   <a href="/legal/agreement" target="_blank" rel="noopener noreferrer">Terms</a>
   <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
@@ -431,7 +465,7 @@
   </div>
 </div>
 
-<!-- 声音复刻购买弹窗：SVIP 沿用运费抽签的签筒交互。 -->
+<!-- 声音复刻购买弹窗：SVIP 使用签筒折扣交互。 -->
 <div class="modal-overlay fortune-overlay" id="voiceClonePurchaseModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="voiceClonePurchaseTitle">
   <div class="modal-card fortune-card">
     <button class="fortune-close" type="button" onclick="closeVoiceClonePurchase()" aria-label="关闭声音复刻购买弹窗">×</button>
@@ -476,7 +510,7 @@
     <div style="display:grid;gap:10px;font-size:.85rem;line-height:1.65">
       <div style="padding:10px;border:1px solid var(--line,#e5e5e5);border-radius:10px">
         <strong>Free plan</strong><br>
-        Text explanations; 3 trial uses each for voice questions and voice narration; store up to 5 storybooks; choose books to delete within 3 days when over the limit; printed editions have a ¥15 delivery fee.
+        Text explanations; 3 trial uses each for voice questions and voice narration; store up to 5 storybooks; choose books to delete within 3 days when over the limit.
       </div>
       <div style="padding:10px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.35);border-radius:10px">
         <strong>One-day membership | ¥6/day</strong><br>
@@ -507,7 +541,7 @@
 <div class="modal-overlay" id="paymentMethodModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="paymentMethodTitle">
   <div class="modal-card" style="max-width:380px">
     <div class="m-head"><h3 id="paymentMethodTitle">Secure checkout</h3><span class="m-close" onclick="cancelPaymentMethod()">✕</span></div>
-    <p style="font-size:.9rem;color:var(--t2);margin:4px 0 14px">All TrueMiwa website orders are charged in USD through PayPal. Printed-book freight is collected by SF Express on delivery.</p>
+    <p style="font-size:.9rem;color:var(--t2);margin:4px 0 14px">All TrueMiwa website orders are for digital storybooks and are charged in USD through PayPal.</p>
     <button type="button" class="btn btn-submit" style="width:100%;padding:14px;text-align:left" onclick="selectPaymentMethod('paypal')">Pay securely with PayPal <span style="float:right">›</span></button>
     <button type="button" class="btn btn-outline" style="margin-top:12px;padding:10px" onclick="cancelPaymentMethod()">Cancel</button>
   </div>
@@ -749,7 +783,7 @@
     <div class="account-section-title"><div><span>Quick services</span><small>Your most-used features</small></div></div>
     <div class="account-service-grid">
       <button type="button" onclick="toggleAccount();go('books')"><span>📚</span><b>My storybooks</b><small>Keep reading together</small></button>
-      <button type="button" onclick="toggleAccount();go('orders')"><span>📦</span><b>Print & delivery <i class="task-badge" id="taskBadge" style="display:none"></i></b><small>Track order progress</small></button>
+      <button type="button" onclick="toggleAccount();go('orders')"><span>🧾</span><b>Orders <i class="task-badge" id="taskBadge" style="display:none"></i></b><small>Track storybook progress</small></button>
       <button type="button" onclick="openMembershipFromAccount()"><span>🛍️</span><b>Store</b><small>Browse plans & add-ons</small></button>
       <button type="button" onclick="openCloneFromAccount()"><span>🎙️</span><b>Voice settings</b><small>Make stories more personal</small></button>
       <button type="button" onclick="toggleAccount();go('tutorial')"><span>🧭</span><b>Guide</b><small>Learn how it works</small></button>
@@ -771,37 +805,6 @@
         <span class="account-feedback-copy"><b>Feedback</b><small>Tell us about issues or ideas anytime</small></span>
         <span class="account-feedback-action">Give feedback ›</span>
       </button>
-    </div>
-    <div class="addr-panel">
-      <div class="addr-head">
-        <h4>Shipping addresses</h4>
-        <button type="button" class="btn btn-outline btn-mini" onclick="showAddressForm()">Add address</button>
-      </div>
-      <div class="addr-list" id="addressList">
-        <div class="addr-empty">No shipping addresses yet</div>
-      </div>
-      <div class="addr-form" id="addressForm" style="display:none">
-        <div class="addr-form-head">
-          <strong id="addressFormTitle">Add address</strong>
-          <button type="button" class="addr-close" onclick="hideAddressForm()">×</button>
-        </div>
-        <input type="text" id="addrName" class="m-input" maxlength="80" placeholder="Recipient name" autocomplete="name">
-        <input type="tel" id="addrPhone" class="m-input" maxlength="16" placeholder="Phone number, e.g. +14155552671" autocomplete="tel">
-        <input type="text" id="addrCountry" class="m-input" maxlength="80" placeholder="Country / region" autocomplete="country-name">
-        <div class="addr-grid">
-          <input type="text" id="addrProvince" class="m-input" list="addrProvinceOptions" maxlength="80" placeholder="State / province / region" autocomplete="address-level1" oninput="refreshCityOptions()">
-          <input type="text" id="addrCity" class="m-input" list="addrCityOptions" maxlength="80" placeholder="City" autocomplete="address-level2">
-          <input type="text" id="addrDistrict" class="m-input" maxlength="80" placeholder="Address line 2 / district" autocomplete="address-line2">
-        </div>
-        <datalist id="addrProvinceOptions"></datalist>
-        <datalist id="addrCityOptions"></datalist>
-        <p class="addr-region-hint">Enter or choose a state and city. Then add your district and full address.</p>
-        <input type="text" id="addrDetail" class="m-input" maxlength="180" placeholder="Address line 1" autocomplete="address-line1">
-        <input type="text" id="addrPostalCode" class="m-input" maxlength="20" placeholder="Postal / ZIP code" autocomplete="postal-code">
-        <input type="text" id="addrLabel" class="m-input" maxlength="40" placeholder="Label (optional), such as Home or Work">
-        <label class="addr-default"><input type="checkbox" id="addrDefault"> Set as default address</label>
-        <button type="button" class="btn btn-submit" style="padding:11px;font-size:.85rem" onclick="saveAddress()">Save address</button>
-      </div>
     </div>
     <div id="accLoggedArea" style="display:none">
       <button class="btn btn-outline btn-block" onclick="togglePwdChange()">🔒 Change password</button>
@@ -881,55 +884,6 @@
   </div>
 </div>
 
-<!-- 实物版收货地址确认 -->
-<div class="modal-overlay fortune-overlay" id="shippingDrawModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="shippingDrawTitle">
-  <div class="modal-card fortune-card">
-    <button class="fortune-close" type="button" onclick="cancelShippingDraw()" aria-label="关闭抽签弹窗">×</button>
-    <div class="fortune-kicker">今日好运签 · GOOD FORTUNE</div>
-    <h3 id="shippingDrawTitle">先摇一签，再开启绘本魔法</h3>
-    <p class="fortune-intro">每次纸质版绘本提交前可抽一次，看看今天的运气吧</p>
-    <div class="fortune-stage" id="fortuneStage" aria-live="polite">
-      <div class="fortune-cloud cloud-left">✦</div>
-      <div class="fortune-cloud cloud-right">✧</div>
-      <div class="fortune-incense"><i></i><i></i><i></i></div>
-      <div class="fortune-tube" id="fortuneTube">
-        <div class="fortune-tube-top"></div>
-        <div class="fortune-tube-body"><span>籤</span><b>福</b><span>缘</span></div>
-        <div class="fortune-tube-foot"></div>
-      </div>
-      <div class="fortune-stick" id="fortuneStick"><span>今日好运</span></div>
-    </div>
-    <div class="fortune-result" id="fortuneResult" style="display:none">
-      <span class="fortune-result-label">抽到的签</span>
-      <strong id="fortuneResultValue">—</strong>
-      <small id="fortuneResultHint">好运已经落在这本故事里</small>
-    </div>
-    <p class="fortune-status" id="fortuneStatus">心里默念一个愿望，点击下方摇签</p>
-    <button class="btn btn-submit fortune-draw-btn" id="fortuneDrawBtn" type="button" onclick="startShippingDraw()">摇签抽好运</button>
-    <button class="btn btn-submit fortune-confirm-btn" id="fortuneConfirmBtn" type="button" onclick="confirmShippingDraw()" style="display:none">收下这支签，继续生成</button>
-  </div>
-</div>
-
-<!-- 实物版收货地址确认 -->
-<div class="modal-overlay" id="shippingModal" style="display:none">
-  <div class="modal-card shipping-card">
-    <div class="m-head"><h3>确认收货地址和运费</h3><span class="m-close" onclick="cancelShippingConfirm()">×</span></div>
-    <div class="shipping-list" id="shippingAddressList"></div>
-    <div id="shippingBill" style="margin:12px 0;padding:12px;border:1px solid var(--line,#e5e5e5);border-radius:10px;background:#fafafa">请选择地址以计算运费</div>
-    <div id="shippingDrawBox" style="display:none;margin:12px 0;padding:12px;border:1px solid rgba(212,128,154,.35);border-radius:10px;background:rgba(255,247,250,.92)">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <strong>🎟️ 会员运费抽签</strong>
-        <button class="btn btn-outline" id="shippingDrawBtn" type="button" style="padding:7px 12px" onclick="drawShippingDiscount()">抽一次</button>
-      </div>
-      <div id="shippingDrawResult" style="margin-top:7px;color:var(--t2);font-size:.82rem">每笔纸质版订单可抽一次，结果用于本次运费。</div>
-    </div>
-    <div class="shipping-actions">
-      <button type="button" class="btn btn-outline" onclick="openAddressManagerFromShipping()">管理/新增地址</button>
-      <button type="button" class="btn btn-submit" id="confirmShippingBtn" onclick="confirmShippingAddress()" disabled>确认账单并继续</button>
-    </div>
-  </div>
-</div>
-
 <script>
 var csrfToken=document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 var nativeFetch=window.fetch.bind(window);
@@ -975,10 +929,8 @@ var progressDotsTimer=null, progressDotCount=1, progressBaseText='初始化中';
 var fabTipShown=false, fabTipTimer=null;
 var readerBook=null, readerPageIndex=0, readerScope='auto', lastCompletedTaskId=null;
 var readerSwipeStartX=0, readerSwipeStartY=0, readerSwipeActive=false, readerSwipeSuppressClick=false;
-var userAddresses=[], editingAddressId=null, pendingSubmitPayload=null, pendingSubmitButton=null, selectedShippingAddressId='', selectedFlowerCouponCode='';
+var selectedFlowerCouponCode='';
 var globalFreeBeta={{ 'true' if global_free_beta else 'false' }};
-var shippingDrawToken='', shippingDrawLabel='', shippingDrawMembership='';
-var shippingDrawPending=false;
 var fortuneAudioContext=null, fortuneSoundTimer=null, fortuneOutputGain=null, fortuneCompressor=null;
 var currentAccountPhone='', currentAccountHasPassword=false, passwordChangeMethod='password', passwordCodeTimer=null, forgotPasswordCodeTimer=null, registerCodeTimer=null;
 var tutorialModules=[], activeTutorialSlug='', activeServerPage='{{ active_page|default("home") }}', initialBookTaskId='{{ initial_book_task_id|default("") }}';
@@ -1002,6 +954,7 @@ function init(){
   sessionStorage.setItem('kb_chat_session_id',sid);
   initPrice();
   checkAuth();
+  if(activeServerPage==='academy' && typeof loadAcademyChildren==='function') loadAcademyChildren();
 }
 
 function go(n){
@@ -1012,6 +965,7 @@ function go(n){
   var lk=document.querySelector('.nav-link[data-p="'+n+'"]'); if(lk) lk.classList.add('active');
   if(n==='books') loadBooks();
   if(n==='community'){ loadCommunity(); loadFlowers(); }
+  if(n==='academy' && typeof loadAcademyChildren==='function') loadAcademyChildren();
   if(n==='orders') loadOrders();
   if(n==='tutorial') loadTutorials();
   if(n==='create') setTimeout(showFabTip, 600);
@@ -1027,11 +981,11 @@ function initSession(){
 function tutorialList(value){ return Array.isArray(value)?value:[]; }
 var ENGLISH_TUTORIAL_MODULES={
   home:{title:'Home',summary:'Start creating here and discover warm family stories from the community.',content:{intro:'Home is the starting point for creating a storybook and discovering stories shared by other families.',steps:['Select Create our story or Create in the top navigation to begin.','Discover complete storybooks that families have chosen to share.','Open a storybook to choose a reading voice, or read it without audio.'],tips:['Sign in to access storybooks saved to your account.','Check Orders to see storybook creation progress.'],faqs:[{question:'What does Story community show on Home?',answer:'It shows complete storybooks that their creators have chosen to share.'},{question:'Why is my new storybook not visible yet?',answer:'Confirm payment is complete, then check Orders for its creation status.'}]}},
-  create:{title:'Create',summary:'Share details about your child or chat with the assistant to create a personal story.',content:{intro:'Create offers a guided form and a chat assistant. More details usually make the story feel more personal.',steps:['Enter the child name, age range, and book language.','Add personality, hobbies, recent experiences, and a special wish if you would like to.','Photos are optional. Confirm guardian permission before uploading up to two photos.','Choose an edition and page count, then submit the order and complete payment.'],tips:['We can still design a cartoon hero from the details you share if you do not upload a photo.','Printed editions need a shipping address. Delivery costs are shown before checkout.'],faqs:[{question:'What if I do not know how to write a story?',answer:'Tell the assistant about your child and the story you hope to tell. It will help organize the form.'},{question:'What are photos used for?',answer:'Photos help create a storybook character that feels closer to your child.'}]}},
+  create:{title:'Create',summary:'Share details about your child or chat with the assistant to create a personal story.',content:{intro:'Create offers a guided form and a chat assistant. More details usually make the story feel more personal.',steps:['Enter the child name, age range, and book language.','Add personality, hobbies, recent experiences, and a special wish if you would like to.','Photos are optional. Confirm guardian permission before uploading up to two photos.','Choose a page count, then submit the digital storybook order and complete payment.'],tips:['We can still design a cartoon hero from the details you share if you do not upload a photo.','Completed storybooks are available online and as downloadable PDFs.'],faqs:[{question:'What if I do not know how to write a story?',answer:'Tell the assistant about your child and the story you hope to tell. It will help organize the form.'},{question:'What are photos used for?',answer:'Photos help create a storybook character that feels closer to your child.'}]}},
   books:{title:'Library',summary:'Read, listen, ask questions, download storybooks, and manage sharing.',content:{intro:'Library is your family reading shelf for ready storybooks, expired storybooks, and drafts.',steps:['Open a storybook in Read together and choose a reading voice, or read without audio.','Swipe or use the arrows to turn pages.','Use the Features menu to control narration, ask a question, open the guide, or download a PDF.','Choose Share with community on a completed storybook to publish it, or stop sharing whenever you choose.'],tips:['When you share a storybook, its names, text, and images may be visible to other people.','Some voice features require matching membership benefits.'],faqs:[{question:'Where can I download a PDF?',answer:'Open the Features menu in the storybook reader and select Download PDF.'},{question:'Can I stop sharing later?',answer:'Yes. Find the completed storybook in Library and select Stop sharing.'}]}},
   community:{title:'Story community',summary:'Share complete storybooks, send flowers, and exchange flowers for offers.',content:{intro:'Story community is a garden for families to share complete storybooks they choose to publish.',steps:['Open Library, find a completed storybook, and select Share with community.','Read stories from other families, then like a book or send a flower if you enjoy it.','Claim one flower on your first visit each day, or buy flowers from the community page.','Exchange flowers in the Flower shop for eligible offers.','Return to Library and select Stop sharing whenever you want to remove a storybook.'],tips:['The community supports full sharing or private sharing; it does not offer anonymous or partial sharing.','Flowers cannot be withdrawn or transferred back after they are sent.'],faqs:[{question:'How do I claim flowers?',answer:'On your first visit each day, open Community and select Claim today flower.'},{question:'Can flowers be exchanged for cash?',answer:'No. Flowers are only for sending to storybooks or exchanging for on-site offers.'}]}},
-  orders:{title:'Orders',summary:'Follow payment, storybook creation, printing, and delivery in one place.',content:{intro:'Orders brings together your history and shows storybook creation and printed delivery progress.',steps:['Open Orders to view the order number, edition, page count, amount, and purchase time.','Complete pending-payment orders to begin the creation process.','View the current progress for a storybook being created.','For printed editions, shipping details appear after dispatch.'],tips:['Use the status shown on the order page as the source of truth for creation, printing, and delivery.','Check your shipping address and contact details before ordering a printed edition.'],faqs:[{question:'Where is my storybook in the creation process?',answer:'Open Orders and find the matching order to see whether it is queued, creating, or complete.'},{question:'Where can I find delivery details?',answer:'After a printed edition ships, the order shows its carrier and tracking number.'}]}},
-  profile:{title:'My account',summary:'Manage your account, membership, voice features, and shipping information.',content:{intro:'My account is where you manage profile details, membership benefits, voice cloning, shipping addresses, and account security.',steps:['Select your avatar to upload or change it, and view your account details.','Open Membership to purchase services and review your current benefits.','Use Voice settings to record, preview, and enable a voice after purchasing the required service.','Add, edit, remove, or set a default shipping address.','Account deletion requires your current password and cannot be undone.'],tips:['Only upload recordings when you have permission to use them for voice cloning.','Some completed orders and legally required records may be retained after account deletion.'],faqs:[{question:'How do I reset my password?',answer:'Select Forgot password on the sign-in screen and use the verification code sent to your email.'},{question:'How do I use voice cloning?',answer:'Purchase an eligible service in Membership, then record, preview, and enable your voice in Voice settings.'}]}}
+  orders:{title:'Orders',summary:'Follow payment and digital storybook creation in one place.',content:{intro:'Orders brings together your history and shows each digital storybook creation status.',steps:['Open Orders to view the order number, page count, amount, and purchase time.','Complete pending-payment orders to begin the creation process.','View the current progress for a storybook being created.','Open a completed storybook to read it online or download its PDF.'],tips:['Use the status shown on the order page as the source of truth for creation progress.'],faqs:[{question:'Where is my storybook in the creation process?',answer:'Open Orders and find the matching order to see whether it is queued, creating, or complete.'}]}},
+  profile:{title:'My account',summary:'Manage your account, membership, voice features, and account security.',content:{intro:'My account is where you manage profile details, membership benefits, voice cloning, and account security.',steps:['Select your avatar to upload or change it, and view your account details.','Open Membership to purchase services and review your current benefits.','Use Voice settings to record, preview, and enable a voice after purchasing the required service.','Account deletion requires your current password and cannot be undone.'],tips:['Only upload recordings when you have permission to use them for voice cloning.','Some completed orders and legally required records may be retained after account deletion.'],faqs:[{question:'How do I reset my password?',answer:'Select Forgot password on the sign-in screen and use the verification code sent to your email.'},{question:'How do I use voice cloning?',answer:'Purchase an eligible service in Membership, then record, preview, and enable your voice in Voice settings.'}]}}
 };
 function localizeTutorialModule(module){ var localized=ENGLISH_TUTORIAL_MODULES[module&&module.slug]; return localized?Object.assign({},module,localized,{content:localized.content}):module; }
 function loadTutorials(){
@@ -1055,7 +1009,7 @@ function openTutorialModule(slug){
   detail.innerHTML='<div class="tutorial-detail-hero"><span>'+E(module.icon||'📖')+'</span><div><h3>'+E(module.title||'Guide')+'</h3><p>'+E(content.intro||module.summary||'')+'</p></div></div>'+'<section class="tutorial-section"><h4>How to use it</h4><ol>'+steps.map(function(step){ return '<li>'+E(step)+'</li>'; }).join('')+'</ol></section>'+(tips.length?'<section class="tutorial-section tutorial-tips"><h4>Helpful tips</h4><ul>'+tips.map(function(tip){ return '<li>'+E(tip)+'</li>'; }).join('')+'</ul></section>':'')+(faqs.length?'<section class="tutorial-section"><h4>Common questions</h4><div class="tutorial-faqs">'+faqs.map(function(faq){ return '<details><summary>'+E(faq.question||'Common question')+'</summary><p>'+E(faq.answer||'')+'</p></details>'; }).join('')+'</div></section>':'');
   document.getElementById('tutorialHomeView').style.display='none'; document.getElementById('tutorialDetailView').style.display='block'; var question=document.getElementById('tutorialQuestion'); if(question) question.placeholder='What would you like to learn about '+(module.title||'this feature')+'?';
 }
-function showTutorialHome(){ activeTutorialSlug=''; document.getElementById('tutorialDetailView').style.display='none'; document.getElementById('tutorialHomeView').style.display='block'; var question=document.getElementById('tutorialQuestion'); if(question) question.placeholder='For example: How do I edit a shipping address?'; renderTutorialHome(); }
+function showTutorialHome(){ activeTutorialSlug=''; document.getElementById('tutorialDetailView').style.display='none'; document.getElementById('tutorialHomeView').style.display='block'; var question=document.getElementById('tutorialQuestion'); if(question) question.placeholder='For example: How do I create a storybook?'; renderTutorialHome(); }
 function askTutorialQuick(question){ var input=document.getElementById('tutorialQuestion'); input.value=question; askTutorialQuestion(); }
 function askTutorialQuestion(){
   var input=document.getElementById('tutorialQuestion'),button=document.getElementById('tutorialAskButton'),answer=document.getElementById('tutorialAnswer'),question=(input.value||'').trim(); if(!question){ input.focus(); return; }
@@ -1083,12 +1037,6 @@ function clearEditingDraft(){
 }
 
 function applyDraftPackage(draft){
-  var edition=draft.edition==='physical'?'physical':'electronic';
-  var editionInput=document.querySelector('input[name="edition"][value="'+edition+'"]');
-  if(editionInput){ editionInput.checked=true; onEditionChange(); }
-  var binding=draft.binding_type==='butterfly'?'butterfly':(draft.binding_type==='wireless'?'wireless':'');
-  var bindingInput=document.querySelector('input[name="binding_type"][value="'+binding+'"]');
-  if(bindingInput){ bindingInput.checked=true; }
   var pageCount=parseInt(draft.page_count||12,10);
   var value=[12,20,32].indexOf(pageCount)>=0?String(pageCount):'custom';
   var card=document.querySelector('.package-card[data-v="'+value+'"]');
@@ -1096,7 +1044,7 @@ function applyDraftPackage(draft){
     document.querySelectorAll('.package-card').forEach(function(item){ item.classList.remove('selected'); });
     card.classList.add('selected');
     var input=card.querySelector('input[type="radio"]'); if(input) input.checked=true;
-    onBindingChange();
+    updateDisplayPrices();
   }
 }
 
@@ -1181,36 +1129,23 @@ function initPrice(){
   onEditionChange();
 }
 var BOOK_PRICES = {
-  electronic: {12: 299, 20: 449, 32: 599, customBase: 599, customExtra: 15},
-  physical: {
-    wireless: {20: 1049, 32: 1349, customBase: 1349, customExtra: 30},
-    butterfly: {20: 1499, 32: 1949, customBase: 1949, customExtra: 45}
-  }
-};function selectedEdition(){
-  if(globalFreeBeta) return 'electronic';
-  var input=document.querySelector('input[name="edition"]:checked');
-  return input&&input.value==='physical'?'physical':'electronic';
-}
-function selectedBinding(){
-  var input=document.querySelector('input[name="binding_type"]:checked');
-  return input ? input.value : '';
-}
+  electronic: {12: 299, 20: 449, 32: 599, customBase: 599, customExtra: 15}
+};
+function selectedEdition(){ return 'electronic'; }
+function selectedBinding(){ return ''; }
 function money(cents){ return '$'+(cents/100).toFixed(2); }
-function editionName(edition){ return edition==='physical'?'实物版+电子版':'电子版'; }
+function editionName(){ return '电子版'; }
 function updPrice(){
   var s=document.querySelector('.package-card.selected'); var d=document.getElementById('priceDetail');
   if(!d) return;
-  var binding=selectedBinding();
-  if(selectedEdition()==='physical'&&!binding){ d.textContent='请选择装订方式后查看价格'; return; }
   if(!s){ d.textContent='请选择绘本套餐后查看价格'; return; }
   var v=s.getAttribute('data-v');
-  var edition=selectedEdition();
-  var prices=edition==='physical'?BOOK_PRICES.physical[binding]:BOOK_PRICES.electronic;
+  var prices=BOOK_PRICES.electronic;
   if(v==='custom'){
     var example=prices.customBase + 8 * prices.customExtra;
-    d.innerHTML='32-50页定制 · '+editionName(edition)+' · 32页基础 <b>'+money(prices.customBase)+'</b> · 超出 <b>'+money(prices.customExtra)+'/页</b><br><span style="font-size:.8rem">例：40页 = '+money(prices.customBase)+' + 8×'+money(prices.customExtra)+' = <b>'+money(example)+'</b></span>';
+    d.innerHTML='32-50页定制 · 电子版 · 32页基础 <b>'+money(prices.customBase)+'</b> · 超出 <b>'+money(prices.customExtra)+'/页</b><br><span style="font-size:.8rem">例：40页 = '+money(prices.customBase)+' + 8×'+money(prices.customExtra)+' = <b>'+money(example)+'</b></span>';
   }else{
-    d.innerHTML='共 '+v+' 页 · '+editionName(edition)+' · <b>'+money(prices[v])+'</b> · 一次性制作';
+    d.innerHTML='共 '+v+' 页 · 电子版 · <b>'+money(prices[v])+'</b> · 一次性制作';
   }
 }
 
@@ -1567,47 +1502,24 @@ function handleUpload(e){
 }
 
 /* ===== 提交生成 ===== */
-function onEditionChange(){
-  var physical = selectedEdition() === 'physical';
-  document.getElementById('editionElectronic').classList.toggle('active', !physical);
-  document.getElementById('editionPhysical').classList.toggle('active', physical);
-  document.getElementById('bindingSelector').style.display = physical ? 'block' : 'none';
-  document.querySelector('.package-cards').classList.toggle('physical-packages', physical);
-  var shortPackage=document.getElementById('pkg12');
-  if(shortPackage){
-    shortPackage.style.display=physical?'none':'';
-    if(physical&&shortPackage.classList.contains('selected')){
-      shortPackage.classList.remove('selected');
-      var shortInput=shortPackage.querySelector('input[type="radio"]'); if(shortInput) shortInput.checked=false;
-    }
-  }
-  document.getElementById('shippingNote').style.display = physical ? 'block' : 'none';
-  updateDisplayPrices();
-}
+function onEditionChange(){ updateDisplayPrices(); }
 
 function updateDisplayPrices(){
-  var edition = selectedEdition();
-  var binding = selectedBinding();
-  var prices = edition==='physical' ? BOOK_PRICES.physical[binding] : BOOK_PRICES.electronic;
+  var prices=BOOK_PRICES.electronic;
   [12,20,32].forEach(function(k){
-    var el = document.getElementById('price' + k);
-    if (el) el.textContent = prices && prices[k] ? money(prices[k]) : (edition==='physical' ? '选择装订' : '');
-    var perEl = document.getElementById('per' + k);
-    if (perEl) perEl.textContent = prices && prices[k] ? '≈ $' + (prices[k] / 100 / k).toFixed(2) + '/page' : (edition==='physical' ? '选择后显示价格' : '');
+    var el=document.getElementById('price'+k);
+    if(el) el.textContent=money(prices[k]);
+    var perEl=document.getElementById('per'+k);
+    if(perEl) perEl.textContent='≈ $'+(prices[k]/100/k).toFixed(2)+'/page';
   });
-  var customEl = document.getElementById('customPrice');
-  if (customEl) customEl.textContent = prices ? money(prices.customBase) + ' from' : '请选择装订';
-  var customPerEl = document.getElementById('customPer');
-  if (customPerEl) customPerEl.textContent = prices ? money(prices.customExtra) + '/additional page' : '选择后显示价格';
+  var customEl=document.getElementById('customPrice');
+  if(customEl) customEl.textContent=money(prices.customBase)+' from';
+  var customPerEl=document.getElementById('customPer');
+  if(customPerEl) customPerEl.textContent=money(prices.customExtra)+'/additional page';
   updPrice();
 }
 
-function onBindingChange(){
-  var binding=selectedBinding();
-  document.getElementById('bindingWireless').classList.toggle('active', binding==='wireless');
-  document.getElementById('bindingButterfly').classList.toggle('active', binding==='butterfly');
-  updateDisplayPrices();
-}
+function onBindingChange(){ updateDisplayPrices(); }
 
 function doSubmit(){
   var btn=document.getElementById('btnSubmit'); if(btn.disabled) return;
@@ -1618,11 +1530,7 @@ function doSubmit(){
   var s=document.querySelector('.package-card.selected');
   if(!s){ alert('请选择绘本套餐'); btn.disabled=false; btn.textContent='✨ Create my storybook'; return; }
   var v=s.getAttribute('data-v'); var pc=v==='custom'?32:parseInt(v);
-  var edition = selectedEdition();
-  var binding_type=selectedBinding();
-  if(edition==='physical'&&!binding_type){ alert('请选择装订方式'); return; }
-  var p={child_name:n,child_age:a,book_language:language,character_pronouns:document.getElementById('fPronouns').value,other_info:document.getElementById('fOther').value,child_personality:document.getElementById('fPersonality').value,child_hobbies:document.getElementById('fHobbies').value,favorite_animal:document.getElementById('fAnimal').value,recent_experience:document.getElementById('fRecentEvent').value,mood:document.getElementById('fMood').value,upcoming:document.getElementById('fUpcoming').value,story_theme:document.getElementById('fStoryTheme').value,family_members:document.getElementById('fFamily').value,special_wish:document.getElementById('fWish').value,cultural_setting:document.getElementById('fCulturalSetting').value,topics_to_avoid:document.getElementById('fTopicsToAvoid').value,session_id:creativeDraft.photos.length?sid:'',photo_ids:creativeDraft.photos.map(function(photo){return photo.photo_id;}),page_count:pc,edition:edition,binding_type:binding_type,draft_order_no:editingDraftOrderNo,flower_coupon_code:selectedFlowerCouponCode};
-  if(edition==='physical'){ showShippingDraw(p, btn); return; }
+  var p={child_name:n,child_age:a,book_language:language,character_pronouns:document.getElementById('fPronouns').value,other_info:document.getElementById('fOther').value,child_personality:document.getElementById('fPersonality').value,child_hobbies:document.getElementById('fHobbies').value,favorite_animal:document.getElementById('fAnimal').value,recent_experience:document.getElementById('fRecentEvent').value,mood:document.getElementById('fMood').value,upcoming:document.getElementById('fUpcoming').value,story_theme:document.getElementById('fStoryTheme').value,family_members:document.getElementById('fFamily').value,special_wish:document.getElementById('fWish').value,cultural_setting:document.getElementById('fCulturalSetting').value,topics_to_avoid:document.getElementById('fTopicsToAvoid').value,session_id:creativeDraft.photos.length?sid:'',photo_ids:creativeDraft.photos.map(function(photo){return photo.photo_id;}),page_count:pc,edition:'electronic',binding_type:'',draft_order_no:editingDraftOrderNo,flower_coupon_code:selectedFlowerCouponCode};
   showPaymentMethod(p, btn);
 }
 
@@ -1647,42 +1555,6 @@ function initReaderSwipe(){
     setTimeout(function(){readerSwipeSuppressClick=false;},350);
     turnReaderPage(dx<0?1:-1);
   },{passive:true});
-}
-
-function showShippingDraw(payload, btn){
-  pendingSubmitPayload=payload;
-  pendingSubmitButton=btn;
-  shippingDrawPending=true;
-  shippingDrawToken='';
-  shippingDrawLabel='';
-  shippingDrawMembership='';
-  var modal=document.getElementById('shippingDrawModal');
-  var stage=document.getElementById('fortuneStage');
-  var result=document.getElementById('fortuneResult');
-  var drawBtn=document.getElementById('fortuneDrawBtn');
-  var confirmBtn=document.getElementById('fortuneConfirmBtn');
-  if(stage) stage.classList.remove('is-drawing','has-result');
-  if(result) result.style.display='none';
-  if(drawBtn){ drawBtn.style.display=''; drawBtn.disabled=false; drawBtn.textContent='摇签抽好运'; }
-  if(confirmBtn) confirmBtn.style.display='none';
-  document.getElementById('fortuneStatus').textContent='心里默念一个愿望，点击下方摇签';
-  if(modal) modal.style.display='flex';
-}
-
-function cancelShippingDraw(){
-  stopFortuneSound();
-  var modal=document.getElementById('shippingDrawModal');
-  if(modal) modal.style.display='none';
-  shippingDrawPending=false;
-  shippingDrawToken='';
-  shippingDrawLabel='';
-  shippingDrawMembership='';
-  if(pendingSubmitButton){
-    pendingSubmitButton.disabled=false;
-    pendingSubmitButton.textContent='✨ Create my storybook';
-  }
-  pendingSubmitPayload=null;
-  pendingSubmitButton=null;
 }
 
 function getFortuneAudioContext(){
@@ -1774,59 +1646,6 @@ function playFortuneRevealSound(){
   fortuneTone(330,0.14,'sine',0.052);
   fortuneTone(440,0.18,'sine',0.06,0.09);
   fortuneTone(660,0.28,'sine',0.048,0.2);
-}
-
-function startShippingDraw(){
-  var drawBtn=document.getElementById('fortuneDrawBtn');
-  var status=document.getElementById('fortuneStatus');
-  var stage=document.getElementById('fortuneStage');
-  if(!drawBtn||drawBtn.disabled||!shippingDrawPending) return;
-  drawBtn.disabled=true;
-  drawBtn.textContent='签筒摇动中…';
-  if(stage){ stage.classList.remove('has-result'); stage.classList.remove('is-drawing'); void stage.offsetWidth; stage.classList.add('is-drawing'); }
-  if(status) status.textContent='正在为你摇出今日的好运…';
-  startFortuneSound();
-  var started=Date.now();
-  fetch('/api/web/shipping/draw',{method:'POST',headers:{'Content-Type':'application/json'}})
-    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,data:d}; }); })
-    .then(function(res){
-      if(!res.ok||!res.data.success) throw new Error(res.data.error||'抽签失败，请稍后再试');
-      var wait=Math.max(0,1100-(Date.now()-started));
-      setTimeout(function(){
-        if(!shippingDrawPending){ stopFortuneSound(); return; }
-        stopFortuneSound();
-        playFortuneRevealSound();
-        shippingDrawToken=res.data.draw_token||'';
-        shippingDrawLabel=res.data.label||'';
-        shippingDrawMembership=res.data.membership_level||'';
-        var result=document.getElementById('fortuneResult');
-        var value=document.getElementById('fortuneResultValue');
-        var hint=document.getElementById('fortuneResultHint');
-        if(value) value.textContent=shippingDrawLabel||'好运签';
-        if(hint) hint.textContent=(res.data.discount_bps===0?'本单运费全免，福气满满～':'本单运费优惠已锁定，结算时自动生效');
-        if(result) result.style.display='block';
-        if(stage){ stage.classList.remove('is-drawing'); stage.classList.add('has-result'); }
-        if(status) status.textContent='签已落定，把好运带进你的故事吧';
-        drawBtn.style.display='none';
-        document.getElementById('fortuneConfirmBtn').style.display='block';
-      },wait);
-    })
-    .catch(function(error){
-      stopFortuneSound();
-      if(stage) stage.classList.remove('is-drawing');
-      drawBtn.disabled=false;
-      drawBtn.textContent='重新摇签';
-      if(status) status.textContent=error.message||'抽签失败，请稍后再试';
-    });
-}
-
-function confirmShippingDraw(){
-  if(!shippingDrawPending||!pendingSubmitPayload||!shippingDrawToken) return;
-  var payload=pendingSubmitPayload;
-  var button=pendingSubmitButton;
-  shippingDrawPending=false;
-  document.getElementById('shippingDrawModal').style.display='none';
-  showShippingConfirm(payload,button,true);
 }
 
 var pendingPaymentPayload=null, pendingPaymentButton=null;
@@ -2195,7 +2014,7 @@ function loadBooks(){
         g.innerHTML='<div class="loading">加载失败</div>';
         return;
       }
-      var visibleItems=books.concat(drafts);
+      var visibleItems=books.concat(drafts.filter(function(item){ return item.edition!=='physical'; }));
       if(visibleItems.length===0){
         g.innerHTML='<div class="empty"><span class="empty-icon">📚</span><p>还没有绘本哦</p><a class="btn btn-sm-rose" href="#" onclick="go(' + "'create'" + ');return false">去创作</a></div>';
         return;
@@ -2204,7 +2023,7 @@ function loadBooks(){
       visibleItems.forEach(function(b,index){
         var safeTitle=E(b.title||'我的魔法故事');
         if(b.order_no){
-          h+='<article class="book-card" data-library-kind="draft"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">✎</span><strong>'+safeTitle+'</strong><small>待支付草稿</small></div><div class="book-info"><span class="book-kicker">STORY DRAFT</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' 页 · '+(b.edition==='physical'?'实物版+电子版':'电子版')+'</p><div class="book-badges"><span class="book-status">待支付</span><span>✎ 可继续编辑</span></div></div>';
+          h+='<article class="book-card" data-library-kind="draft"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">✎</span><strong>'+safeTitle+'</strong><small>待支付草稿</small></div><div class="book-info"><span class="book-kicker">STORY DRAFT</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' 页 · 电子版</p><div class="book-badges"><span class="book-status">待支付</span><span>✎ 可继续编辑</span></div></div>';
           h+='<div class="book-actions"><button class="btn btn-sm-rose" type="button" data-edit-draft="'+E(b.order_no)+'">继续编辑</button></div>';
         }else if(b.expired){
           h+='<article class="book-card" data-library-kind="expired"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">⌛</span><strong>'+safeTitle+'</strong><small>历史绘本</small></div><div class="book-info"><span class="book-kicker">EXPIRED STORY</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' 页 · 水彩绘本</p><div class="book-badges"><span class="book-status">已过期</span><span>暂不可读</span></div></div>';
@@ -2325,7 +2144,6 @@ function renderFlowerCoupons(coupons){
 function flowerCouponLabel(type,minOrderCents){
   var min=Number(minOrderCents||0)/100;
   var threshold=min>0?'minimum order ¥'+min:'';
-  if(type==='shipping_3') return '¥3 off shipping (printed books, '+threshold+')';
   if(type==='discount_5') return '¥5 coupon ('+threshold+')';
   return '¥9.9 coupon ('+threshold+')';
 }
@@ -2356,7 +2174,7 @@ function buyFlowerPack(){
 
 document.addEventListener('click',function(event){
   var button=event.target.closest('[data-redeem-flower]'); if(!button) return;
-  var labels={shipping_3:'30 朵兑换运费减 3 元券（实物版满39元可用）',discount_5:'50 朵兑换 5 元券（满50元可用）',discount_99:'100 朵兑换 9.9 元券（满99元可用）'};
+  var labels={discount_5:'50 朵兑换 5 元券（满50元可用）',discount_99:'100 朵兑换 9.9 元券（满99元可用）'};
   var type=button.getAttribute('data-redeem-flower'); if(!confirm('确认使用花朵兑换'+(labels[type]||'优惠券')+'吗？')) return;
   fetch('/api/web/flowers/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({coupon_type:type})}).then(function(r){return r.json();}).then(function(d){
     if(!d.success){alert(d.error||'兑换失败');return;} alert('兑换成功，可在下次购买绘本时使用。'); loadFlowers();
@@ -4109,12 +3927,11 @@ function loadOrders(){
   var l=document.getElementById('ordersList'); l.innerHTML='<div class="loading">加载中...</div>';
   var sm={'pending_payment':'待支付','paid':'已支付','submitted':'已提交','queued':'排队中','running':'生成中','retrying':'正在重试','generating':'生成中','completed':'已完成','done':'已完成','needs_manual_review':'人工处理中','failed':'生成未完成','pending_refund':'待退款','cancelled':'已取消'};
   fetch('/api/web/orders').then(function(r){return r.json()}).then(function(d){
-    var printCount=document.getElementById('libraryPrintCount');
-    if(printCount) printCount.textContent=d.success&&Array.isArray(d.orders)?d.orders.filter(function(o){return o.edition==='physical';}).length:0;
     if(!d.success||!d.orders||d.orders.length===0){ l.innerHTML='<div class="empty"><span class="empty-icon">📋</span><p>还没有订单</p></div>'; setTaskBadge(0); return; }
     var h='';
     var activeCount=0;
     d.orders.forEach(function(o){
+      if(o.edition!=='electronic') return;
       var taskStatus=o.status==='pending_refund'?'pending_refund':(o.task_status||o.status);
       if(['queued','running','retrying','generating'].indexOf(taskStatus)>=0) activeCount++;
       var detail=o.task_step||'';
@@ -4122,14 +3939,8 @@ function loadOrders(){
       if(o.status==='pending_payment') actions='<button type="button" class="btn btn-sm-rose" data-resume-payment="'+E(o.order_no)+'">继续支付</button>';
       if(o.task_id&&['queued','running','retrying'].indexOf(taskStatus)>=0) actions='<button type="button" class="btn btn-sm-lav" data-task-progress="'+E(o.task_id)+'">查询进度</button>';
       if(o.task_id&&['needs_manual_review','failed'].indexOf(taskStatus)>=0) actions='<button type="button" class="btn btn-sm-rose" data-task-progress="'+E(o.task_id)+'">查看处理状态</button>';
-      var editionLabel = o.edition === 'physical' ? '实物版+电子版' : '电子版';
+      var editionLabel = '电子版';
       var trackingInfo = '';
-      if(o.tracking_company && o.tracking_number){
-        trackingInfo = '<div class="order-tracking">物流：'+E(o.tracking_company)+' '+E(o.tracking_number)+'</div>';
-      }
-      if(o.bill){
-        trackingInfo += '<div class="order-tracking">账单：商品 ¥'+((o.bill.product_amount_cents||0)/100).toFixed(2)+' · 运费 ¥'+((o.bill.shipping_amount_cents||0)/100).toFixed(2)+(o.bill.shipping_discount_cents?'（已优惠 ¥'+(o.bill.shipping_discount_cents/100).toFixed(2)+'）':'')+'</div>';
-      }
       h+='<div class="order-card"><div class="order-head"><span>#'+E(o.order_no||o.id)+'</span><span class="order-status '+E(taskStatus)+'">'+(sm[taskStatus]||taskStatus)+'</span></div><div class="order-body"><span>'+(o.page_count||'-')+' 页</span><span>'+E(editionLabel)+'</span><span>¥'+((o.amount_cents||0)/100).toFixed(2)+'</span><span>'+(o.created_at?new Date(o.created_at).toLocaleDateString('en-US'):'-')+'</span></div>'+trackingInfo+(detail?'<p class="order-task-step">'+E(detail)+'</p>':'')+(actions?'<div class="order-actions">'+actions+'</div>':'')+'</div>';
     });
     l.innerHTML=h;
@@ -4183,6 +3994,7 @@ function unlockRegisteredSite(){
   loadQuote(); initFab(); initCreativeDraft();
   loadUserInfo(); loadBooks(); loadCommunity(); loadFlowers(); loadOrders(); resumeBackgroundTask(); restoreCreativeDraft();
   if(activeServerPage==='tutorial') loadTutorials();
+  if(activeServerPage==='academy' && typeof loadAcademyChildren==='function') loadAcademyChildren();
   if(initialBookTaskId) openBookReader(initialBookTaskId);
 }
 function openAuth(){
@@ -4199,7 +4011,6 @@ function afterAuthSuccess(account){
 
 function resetWebUserView(){
   uid=null;
-  userAddresses=[];
   localStorage.removeItem('kb_active_task_id');
   localStorage.removeItem('kb_task_toast_dismissed');
   var prog=document.getElementById('progressModal');
@@ -4401,8 +4212,6 @@ function loadUserInfo(){
     var img=document.getElementById('accAvatarImg'), ph2=document.getElementById('accAvatarPh');
     if(u.avatar){ img.src='/api/web/avatar/file/'+u.avatar+'?t='+Date.now(); img.style.display='block'; ph2.style.display='none'; }
     else{ img.style.display='none'; ph2.style.display='inline'; }
-    userAddresses=Array.isArray(u.shipping_addresses)?u.shipping_addresses:[];
-    renderAddresses();
     document.getElementById('accGuestArea').style.display=u.is_guest?'block':'none';
     document.getElementById('accLoggedArea').style.display=u.is_guest?'none':'block';
     document.getElementById('bindPhoneEntry').style.display=(!u.is_guest&&!u.phone&&!EMAIL_AUTH_MODE)?'block':'none';
@@ -4432,358 +4241,6 @@ function saveAccountId(){
   }).catch(function(err){ alert(err.message||'Unable to save the setting. Please try again later.'); });
 }
 
-function defaultAddress(){
-  return (userAddresses||[]).find(function(a){ return a.is_default; }) || null;
-}
-
-function fullAddress(a){
-  return [a.detail,a.district,a.city,a.province,a.postal_code,a.country].filter(Boolean).join(', ');
-}
-
-function jsString(value){
-  return String(value||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-}
-
-function renderAddresses(){
-  var list=document.getElementById('addressList');
-  if(!list) return;
-  if(!userAddresses||userAddresses.length===0){ list.innerHTML='<div class="addr-empty">No shipping addresses yet</div>'; return; }
-  var html='';
-  userAddresses.forEach(function(a){
-    html+='<div class="addr-card'+(a.is_default?' is-default':'')+'">';
-    html+='<div class="addr-card-main"><div class="addr-title"><b>'+E(a.recipient_name||'Recipient')+'</b><span>'+E(a.phone||'')+'</span>'+(a.is_default?'<em>Default</em>':'')+'</div>';
-    html+='<div class="addr-text">'+E(fullAddress(a)||'No address details provided')+'</div>';
-    if(a.label) html+='<div class="addr-label">'+E(a.label)+'</div>';
-    html+='</div><div class="addr-actions">';
-    if(!a.is_default) html+='<button type="button" onclick="setDefaultAddress(\''+jsString(a.id)+'\')">Set default</button>';
-    html+='<button type="button" onclick="editAddress(\''+jsString(a.id)+'\')">Edit</button>';
-    html+='<button type="button" onclick="deleteAddress(\''+jsString(a.id)+'\')">Delete</button>';
-    html+='</div></div>';
-  });
-  list.innerHTML=html;
-}
-function loadAddresses(){
-  return fetch('/api/web/user/addresses').then(function(r){return r.json()}).then(function(d){
-    if(d.success){
-      userAddresses=d.addresses||[];
-      renderAddresses();
-      return userAddresses;
-    }
-    throw new Error(d.error||'Unable to load shipping addresses.');
-  });
-}
-
-function showShippingConfirm(payload, btn, preserveDraw){
-  pendingSubmitPayload=payload;
-  pendingSubmitButton=btn;
-  selectedShippingAddressId='';
-  if(!preserveDraw){
-    shippingDrawToken='';
-    shippingDrawLabel='';
-    shippingDrawMembership='';
-  }
-  document.getElementById('shippingDrawBox').style.display='none';
-  document.getElementById('shippingDrawResult').textContent='每笔纸质版订单可抽一次，结果用于本次运费。';
-  document.getElementById('shippingDrawBtn').disabled=false;
-  loadAddresses().then(function(addresses){
-    if(!addresses||addresses.length===0){
-      alert('Please add a shipping address before ordering a printed edition.');
-      cancelShippingConfirm();
-      openAddressManagerFromShipping();
-      setTimeout(function(){ showAddressForm(); }, 300);
-      return;
-    }
-    var def=addresses.find(function(a){ return a.is_default; }) || addresses[0];
-    selectedShippingAddressId=def.id;
-    renderShippingAddressChoices();
-    document.getElementById('shippingModal').style.display='flex';
-    loadShippingQuote();
-  }).catch(function(err){
-    alert(err.message||'Unable to load shipping addresses.');
-    cancelShippingConfirm();
-  });
-}
-
-function renderShippingAddressChoices(){
-  var box=document.getElementById('shippingAddressList');
-  if(!box) return;
-  if(!userAddresses||userAddresses.length===0){
-    box.innerHTML='<div class="addr-empty">No shipping addresses yet</div>';
-    return;
-  }
-  var html='';
-  userAddresses.forEach(function(a){
-    var checked=a.id===selectedShippingAddressId;
-    html+='<label class="shipping-choice'+(checked?' selected':'')+'">';
-    html+='<input type="radio" name="shippingAddress" value="'+E(a.id)+'" '+(checked?'checked':'')+' onchange="selectShippingAddress(\''+jsString(a.id)+'\')">';
-    html+='<span><strong>'+E(a.recipient_name||'收货人')+'</strong> '+E(a.phone||'')+(a.is_default?' <em>默认</em>':'')+'</span>';
-    html+='<small>'+E(fullAddress(a)||'未填写详细地址')+'</small>';
-    html+='</label>';
-  });
-  box.innerHTML=html;
-}
-
-function selectShippingAddress(id){
-  selectedShippingAddressId=id;
-  renderShippingAddressChoices();
-  loadShippingQuote();
-}
-
-var currentShippingQuote=null;
-function loadShippingQuote(){
-  var bill=document.getElementById('shippingBill');
-  var confirmBtn=document.getElementById('confirmShippingBtn');
-  currentShippingQuote=null;
-  confirmBtn.disabled=true;
-    bill.textContent='正在确认收货地址并计算固定运费…';
-  if(!pendingSubmitPayload||!selectedShippingAddressId) return;
-  var addressId=selectedShippingAddressId;
-  var pageCount=pendingSubmitPayload.page_count;
-  fetch('/api/web/shipping/quote',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({shipping_address_id:addressId,page_count:pageCount,binding_type:pendingSubmitPayload.binding_type||'',draw_token:shippingDrawToken})
-  }).then(function(r){return r.json()}).then(function(d){
-    if(addressId!==selectedShippingAddressId) return;
-    if(!d.success||!d.quote){
-      bill.textContent=d.error||'暂时无法计算运费，请稍后重试';
-      return;
-    }
-    var q=d.quote;
-    currentShippingQuote=q;
-    shippingDrawMembership=q.membership_level||'';
-    var drawBox=document.getElementById('shippingDrawBox');
-    if(drawBox) drawBox.style.display=(shippingDrawLabel||q.membership_level==='vip'||q.membership_level==='vip_daily'||q.membership_level==='svip')?'block':'none';
-    if(shippingDrawLabel){
-      var drawResult=document.getElementById('shippingDrawResult');
-      if(drawResult) drawResult.textContent='本次抽签结果：'+shippingDrawLabel+'，已应用到运费。';
-      var drawButton=document.getElementById('shippingDrawBtn');
-      if(drawButton){ drawButton.textContent='已抽签'; drawButton.disabled=true; }
-    }
-    var discount=q.shipping_discount_cents
-      ? '<div style="display:flex;justify-content:space-between;color:#16803c"><span>'+(q.shipping_draw_label||((q.membership_level==='svip'?'SVIP免运费':'VIP 77折')+'优惠'))+'</span><span>-'+money(q.shipping_discount_cents)+'</span></div>'
-      : '';
-    bill.innerHTML=
-      '<div style="display:flex;justify-content:space-between"><span>绘本价格</span><span>'+money(q.product_amount_cents)+'</span></div>'+
-      '<div style="display:flex;justify-content:space-between"><span>原始运费</span><span>'+money(q.original_shipping_cents)+'</span></div>'+
-      discount+
-      '<div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#ddd);font-weight:700"><span>应付合计</span><span>'+money(q.total_amount_cents)+'</span></div>'+
-      '<small style="display:block;margin-top:8px;color:var(--t2)">系统将根据收货地址和合作门店服务能力自动匹配承印门店；固定运费报价有效期至 '+new Date(q.expires_at).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})+'</small>';
-    confirmBtn.disabled=false;
-  }).catch(function(){
-    if(addressId===selectedShippingAddressId) bill.textContent='网络错误，暂时无法计算运费';
-  });
-}
-
-function drawShippingDiscount(){
-  var button=document.getElementById('shippingDrawBtn');
-  var result=document.getElementById('shippingDrawResult');
-  if(!button||button.disabled||!pendingSubmitPayload) return;
-  button.disabled=true;
-  button.textContent='抽取中…';
-  fetch('/api/web/shipping/draw',{method:'POST',headers:{'Content-Type':'application/json'}})
-    .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
-    .then(function(res){
-      if(!res.ok||!res.data.success) throw new Error(res.data.error||'抽签失败，请稍后重试');
-      shippingDrawToken=res.data.draw_token||'';
-      shippingDrawLabel=res.data.label||'';
-      shippingDrawMembership=res.data.membership_level||shippingDrawMembership;
-      if(result) result.textContent='本次抽到：'+shippingDrawLabel+'，正在重新计算运费…';
-      loadShippingQuote();
-    })
-    .catch(function(error){
-      button.disabled=false;
-      button.textContent='重新抽签';
-      if(result) result.textContent=error.message||'抽签失败，请稍后重试';
-    });
-}
-
-function playReaderUnheardPrompt(audioUrl){
-  var audio=document.getElementById('readerAudio');
-  if(!audio || !audioUrl){
-    startReaderAssistantIdle();
-    showVoiceNotice('我没有听清，可以再说一次吗？');
-    return;
-  }
-  showReaderAssistantClosed('我没有听清，再说一次吧', '准备回答...', 'thinking');
-  var status=document.getElementById('readerNarrationStatus');
-  if(status) status.textContent='我没有听清，可以再说一次吗？';
-  audio.pause();
-  audio.src=audioUrl;
-  audio.load();
-  audio.play().catch(function(){
-    startReaderAssistantIdle();
-    showVoiceNotice('我没有听清，可以再说一次吗？');
-  });
-}
-
-function requestReaderUnheardPrompt(){
-  fetch('/api/web/reader/unheard',{method:'POST'})
-    .then(function(r){ return r.json().then(function(d){ return {status:r.status,data:d}; }); })
-    .then(function(res){
-      if(res.data && res.data.success && res.data.audio_url){
-        playReaderUnheardPrompt(res.data.audio_url);
-        return;
-      }
-      startReaderAssistantIdle();
-      showVoiceNotice((res.data&&res.data.error)||'我没有听清，可以再说一次吗？');
-    })
-    .catch(function(){
-      startReaderAssistantIdle();
-      showVoiceNotice('我没有听清，可以再说一次吗？');
-    });
-}
-
-function filterLibrary(filter,button){
-  document.querySelectorAll('.library-filter').forEach(function(item){item.classList.toggle('active',item===button);});
-  var grid=document.getElementById('booksGrid');
-  if(!grid) return;
-  var cards=grid.querySelectorAll('.book-card');
-  var visible=0;
-  cards.forEach(function(card){
-    var show=card.getAttribute('data-library-kind')===filter;
-    card.style.display=show?'':'none';
-    if(show) visible++;
-  });
-  var old=grid.querySelector('.filter-empty'); if(old) old.remove();
-  if(!visible){
-    var empty=document.createElement('div'); empty.className='empty filter-empty';
-    var messages={
-      read:['📖','还没有可共读的绘本','创作完成后，就可以和孩子一起读故事啦。'],
-      expired:['⌛','还没有过期绘本','过期的绘本会保留在这里，方便查看历史订单。'],
-      draft:['🪄','草稿箱还是空的','提交后尚未支付的绘本会保存在这里，可继续编辑。']
-    };
-    var message=messages[filter]||messages.read;
-    empty.innerHTML='<span class="empty-icon">'+message[0]+'</span><p>'+message[1]+'</p><small>'+message[2]+'</small>'+(filter==='draft'?'<a class="btn btn-sm-rose" href="#" onclick="go(\'create\');return false">开始创作</a>':'');
-    grid.appendChild(empty);
-  }
-}
-
-function confirmShippingAddress(){
-  if(!pendingSubmitPayload||!pendingSubmitButton) return;
-  if(!selectedShippingAddressId){ alert('请选择收货地址'); return; }
-  if(!currentShippingQuote){ alert('请等待运费计算完成'); return; }
-  pendingSubmitPayload.shipping_address_id=selectedShippingAddressId;
-  pendingSubmitPayload.shipping_draw_token=shippingDrawToken;
-  document.getElementById('shippingModal').style.display='none';
-  var payload=pendingSubmitPayload;
-  var button=pendingSubmitButton;
-  pendingSubmitPayload=null;
-  pendingSubmitButton=null;
-  showPaymentMethod(payload, button);
-}
-
-function cancelShippingConfirm(){
-  document.getElementById('shippingModal').style.display='none';
-  if(pendingSubmitButton){
-    pendingSubmitButton.disabled=false;
-    pendingSubmitButton.textContent='✨ Create my storybook';
-  }
-  pendingSubmitPayload=null;
-  pendingSubmitButton=null;
-  selectedShippingAddressId='';
-  currentShippingQuote=null;
-  shippingDrawToken='';
-  shippingDrawLabel='';
-  shippingDrawMembership='';
-}
-
-function openAddressManagerFromShipping(){
-  cancelShippingConfirm();
-  document.getElementById('accountModal').style.display='flex';
-  loadUserInfo();
-}
-
-function openDeleteAccount(){
-  document.getElementById('accountModal').style.display='none';
-  document.getElementById('deleteAccountPassword').value='';
-  document.getElementById('deleteAccountConfirmText').value='';
-  document.getElementById('deleteAccountModal').style.display='flex';
-}
-
-function closeDeleteAccount(){
-  document.getElementById('deleteAccountModal').style.display='none';
-  document.getElementById('deleteAccountPassword').value='';
-  document.getElementById('deleteAccountConfirmText').value='';
-  document.getElementById('accountModal').style.display='flex';
-}
-
-function deleteAccount(){
-  var password=document.getElementById('deleteAccountPassword').value;
-  var confirmText=document.getElementById('deleteAccountConfirmText').value.trim();
-  if(!password){ alert('Please enter your current password.'); return; }
-  if(confirmText!=='DELETE ACCOUNT'){ alert('Type DELETE ACCOUNT to confirm.'); return; }
-  var button=document.getElementById('deleteAccountSubmit');
-  button.disabled=true; button.textContent='Deleting account...';
-  fetch('/api/web/user/delete-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password,confirm_text:'注销账号'})})
-  .then(function(r){return r.json()}).then(function(d){
-    if(!d.success) throw new Error(d.error||'Unable to delete the account.');
-    alert('Your account has been deleted. Completed orders and legally required records will be retained according to the applicable rules.');
-    resetWebUserView(); document.getElementById('deleteAccountModal').style.display='none'; document.getElementById('authModal').style.display='flex';
-  }).catch(function(err){ alert(err.message||'Unable to delete the account. Please try again later.'); })
-  .finally(function(){ button.disabled=false; button.textContent='Permanently delete account'; });
-}
-function normalizedRegionName(value){
-  return String(value||'').replace(/[\s省市自治区特别行政区壮族维吾尔回族]/g,'');
-}
-
-function matchedProvince(value){
-  var target=normalizedRegionName(value);
-  if(!target) return '';
-  return Object.keys(window.ADDRESS_REGIONS||{}).find(function(province){
-    var normalized=normalizedRegionName(province);
-    return normalized===target || normalized.indexOf(target)===0 || target.indexOf(normalized)===0;
-  }) || '';
-}
-
-function fillAddressOptions(id, values){
-  var list=document.getElementById(id);
-  if(!list) return;
-  list.innerHTML='';
-  (values||[]).forEach(function(value){
-    var option=document.createElement('option');
-    option.value=value;
-    list.appendChild(option);
-  });
-}
-
-function initAddressRegionOptions(){
-  fillAddressOptions('addrProvinceOptions', Object.keys(window.ADDRESS_REGIONS||{}));
-  refreshCityOptions();
-}
-
-function refreshCityOptions(){
-  var province=document.getElementById('addrProvince');
-  var matched=matchedProvince(province&&province.value);
-  fillAddressOptions('addrCityOptions', matched ? window.ADDRESS_REGIONS[matched] : []);
-}
-
-function showAddressForm(address){
-  editingAddressId=address?address.id:null;
-  document.getElementById('addressFormTitle').textContent=address?'Edit address':'Add address';
-  document.getElementById('addrName').value=address?(address.recipient_name||''):'';
-  document.getElementById('addrPhone').value=address?(address.phone||''):'';
-  document.getElementById('addrCountry').value=address?(address.country||''):'';
-  document.getElementById('addrProvince').value=address?(address.province||''):'';
-  document.getElementById('addrCity').value=address?(address.city||''):'';
-  document.getElementById('addrDistrict').value=address?(address.district||''):'';
-  document.getElementById('addrDetail').value=address?(address.detail||''):'';
-  document.getElementById('addrPostalCode').value=address?(address.postal_code||''):'';
-  document.getElementById('addrLabel').value=address?(address.label||''):'';
-  document.getElementById('addrDefault').checked=address?!!address.is_default:userAddresses.length===0;
-  initAddressRegionOptions(); document.getElementById('addressForm').style.display='block';
-}
-function hideAddressForm(){ editingAddressId=null; document.getElementById('addressForm').style.display='none'; }
-function editAddress(id){ var address=(userAddresses||[]).find(function(a){ return a.id===id; }); if(address) showAddressForm(address); }
-function saveAddress(){
-  var payload={id:editingAddressId||undefined,recipient_name:document.getElementById('addrName').value.trim(),phone:document.getElementById('addrPhone').value.trim(),country:document.getElementById('addrCountry').value.trim(),province:document.getElementById('addrProvince').value.trim(),city:document.getElementById('addrCity').value.trim(),district:document.getElementById('addrDistrict').value.trim(),detail:document.getElementById('addrDetail').value.trim(),postal_code:document.getElementById('addrPostalCode').value.trim(),label:document.getElementById('addrLabel').value.trim(),is_default:document.getElementById('addrDefault').checked};
-  if(!payload.recipient_name){ alert('Please enter a recipient name.'); return; }
-  if(!/^\+[1-9]\d{6,14}$/.test(payload.phone)&&!/^1\d{10}$/.test(payload.phone)){ alert('Please enter a valid international phone number.'); return; }
-  if(!payload.detail){ alert('Please enter a full address.'); return; }
-  fetch('/api/web/user/addresses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json()}).then(function(d){ if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); hideAddressForm(); } else alert('Unable to save the address. Please try again.'); }).catch(function(){ alert('Network error. Please try again.'); });
-}
-function setDefaultAddress(id){ fetch('/api/web/user/addresses/'+encodeURIComponent(id)+'/default',{method:'POST'}).then(function(r){return r.json()}).then(function(d){ if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); } else alert('Unable to set the default address. Please try again.'); }).catch(function(){ alert('Network error. Please try again.'); }); }
-function deleteAddress(id){ if(!confirm('Delete this shipping address?')) return; fetch('/api/web/user/addresses/'+encodeURIComponent(id),{method:'DELETE'}).then(function(r){return r.json()}).then(function(d){ if(d.success){ userAddresses=d.addresses||[]; renderAddresses(); if(editingAddressId===id) hideAddressForm(); } else alert('Unable to delete the address. Please try again.'); }).catch(function(){ alert('Network error. Please try again.'); }); }
 function updatePasswordChangeAvailability(){
   var passwordTab=document.getElementById('pwdMethodPassword');
   var smsTab=document.getElementById('pwdMethodSms');
@@ -5051,5 +4508,6 @@ const EMAIL_AUTH_MODE = {{ (auth_mode == "email") | tojson }};
   };
 })();
 </script>
+<script src="/static/academy.js?v=20260914-global-academy-2" defer></script>
 </body>
 </html>

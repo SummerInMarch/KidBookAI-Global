@@ -64,10 +64,10 @@
 
   <section class="panel">
     <h2>运营待办</h2>
-    <p class="muted">已收款未建任务 {{ dashboard.todo_counts.paid_without_task }} · 生成失败/人工审核 {{ dashboard.todo_counts.generation_attention }} · 超过 20 分钟未完成 {{ dashboard.todo_counts.generation_overdue }} · 实体书待发货 {{ dashboard.todo_counts.awaiting_shipment }}。{{ dashboard.definitions.generation_overdue }}</p>
+    <p class="muted">已收款未建任务 {{ dashboard.todo_counts.paid_without_task }} · 生成失败/人工审核 {{ dashboard.todo_counts.generation_attention }} · 超过 20 分钟未完成 {{ dashboard.todo_counts.generation_overdue }}。{{ dashboard.definitions.generation_overdue }}</p>
     <div class="table-wrap"><table><thead><tr><th>类型</th><th>订单</th><th>状态</th><th>发生/更新时间（北京时间）</th><th>操作</th></tr></thead><tbody>
       {% for todo in dashboard.todos %}
-      <tr><td>{% if todo.category == 'paid_without_task' %}已收款未建任务{% elif todo.category == 'generation_attention' %}生成失败/人工审核{% elif todo.category == 'generation_overdue' %}生成超时{% else %}实体书待发货{% endif %}</td><td>{{ todo.order_no }}</td><td>{{ todo.task_status or todo.status }}</td><td>{{ (todo.updated_at or todo.paid_at or todo.created_at)|china_datetime }}</td><td>{% if todo.order_id or todo.id %}<a class="todo-link" href="/internal/admin/orders?order_id={{ todo.order_id or todo.id }}">处理订单</a>{% else %}-{% endif %}</td></tr>
+      <tr><td>{% if todo.category == 'paid_without_task' %}已收款未建任务{% elif todo.category == 'generation_attention' %}生成失败/人工审核{% elif todo.category == 'generation_overdue' %}生成超时{% else %}生成超时{% endif %}</td><td>{{ todo.order_no }}</td><td>{{ todo.task_status or todo.status }}</td><td>{{ (todo.updated_at or todo.paid_at or todo.created_at)|china_datetime }}</td><td>{% if todo.order_id or todo.id %}<a class="todo-link" href="/internal/admin/orders?order_id={{ todo.order_id or todo.id }}">处理订单</a>{% else %}-{% endif %}</td></tr>
       {% else %}<tr><td class="empty" colspan="5">当前没有需要人工处理的待办。</td></tr>{% endfor %}
     </tbody></table></div>
   </section>

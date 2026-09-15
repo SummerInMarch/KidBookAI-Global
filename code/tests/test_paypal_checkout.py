@@ -25,9 +25,9 @@ class UsdPricingTest(unittest.TestCase):
         self.assertEqual(get_book_price(20).amount_cents, 10)
         self.assertEqual(get_book_price(32).amount_cents, 10)
         self.assertEqual(get_book_price(40).amount_cents, 10)
-        self.assertEqual(get_book_price(20, "physical", "wireless").amount_cents, 10)
-        self.assertEqual(get_book_price(32, "physical", "butterfly").amount_cents, 10)
-        self.assertEqual(get_book_price(40, "physical", "butterfly").amount_cents, 10)
+        for page_count in (20, 32, 40):
+            with self.assertRaises(ValueError):
+                get_book_price(page_count, "physical", "wireless")
 
 
 class PayPalCheckoutTest(unittest.TestCase):

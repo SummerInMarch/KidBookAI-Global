@@ -26,6 +26,7 @@ from core.time_utils import utc_now
 from core.task_execution import TaskExecutionLease
 from feedback import WeComCustomerService
 from payment import get_book_price
+from .education import normalize_education_config, sanitize_child_profile
 
 
 StatusWriter = Callable[[str, Dict[str, Any]], None]
@@ -223,15 +224,21 @@ class BookGenerationService:
             raise ValueError("订单金额与锁定页数不一致")
 
         merged = {**(order.get("draft") or {}), **book_request}
-        child_name = str(merged.get("child_name", "") or "宝贝")
+        book_type = str(merged.get("book_type", "story") or "story").strip().lower()
+        if book_type not in {"story", "education"}:
+            raise ValueError("Invalid storybook type.")
+        education = normalize_education_config(merged.get("education")) if book_type == "education" else None
+        child_name = str(merged.get("child_name", "") or ("Little Explorer" if book_type == "education" else "宝贝"))
         child_age = str(merged.get("child_age", ""))
+        if book_type == "education" and not child_age:
+            child_age = education["age_band"]
         # Legacy gender values remain readable; new Global Web books use optional pronouns.
         child_gender = str(merged.get("child_gender") or merged.get("gender") or "").strip()
         character_pronouns = str(merged.get("character_pronouns") or "").strip()
         auto_generate_title = str(merged.get("title_source") or "").lower() == "deepseek"
         book_title = str(merged.get("book_title") or "").strip()
         if not book_title and not auto_generate_title:
-            book_title = f"{child_name}的绘本"
+            book_title = f"{child_name}'s Storybook"
         if len(book_title) > 60:
             raise ValueError("绘本名称不能超过60个字")
         requested_child_id = merged.get("child_id")
@@ -243,7 +250,7 @@ class BookGenerationService:
                 raise ValueError("孩子档案无效")
             if not self.db.get_child_for_user(child_id, user_id):
                 raise PermissionError("孩子档案不属于当前用户")
-        if child_id is None:
+        if child_id is None and book_type == "story":
             child_id = self.db.upsert_child(
                 user_id,
                 name=child_name,
@@ -251,6 +258,40 @@ class BookGenerationService:
                 gender=child_gender,
                 profile=self.db._child_history_profile(merged),
             )
+        if book_type == "education":
+            # Re-read selected profile data server-side and keep only the education whitelist.
+            safe_profile = sanitize_child_profile(
+                self.db.get_child_for_user(child_id, user_id) if child_id else None
+            )
+            if child_id:
+                merged.update(
+                    {
+                        "child_name": safe_profile["name"],
+                        "child_age": safe_profile["age"],
+                        "child_gender": safe_profile["gender"],
+                        "character_pronouns": safe_profile["character_pronouns"],
+                        "child_personality": safe_profile["personality"],
+                        "child_hobbies": safe_profile["hobbies"],
+                        "favorite_animal": safe_profile["favorite_animal"],
+                        "recent_experience": safe_profile["recent_experience"],
+                        "mood": safe_profile["mood"],
+                        "story_theme": safe_profile["story_theme"],
+                        "cultural_setting": safe_profile["cultural_setting"],
+                        "topics_to_avoid": safe_profile["topics_to_avoid"],
+                    }
+                )
+            else:
+                for field in (
+                    "child_name", "child_age", "child_gender", "character_pronouns",
+                    "child_personality", "child_hobbies", "favorite_animal",
+                    "recent_experience", "mood", "story_theme", "cultural_setting",
+                    "topics_to_avoid", "other_info",
+                ):
+                    merged[field] = ""
+            child_name = safe_profile["name"] if child_id else "Little Explorer"
+            child_age = safe_profile["age"] if child_id else education["age_band"]
+            child_gender = safe_profile["gender"] if child_id else ""
+            character_pronouns = safe_profile["character_pronouns"] if child_id else "name"
 
         task_id = self._new_task_id()
         prepared_ref_image_paths = self._child_cartoon_avatar_paths(child_id, user_id)
@@ -262,6 +303,7 @@ class BookGenerationService:
             task_id,
         )
         book_params = {
+            "book_type": book_type,
             "book_title": book_title,
             "auto_generate_title": auto_generate_title,
             "child_name": child_name,
@@ -289,8 +331,11 @@ class BookGenerationService:
             "api_choice": merged.get("api_choice", "ark"),
             "grid_layout": "1x1",
             "print_ready": edition == "physical",
-            "content_language": str(merged.get("book_language") or "en").lower(),
+            "content_language": str((education or {}).get("language") or merged.get("book_language") or "en-us").lower(),
         }
+        if education:
+            education["uses_child_profile"] = child_id is not None
+            book_params["education"] = education
         persisted_task_id = self.db.create_book_task(
             task_id=task_id,
             user_id=user_id,

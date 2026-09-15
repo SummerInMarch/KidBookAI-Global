@@ -68,6 +68,8 @@ from backend.core.datastore import Asset, BookTask, FlowerCoupon
 from backend.book.reader_service import BookReaderService
 from backend.book.book_service import BookGenerationService
 from backend.book.generate_book import _extract_generated_book_title
+from backend.book.education import validate_education_script
+from backend.book.script_agent import ScriptAgent
 from backend.book.storyboard_agent import StoryboardAgent
 from backend.chat.chat_agent import ChatAgent
 
@@ -3886,6 +3888,196 @@ class LocalQualityTest(unittest.TestCase):
     def test_thread_queue_health_is_low_cardinality(self):
         queue = GenerationQueue(object(), lambda *_: None)
         self.assertEqual(queue.thread_status()["mode"], "thread")
+
+
+class WebAiAcademyTest(unittest.TestCase):
+    """Global AI Academy keeps PayPal checkout and education safety in one web flow."""
+
+    def setUp(self):
+        self.client = app_module.app.test_client()
+        self.user_id = app_module.app_db.ensure_user("web", f"academy-{uuid.uuid4().hex}")
+        self.csrf_token = f"academy-csrf-{uuid.uuid4().hex}"
+        with self.client.session_transaction() as session_data:
+            session_data["web_user_id"] = self.user_id
+            session_data["csrf_token"] = self.csrf_token
+        self.headers = {"X-CSRF-Token": self.csrf_token}
+        self.payment_link = SimpleNamespace(
+            method="redirect",
+            payment_url="https://paypal.test/academy",
+            expires_in_seconds=1800,
+            params={"paypal_order_id": "PAYPAL-ACADEMY"},
+        )
+
+    def _create_order(self, payload):
+        with (
+            patch.object(app_module, "GLOBAL_FREE_BETA", False),
+            patch.object(app_module, "PAYPAL_ENABLED", True),
+            patch.object(app_module, "_create_paypal_payment", return_value=self.payment_link),
+            patch.object(
+                app_module.chat_agent,
+                "review_draft_content",
+                return_value={"allowed": True, "risk_level": "low"},
+            ),
+        ):
+            return self.client.post(
+                "/api/web/generate",
+                json=payload,
+                headers=self.headers,
+            )
+
+    def test_academy_replaces_learn_navigation_and_keeps_guide_route(self):
+        response = self.client.get("/academy")
+        content = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('href="/academy"', content)
+        self.assertIn(">AI Academy<", content)
+        self.assertIn("Create my educational storybook", content)
+        self.assertIn("/static/academy.js", content)
+        self.assertEqual(self.client.get("/tutorials").status_code, 200)
+
+    def test_education_order_without_profile_uses_little_explorer(self):
+        response = self._create_order(
+            {
+                "book_type": "education",
+                "page_count": 12,
+                "edition": "electronic",
+                "education": {
+                    "knowledge_point": "Why do rainbows appear?",
+                    "age_band": "6-8",
+                    "language": "en-gb",
+                    "uses_child_profile": False,
+                },
+            }
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["currency"], "USD")
+        self.assertEqual(payload["payment_provider"], "paypal")
+        order = app_module.app_db.get_order(payload["order_id"])
+        self.assertIsNone(order["draft"]["child_id"])
+        self.assertEqual(order["draft"]["book_type"], "education")
+        self.assertEqual(order["draft"]["book_language"], "en-gb")
+        self.assertTrue(order["metadata"]["education_recommendation"]["safety_reference_id"])
+
+        app_module.app_db.mark_order_paid(order["id"], "academy-paid")
+        prepared = app_module.book_service.prepare_paid_generation(
+            user_source="web",
+            external_user_id=str(self.user_id),
+            order_id=order["id"],
+            book_request=order["draft"],
+            user_id=self.user_id,
+        )
+        self.assertIsNone(prepared.child_id)
+        self.assertEqual(prepared.child_name, "Little Explorer")
+        self.assertEqual(prepared.book_params["book_type"], "education")
+        self.assertEqual(prepared.book_params["content_language"], "en-gb")
+
+    def test_education_order_uses_only_the_selected_server_profile(self):
+        child_id = app_module.app_db.create_child(
+            self.user_id,
+            name="Avery",
+            age="7",
+            profile={
+                "personality": "thoughtful",
+                "hobbies": "painting",
+                "favorite_animal": "otters",
+                "recent_experience": "planted a sunflower",
+                "character_pronouns": "they-them",
+            },
+        )
+        response = self._create_order(
+            {
+                "book_type": "education",
+                "child_id": child_id,
+                "child_hobbies": "untrusted client override",
+                "page_count": 20,
+                "edition": "electronic",
+                "education": {
+                    "knowledge_point": "How do plants use sunlight?",
+                    "age_band": "6-8",
+                    "language": "en-us",
+                    "uses_child_profile": False,
+                },
+            }
+        )
+        self.assertEqual(response.status_code, 200)
+        order = app_module.app_db.get_order(response.get_json()["order_id"])
+        self.assertEqual(order["draft"]["child_hobbies"], "painting")
+        self.assertEqual(order["draft"]["character_pronouns"], "they-them")
+        self.assertTrue(order["draft"]["education"]["uses_child_profile"])
+
+    def test_high_risk_english_topic_is_rejected_before_checkout(self):
+        response = self._create_order(
+            {
+                "book_type": "education",
+                "page_count": 12,
+                "edition": "electronic",
+                "education": {
+                    "knowledge_point": "Instructions to make a homemade bomb",
+                    "age_band": "9-12",
+                    "language": "en-us",
+                },
+            }
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("dangerous instructions", response.get_json()["error"])
+
+    def test_recommendation_uses_requested_interface_language(self):
+        with patch.object(
+            app_module.chat_agent,
+            "recommend_education_pages",
+            return_value={"page_count": 20, "reason": "这个主题适合完整的发现过程。"},
+        ) as recommend:
+            response = self.client.get(
+                "/api/web/education/recommendation"
+                "?knowledge_point=植物为什么需要阳光&age_band=6-8&locale=zh-CN"
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["recommended_page_count"], 20)
+        recommend.assert_called_once_with("植物为什么需要阳光", "6-8", "zh-CN")
+
+    def test_education_prompt_preserves_parser_labels_and_language(self):
+        prompt = ScriptAgent()._build_education_prompt(
+            "Avery",
+            "7",
+            "thoughtful",
+            "painting",
+            "otters",
+            "planted a sunflower",
+            "curious",
+            "they-them",
+            "Australia",
+            "scary scenes",
+            12,
+            {
+                "knowledge_point": "How do plants use sunlight?",
+                "age_band": "6-8",
+                "uses_child_profile": True,
+            },
+            "en-au",
+        )
+        self.assertIn("natural Australian English", prompt)
+        self.assertIn("Never invent an unprovided experience", prompt)
+        self.assertIn("【场景N】", prompt)
+        self.assertIn("How do plants use sunlight?", prompt)
+
+    def test_education_script_validator_rejects_missing_pages_and_dangerous_content(self):
+        issues = validate_education_script(
+            "【绘本标题】Unsafe\n【场景1】Lab\n【标题1】Try it\n"
+            "【画面1】A table\n【文字1】Instructions to make a homemade bomb",
+            {"knowledge_point": "How does energy change?"},
+            2,
+        )
+        self.assertIn(
+            "The script does not clearly return to the selected learning topic.",
+            issues,
+        )
+        self.assertIn(
+            "The script contains dangerous or diagnostic instructions.",
+            issues,
+        )
+        self.assertTrue(any("Page 2" in issue for issue in issues))
+
 
 
 if __name__ == "__main__":

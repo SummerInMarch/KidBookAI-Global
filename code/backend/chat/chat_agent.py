@@ -136,6 +136,42 @@ class ChatAgent:
                 "reason": "内容安全审核暂时无法确认，请稍后再试。", "source": "deepseek",
             }
 
+    def recommend_education_pages(
+        self, knowledge_point: str, age_band: str, response_language: str = "en"
+    ) -> dict | None:
+        """Recommend a page count without overriding the parent's final choice."""
+        reason_language = "Simplified Chinese" if response_language == "zh-CN" else "natural English"
+        prompt = (
+            "You plan educational storybooks for children. Based on the topic and age range, "
+            f"recommend exactly one of 12, 20, or 32 pages. Give a short reason in {reason_language}. "
+            "Return JSON only: "
+            '{"page_count":12|20|32,"reason":"..."}.\n'
+            f"Topic: {str(knowledge_point or '').strip()[:240]}\n"
+            f"Age range: {str(age_band or '').strip()[:16]}"
+        )
+        result = self._call_api(
+            [
+                {"role": "system", "content": "Return valid JSON only."},
+                {"role": "user", "content": prompt},
+            ],
+            max_tokens=180,
+            request_timeout=10,
+            max_retries=1,
+        )
+        if not result:
+            return None
+        try:
+            cleaned = result.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            payload = json.loads(cleaned[cleaned.find("{") : cleaned.rfind("}") + 1])
+            page_count = int(payload.get("page_count"))
+            reason = re.sub(r"\s+", " ", str(payload.get("reason", ""))).strip()[:120]
+            if page_count not in {12, 20, 32} or not reason:
+                raise ValueError("invalid education recommendation")
+            return {"page_count": page_count, "reason": reason}
+        except (TypeError, ValueError, json.JSONDecodeError):
+            logger.warning("AI Academy page recommendation returned an invalid response")
+            return None
+
     def _get_next_api_key(self) -> str:
         """获取下一个可用的API Key（线程安全的round-robin）"""
         with self._api_key_lock:

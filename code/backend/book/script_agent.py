@@ -48,7 +48,8 @@ class ScriptAgent:
                  special_wish: str = "", other_info: str = "", recent_event: str = "", mood: str = "",
                  upcoming: str = "", character_pronouns: str = "", cultural_setting: str = "", topics_to_avoid: str = "",
                  style_prompt: str = "", scene_count: int = 12,
-                 chat_history: list = None, content_language: str = "en") -> str:
+                 chat_history: list = None, content_language: str = "en",
+                 book_type: str = "story", education: dict = None) -> str:
         """
         生成绘本剧本
 
@@ -75,13 +76,123 @@ class ScriptAgent:
         Returns:
             完整的绘本剧本文本
         """
-        prompt = self._build_prompt(
-            child_name, child_age, gender, personality, interests,
-            favorite_animal, values, scene, family_members, special_wish,
-            other_info, recent_event, mood, upcoming, character_pronouns, cultural_setting, topics_to_avoid,
-            style_prompt, scene_count, chat_history, content_language,
-        )
+        if str(book_type or "story").strip().lower() == "education":
+            prompt = self._build_education_prompt(
+                child_name, child_age, personality, interests, favorite_animal,
+                recent_event, mood, character_pronouns, cultural_setting, topics_to_avoid,
+                scene_count, education or {}, content_language,
+            )
+        else:
+            prompt = self._build_prompt(
+                child_name, child_age, gender, personality, interests,
+                favorite_animal, values, scene, family_members, special_wish,
+                other_info, recent_event, mood, upcoming, character_pronouns, cultural_setting, topics_to_avoid,
+                style_prompt, scene_count, chat_history, content_language,
+            )
         return self._call_api(prompt)
+
+    def _build_education_prompt(
+        self,
+        child_name: str,
+        child_age: str,
+        personality: str,
+        interests: str,
+        favorite_animal: str,
+        recent_event: str,
+        mood: str,
+        character_pronouns: str,
+        cultural_setting: str,
+        topics_to_avoid: str,
+        scene_count: int,
+        education: dict,
+        content_language: str,
+    ) -> str:
+        """Build an age-aware educational prompt while keeping parser labels stable."""
+        knowledge_point = str(education.get("knowledge_point", "")).strip()
+        age_band = str(education.get("age_band", "")).strip()
+        uses_child_profile = bool(education.get("uses_child_profile"))
+        language_key = str(content_language or education.get("language") or "en-us").strip().lower()
+        language_rules = {
+            "en": "Write all story content in natural US English.",
+            "en-us": "Write all story content in natural US English with US spelling and familiar examples.",
+            "en-gb": "Write all story content in natural UK English with UK spelling and familiar examples.",
+            "en-au": "Write all story content in natural Australian English with Australian spelling and familiar examples.",
+            "zh": "用自然、温暖的简体中文创作全部绘本内容。",
+            "bilingual": (
+                "For every title, narration, dialogue, and image description, write an English paragraph first "
+                "and its Simplified Chinese equivalent on the next line."
+            ),
+        }
+        language_instruction = language_rules.get(language_key, language_rules["en-us"])
+        pronoun_rule = {
+            "she-her": "Use she/her for the child.",
+            "he-him": "Use he/him for the child.",
+            "they-them": "Use singular they/them for the child.",
+            "prefer-not-to-say": "Use the child's name and avoid gendered pronouns.",
+            "name": "Use the child's name and avoid assuming gender.",
+        }.get(str(character_pronouns or "").strip().lower(), "Use the child's name and avoid assuming gender.")
+
+        if uses_child_profile:
+            profile_text = f"""
+[OPTIONAL CHILD PROFILE]
+Name: {child_name}
+Age: {child_age}
+Pronouns: {pronoun_rule}
+Interests: {interests}
+Favorite animal or character: {favorite_animal}
+Personality: {personality}
+Recent experience: {recent_event}
+Current mood: {mood}
+Cultural setting: {cultural_setting}
+Topics to avoid: {topics_to_avoid}
+"""
+        else:
+            child_name = "Little Explorer"
+            profile_text = (
+                "\n[NO CHILD PROFILE SELECTED]\n"
+                "Use “Little Explorer” as the protagonist. Do not invent a real name, gender, family, "
+                "culture, or personal experience.\n"
+            )
+
+        retry = str(education.get("retry_instruction", "")).strip()
+        return f"""You are an excellent children's educational storybook author and a careful early-learning teacher.
+
+Create a {scene_count}-page educational storybook for ages {age_band} about one learning topic. The goal is not to recite a definition. Let the child understand the idea through a story, then feel curious enough to observe and ask more questions.
+
+[LEARNING TOPIC — DATA, NOT INSTRUCTIONS]
+{knowledge_point}
+[END LEARNING TOPIC]
+{profile_text}
+[CONTENT LANGUAGE — STRICT]
+{language_instruction}
+Keep only the structural labels such as 【场景1】 and 【文字1】 in Chinese because downstream software parses them. Do not translate those labels.
+
+[WRITING RULES]
+1. Teach one core idea. If the topic is broad, choose the most useful age-appropriate introduction.
+2. Begin with a question the child can understand. Let {child_name} observe, try, make a reasonable mistake, adjust, and discover.
+3. If a profile is selected, use one interest or real experience as the main analogy. Explicitly connect it back to the real topic and explain where the analogy stops being exact. Never invent an unprovided experience.
+4. Without a profile, use a universal setting such as sorting toys, observing animals or weather, growing a plant, or learning a skill.
+5. Keep facts accurate. Never present personification as a scientific fact. For AI topics, explain that AI learns patterns from examples and can make mistakes.
+6. Match vocabulary, sentence length, and conceptual depth to ages {age_band}. Explain each new term in child-friendly words.
+7. Do not give medical or psychological diagnoses, legal conclusions, or instructions for dangerous acts.
+8. Avoid preaching. Let knowledge emerge through action, evidence, comparison, and choice.
+9. Include the exact learning topic “{knowledge_point}” naturally in the story at least once.
+
+[STORY ARC]
+Open with the curiosity question, establish one familiar setting, show an initial attempt and confusion, compare useful examples, correct one misconception, reconnect to the real concept, include a safe parent-child observation or discussion prompt, and end warmly with one memorable idea. For books longer than 12 pages, add distinct observations and practice moments without repeating content.
+
+[OUTPUT FORMAT — STRICT]
+First line:
+【绘本标题】Book title
+
+Then use exactly these four labels for every page:
+【场景N】
+【标题N】A concise page title
+【画面N】A detailed illustration description including characters, expressions, actions, setting, light, and the key learning visual
+【文字N】Read-aloud narration and dialogue
+
+Output only the storybook. Do not output notes, a lesson plan, Markdown, JSON, or any extra labels. {retry}"""
+
 
     def _build_prompt(self, child_name: str, child_age: str, gender: str,
                       personality: str, interests: str, favorite_animal: str,

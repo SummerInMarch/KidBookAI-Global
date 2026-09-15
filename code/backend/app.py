@@ -46,6 +46,12 @@ from core import (
 )
 from book import BookGenerationService, BookNarrationService, BookReaderError, BookReaderService
 from book.creation_contract import normalize_creation_story_fields
+from book.education import (
+    EducationSafetyError,
+    fallback_page_recommendation,
+    normalize_education_config,
+    review_education_draft,
+)
 from core import PhotoModerationService
 from core import BookRetentionService, GenerationQueue, TaskRecoveryMonitor, HealthChecker, JsonLogFormatter, OperationsMonitor, PrivacyRetentionMonitor, PrivacyRetentionService, RequestMetrics, RequestRateLimiter
 from core.redaction import RedactingFormatter, redact_exception
@@ -151,6 +157,31 @@ def _guard_csrf():
 
 
 app.jinja_env.globals["csrf_token"] = _csrf_token
+_RETIRED_PRINT_FEATURE_PREFIXES = (
+    "/api/web/shipping/",
+    "/api/web/user/addresses",
+    "/api/miniapp/shipping/",
+    "/api/miniapp/addresses",
+    "/api/admin/config/print",
+    "/api/admin/print-shops",
+    "/internal/admin/print-shops",
+    "/factory/",
+    "/legal/shipping",
+)
+
+
+@app.before_request
+def _retire_printed_book_features():
+    """Keep legacy records while disabling printed-book operations."""
+    path = request.path
+    retired_order_action = re.fullmatch(
+        r"/api/admin/orders/\d+/(?:print-shop|tracking)", path
+    )
+    if path.startswith(_RETIRED_PRINT_FEATURE_PREFIXES) or retired_order_action:
+        return jsonify({"success": False, "error": "Only digital storybooks are available."}), 410
+    return None
+
+
 
 _BRAND_LOGO_HTML = """
 <a class="brand-corner-logo" href="https://samoyeai.com" aria-label="访问萨摩智能官网">
@@ -297,6 +328,21 @@ def _review_creation_content(fields: dict, source: str):
         "risk_level": review.get("risk_level", "medium"),
         "category": review.get("category", "other"),
     }), status
+
+
+def _review_web_education_order(education: dict, child: dict | None) -> tuple[dict, dict, str]:
+    """Run the shared AI Academy safety gate before creating a web order."""
+    try:
+        result = review_education_draft(education, child, chat_agent.review_draft_content)
+    except EducationSafetyError as exc:
+        logger.warning(
+            "education safety rejected channel=web reference_id=%s",
+            exc.reference_id or "none",
+        )
+        raise
+    logger.info("education safety approved channel=web reference_id=%s", result[2])
+    return result
+
 
 
 def _record_child_photo_consent() -> None:
@@ -954,6 +1000,70 @@ def community_page():
     return _render_index_page("community")
 
 
+@app.route('/academy', methods=['GET'])
+def academy_page():
+    """Serve the AI Academy at an addressable URL."""
+    return _render_index_page("academy")
+
+
+@app.route('/api/web/education/recommendation', methods=['GET'])
+def web_education_recommendation():
+    """Return an advisory page count while keeping the parent's choice authoritative."""
+    try:
+        knowledge_point = str(request.args.get("knowledge_point", "") or "").strip()
+        age_band = str(request.args.get("age_band", "") or "").strip()
+        locale = "zh-CN" if request.args.get("locale") == "zh-CN" else "en"
+        normalized = normalize_education_config(
+            {
+                "knowledge_point": knowledge_point,
+                "age_band": age_band,
+                "language": "en-us",
+            }
+        )
+        recommendation = chat_agent.recommend_education_pages(
+            normalized["knowledge_point"], normalized["age_band"], locale
+        )
+        if recommendation:
+            return jsonify(
+                {
+                    "success": True,
+                    "available": True,
+                    "recommended_page_count": recommendation["page_count"],
+                    "reason": recommendation["reason"],
+                }
+            )
+        page_count, reason = fallback_page_recommendation(
+            normalized["knowledge_point"], normalized["age_band"]
+        )
+        if locale == "zh-CN":
+            reason = {
+                12: "这个问题适合从一本聚焦的 12 页小故事开始。",
+                20: "这个主题适合用 20 页呈现一次完整的发现过程。",
+                32: "这个主题适合加入更多观察、比较和思考，建议使用 32 页。",
+            }[page_count]
+        return jsonify(
+            {
+                "success": True,
+                "available": False,
+                "recommended_page_count": page_count,
+                "reason": reason,
+            }
+        )
+    except EducationSafetyError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        logger.warning("AI Academy page recommendation unavailable", exc_info=True)
+        return jsonify(
+            {
+                "success": True,
+                "available": False,
+                "recommended_page_count": 12,
+                "reason": "A focused 12-page story is a good starting point for this question.",
+            }
+        )
+
+
+
 @app.route('/orders', methods=['GET'])
 def orders_page():
     """Serve the order section at its own URL."""
@@ -1430,9 +1540,9 @@ def api_create_order():
         external_user_id = data.get("external_user_id", "")
         page_count = int(data.get("page_count", 12))
         edition = str(data.get("edition", "electronic"))
-        if edition not in ("electronic", "physical"):
-            edition = "electronic"
-        binding_type = str(data.get("binding_type", "") or "").strip().lower()
+        if edition != "electronic":
+            return jsonify({"success": False, "error": "Only digital storybooks are available."}), 400
+        binding_type = ""
         if not external_user_id:
             return jsonify({"success": False, "error": "external_user_id required"}), 400
         order_id = book_service.create_pending_order(
@@ -2035,7 +2145,7 @@ def web_upload():
 
 @app.route('/api/web/generate', methods=['POST'])
 def web_generate():
-    """Create a USD PayPal order for a web storybook; payment webhook starts generation."""
+    """Create a USD PayPal storybook order; payment completion starts generation."""
     try:
         if GLOBAL_FREE_BETA:
             return jsonify({"success": False, "error": "Free beta must be disabled before PayPal sales are available."}), 503
@@ -2065,35 +2175,84 @@ def web_generate():
                     return value
             return ""
 
-        child_name = submitted_value("child_name")
-        child_age = submitted_value("child_age")
-        child_gender = submitted_value("child_gender")  # Legacy field retained for existing drafts.
-        character_pronouns = submitted_value("character_pronouns") or "name"
+        book_type = str(data.get("book_type", "story") or "story").strip().lower()
+        if book_type not in {"story", "education"}:
+            return jsonify({"success": False, "error": "Invalid storybook type."}), 400
+
+        education = None
+        safe_profile = {}
+        selected_child_id = None
+        safety_reference_id = ""
         language_aliases = {"en": "en-us", "en_us": "en-us", "en-gb": "en-gb", "en-au": "en-au", "zh-cn": "zh"}
-        book_language = language_aliases.get(submitted_value("book_language").lower(), submitted_value("book_language").lower() or "en-us")
-        valid_age_ranges = {"0-2", "3-4", "5-7", "8-10", "11-12"}
-        valid_pronouns = {"she-her", "he-him", "they-them", "name", "prefer-not-to-say"}
         valid_languages = {"en-us", "en-gb", "en-au", "zh", "bilingual"}
-        legacy_age_pattern = r"[0-9]{1,2}(?:\s*岁|\s*(?:years?|yrs?)(?:\s*old)?)?"
-        if not child_name or not child_age:
-            return jsonify({"success": False, "error": "Please provide the child's name and age range."}), 400
-        if len(child_name) > 80 or (child_age not in valid_age_ranges and not re.fullmatch(legacy_age_pattern, child_age, re.IGNORECASE)):
-            return jsonify({"success": False, "error": "Please provide a valid child name and age range."}), 400
-        if character_pronouns not in valid_pronouns:
-            return jsonify({"success": False, "error": "Please select a valid character pronoun option."}), 400
-        if book_language not in valid_languages:
-            return jsonify({"success": False, "error": "Please select a valid book language."}), 400
-        blocked = _review_creation_content(data, source="form")
-        if blocked:
-            return blocked
+
+        if book_type == "education":
+            raw_child_id = data.get("child_id")
+            child_for_review = None
+            if raw_child_id not in (None, ""):
+                try:
+                    selected_child_id = int(raw_child_id)
+                except (TypeError, ValueError):
+                    return jsonify({"success": False, "error": "Invalid child profile."}), 400
+                child = app_db.get_child_for_user(selected_child_id, user_id)
+                if not child:
+                    return jsonify({"success": False, "error": "This child profile is unavailable."}), 403
+                child_profile = child.get("profile")
+                if child_profile is None:
+                    try:
+                        child_profile = json.loads(child.get("profile_json") or "{}")
+                    except (TypeError, ValueError):
+                        child_profile = {}
+                child_for_review = {
+                    "name": child.get("name"),
+                    "age": child.get("age"),
+                    "gender": child.get("gender"),
+                    "profile": child_profile if isinstance(child_profile, dict) else {},
+                }
+            try:
+                education, safe_profile, safety_reference_id = _review_web_education_order(
+                    data.get("education"), child_for_review
+                )
+            except EducationSafetyError as exc:
+                body = {"success": False, "error": str(exc)}
+                if exc.reference_id:
+                    body["reference_id"] = exc.reference_id
+                return jsonify(body), 503 if exc.reference_id else 400
+            child_name = safe_profile.get("name", "") if selected_child_id else ""
+            child_age = safe_profile.get("age", "") if selected_child_id else ""
+            child_gender = safe_profile.get("gender", "") if selected_child_id else ""
+            character_pronouns = safe_profile.get("character_pronouns", "") or "name"
+            book_language = education["language"]
+        else:
+            child_name = submitted_value("child_name")
+            child_age = submitted_value("child_age")
+            child_gender = submitted_value("child_gender")  # Retained for legacy drafts.
+            character_pronouns = submitted_value("character_pronouns") or "name"
+            raw_language = submitted_value("book_language").lower()
+            book_language = language_aliases.get(raw_language, raw_language or "en-us")
+            valid_age_ranges = {"0-2", "3-4", "5-7", "8-10", "11-12"}
+            valid_pronouns = {"she-her", "he-him", "they-them", "name", "prefer-not-to-say"}
+            legacy_age_pattern = r"[0-9]{1,2}(?:\s*岁|\s*(?:years?|yrs?)(?:\s*old)?)?"
+            if not child_name or not child_age:
+                return jsonify({"success": False, "error": "Please provide the child's name and age range."}), 400
+            if len(child_name) > 80 or (
+                child_age not in valid_age_ranges
+                and not re.fullmatch(legacy_age_pattern, child_age, re.IGNORECASE)
+            ):
+                return jsonify({"success": False, "error": "Please provide a valid child name and age range."}), 400
+            if character_pronouns not in valid_pronouns:
+                return jsonify({"success": False, "error": "Please select a valid character pronoun option."}), 400
+            if book_language not in valid_languages:
+                return jsonify({"success": False, "error": "Please select a valid book language."}), 400
+            blocked = _review_creation_content(data, source="form")
+            if blocked:
+                return blocked
 
         page_count = int(data.get("page_count", 12))
         edition = str(data.get("edition", "electronic"))
-        if edition not in {"electronic", "physical"}:
-            return jsonify({"success": False, "error": "Invalid edition."}), 400
-        binding_type = str(data.get("binding_type", "") or "").strip().lower()
-        if edition == "physical" and not binding_type:
-            return jsonify({"success": False, "error": "Please select a binding type."}), 400
+        if edition != "electronic":
+            return jsonify({"success": False, "error": "Only digital storybooks are available."}), 400
+        binding_type = ""
         try:
             price = get_book_price(page_count, edition=edition, binding_type=binding_type)
         except ValueError as exc:
@@ -2110,20 +2269,32 @@ def web_generate():
             if not shipping_address:
                 return jsonify({"success": False, "error": "Please add a shipping address before ordering a printed book."}), 400
 
-        raw_story_fields = {
-            "other_info": submitted_value("other_info"),
-            "child_personality": submitted_value("child_personality", "personality"),
-            "child_hobbies": submitted_value("child_hobbies", "hobbies"),
-            "recent_experience": submitted_value("recent_experience"),
-            "mood": submitted_value("mood"),
-            "upcoming": submitted_value("upcoming"),
-            "story_theme": submitted_value("story_theme"),
-            "favorite_animal": submitted_value("favorite_animal"),
-            "family_members": submitted_value("family_members"),
-            "special_wish": submitted_value("special_wish"),
-            "cultural_setting": submitted_value("cultural_setting"),
-            "topics_to_avoid": submitted_value("topics_to_avoid"),
-        }
+        if book_type == "education":
+            raw_story_fields = {
+                "child_personality": safe_profile.get("personality", ""),
+                "child_hobbies": safe_profile.get("hobbies", ""),
+                "favorite_animal": safe_profile.get("favorite_animal", ""),
+                "recent_experience": safe_profile.get("recent_experience", ""),
+                "mood": safe_profile.get("mood", ""),
+                "story_theme": safe_profile.get("story_theme", ""),
+                "cultural_setting": safe_profile.get("cultural_setting", ""),
+                "topics_to_avoid": safe_profile.get("topics_to_avoid", ""),
+            }
+        else:
+            raw_story_fields = {
+                "other_info": submitted_value("other_info"),
+                "child_personality": submitted_value("child_personality", "personality"),
+                "child_hobbies": submitted_value("child_hobbies", "hobbies"),
+                "recent_experience": submitted_value("recent_experience"),
+                "mood": submitted_value("mood"),
+                "upcoming": submitted_value("upcoming"),
+                "story_theme": submitted_value("story_theme"),
+                "favorite_animal": submitted_value("favorite_animal"),
+                "family_members": submitted_value("family_members"),
+                "special_wish": submitted_value("special_wish"),
+                "cultural_setting": submitted_value("cultural_setting"),
+                "topics_to_avoid": submitted_value("topics_to_avoid"),
+            }
         story_field_limits = {
             "other_info": 500, "child_personality": 300, "child_hobbies": 300,
             "favorite_animal": 120, "recent_experience": 800, "mood": 200,
@@ -2135,6 +2306,7 @@ def web_generate():
                 return jsonify({"success": False, "error": f"{field.replace('_', ' ')} is too long."}), 400
         story_fields = normalize_creation_story_fields(raw_story_fields)
         draft = {
+            "book_type": book_type,
             "title_source": "deepseek",
             "child_name": child_name,
             "child_age": child_age,
@@ -2142,19 +2314,31 @@ def web_generate():
             "character_pronouns": character_pronouns,
             "book_language": book_language,
             **story_fields,
-            "photo_paths": chat_context.get("photo_paths", [])[:2],
-            "photo_ids": [item["photo_id"] for item in chat_agent.get_photo_references(chat_session_id)] if chat_session_id else [],
-            "chat_session_id": chat_session_id,
+            "photo_paths": chat_context.get("photo_paths", [])[:2] if book_type == "story" else [],
+            "photo_ids": (
+                [item["photo_id"] for item in chat_agent.get_photo_references(chat_session_id)]
+                if chat_session_id and book_type == "story"
+                else []
+            ),
+            "chat_session_id": chat_session_id if book_type == "story" else "",
             "source": "web",
             "edition": edition,
             "binding_type": binding_type,
         }
-        child_id = app_db.upsert_child(
-            user_id, name=child_name, age=child_age, gender=child_gender,
-            profile=app_db._child_history_profile(draft),
-        )
+        if education:
+            education["uses_child_profile"] = selected_child_id is not None
+            draft["education"] = education
+        child_id = selected_child_id
+        if book_type == "story":
+            child_id = app_db.upsert_child(
+                user_id,
+                name=child_name,
+                age=child_age,
+                gender=child_gender,
+                profile=app_db._child_history_profile(draft),
+            )
         draft["child_id"] = child_id
-        if chat_session_id and draft["photo_paths"]:
+        if book_type == "story" and chat_session_id and draft["photo_paths"]:
             _save_web_child_cartoon_avatar(user_id, child_id, chat_session_id, draft["photo_paths"])
         if shipping_address:
             draft["shipping_address"] = shipping_address
@@ -2165,9 +2349,15 @@ def web_generate():
             "payment_provider": "paypal",
             "payment_mode": "paypal_redirect",
             "currency": "USD",
-            "shipping_method": "sf_express_freight_collect" if edition == "physical" else "not_applicable",
+            "shipping_method": "not_applicable",
             "shipping_charge_in_paypal_cents": 0,
         }
+        if education:
+            metadata["education_recommendation"] = {
+                "page_count": education.get("recommended_page_count"),
+                "reason": education.get("recommendation_reason", ""),
+                "safety_reference_id": safety_reference_id,
+            }
         if binding_type:
             metadata["binding_type"] = binding_type
         if shipping_address:
@@ -2214,7 +2404,6 @@ def web_generate():
             "amount_cents": order["amount_cents"],
             "currency": "USD",
             "payment_provider": "paypal",
-            "shipping": "SF Express freight collect" if edition == "physical" else "",
             "payment": _payment_payload(link),
         })
     except (ValueError, RuntimeError) as exc:
@@ -2671,7 +2860,10 @@ def web_orders():
         return jsonify({"success": False, "orders": []})
     try:
         all_orders = app_db.list_orders(limit=200)
-        user_orders = [o for o in all_orders if int(o.get("user_id", 0)) == user_id]
+        user_orders = [
+            o for o in all_orders
+            if int(o.get("user_id", 0)) == user_id and o.get("edition") == "electronic"
+        ]
         for order in user_orders:
             metadata = order.get("metadata") or {}
             if "shipping_quote" in metadata:
@@ -2709,6 +2901,10 @@ def web_retry_task(task_id):
             return jsonify({"success": False, "error": "任务不属于当前用户"}), 404
         if task.get("status") not in {"failed", "needs_manual_review"}:
             return jsonify({"success": False, "error": "当前任务无需重试"}), 400
+        if task.get("order_id"):
+            order = app_db.get_order(int(task["order_id"]))
+            if order and order.get("edition") != "electronic":
+                return jsonify({"success": False, "error": "Only digital storybooks are available."}), 410
 
         # 通过队列重新入队（recovery=True 触发失败重试），避免在 Web 进程内直接起长任务线程；
         # 生产 RQ 模式下由独立 Worker 执行，thread 模式下仍走统一队列，保留去重与租约。
@@ -2724,6 +2920,55 @@ def web_retry_task(task_id):
 def _is_web_book_expired(task: dict, user_id: int) -> bool:
     """Only explicit quota cleanup makes a saved book unavailable."""
     return task.get("status") == "expired"
+
+
+@app.route('/api/web/children', methods=['GET'])
+def web_children():
+    """Return safe child-profile summaries for optional Academy personalization."""
+    user_id = session.get("web_user_id")
+    if not user_id:
+        return jsonify({"success": False, "error": "Please sign in.", "children": []}), 401
+    try:
+        from sqlalchemy import select
+        from core.datastore import Child
+
+        with app_db.session_scope() as db_session:
+            rows = db_session.scalars(
+                select(Child)
+                .where(Child.user_id == int(user_id), Child.status == "active")
+                .order_by(Child.id.asc())
+            ).all()
+            children = []
+            for row in rows:
+                try:
+                    profile = json.loads(row.profile_json or "{}")
+                except (TypeError, ValueError):
+                    profile = {}
+                profile = profile if isinstance(profile, dict) else {}
+                children.append(
+                    {
+                        "id": row.id,
+                        "name": row.name or "",
+                        "age": row.age or "",
+                        "profile": {
+                            key: str(profile.get(key, "") or "").strip()
+                            for key in (
+                                "personality",
+                                "hobbies",
+                                "favorite_animal",
+                                "recent_experience",
+                                "mood",
+                                "story_theme",
+                            )
+                        },
+                    }
+                )
+        return jsonify({"success": True, "children": children})
+    except Exception:
+        logger.exception("Unable to load web child profiles")
+        return jsonify(
+            {"success": False, "error": "Child profiles are temporarily unavailable.", "children": []}
+        ), 500
 
 
 @app.route('/api/web/books', methods=['GET'])
@@ -2765,6 +3010,7 @@ def web_books():
                 int(order.get("user_id", 0)) != int(user_id)
                 or order.get("status") != "pending_payment"
                 or order.get("product_code") != "book_generation"
+                or order.get("edition") != "electronic"
             ):
                 continue
             draft = order.get("draft") or {}
@@ -4658,7 +4904,6 @@ def web_user_me():
         info["email"] = app_db.get_user_identity_value(int(user_id), "email")
         info["has_password"] = bool(profile.get("password_hash"))
         info["avatar"] = profile.get("avatar", "")
-        info["shipping_addresses"] = _profile_addresses(profile)
         info["is_guest"] = not info["has_password"] and not info["phone"]
         if info["has_password"]:
             info["account"] = app_db.get_user_account_id(int(user_id)) or info["display_name"]
@@ -5100,22 +5345,18 @@ def web_calc_price():
     try:
         pc = int(request.args.get("page_count", 12))
         edition = request.args.get("edition", "electronic")
-        if edition not in ("electronic", "physical"):
-            edition = "electronic"
+        if edition != "electronic":
+            return jsonify({"success": False, "error": "Only digital storybooks are available."}), 400
         binding_type = str(request.args.get("binding_type", "") or "").strip().lower()
         if edition == "physical" and not binding_type:
             raise ValueError("请选择装订方式：无线精装或蝴蝶对裱")
         price = get_book_price(pc, edition=edition, binding_type=binding_type)
-        physical_binding = binding_type or ("wireless" if pc >= 20 else "")
-        physical = get_book_price(pc, edition="physical", binding_type=physical_binding)
-        electronic = get_book_price(pc, edition="electronic")
         return jsonify({
             "success": True,
             "page_count": price.page_count,
             "amount_cents": price.amount_cents,
             "edition": edition,
-            "physical_amount_cents": physical.amount_cents,
-            "electronic_amount_cents": electronic.amount_cents,
+            "electronic_amount_cents": price.amount_cents,
         })
     except ValueError as e:
         return jsonify({"success": False, "error": str(e)}), 400

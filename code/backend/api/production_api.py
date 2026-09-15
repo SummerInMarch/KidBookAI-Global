@@ -291,13 +291,18 @@ def create_production_blueprint(
         if state == "awaiting_page_count":
             match = re.search(r"(?<!\d)(12|20|32|3[3-9]|4\d|50)(?!\d)", normalized)
             if not match:
-                reply = "请选择页数和版本：12页（电子19.9/实物109.9）、20页（电子29.9/实物159.9）、32页（电子39.9），或输入33至50页。电子版32页以上每增加1页加1元；纸质版沿用原有定价。直接输入页数默认电子版；需要实物请同时回复“实物”。"
+                reply = "请选择电子绘本页数：12页、20页、32页，或输入33至50页。32页以上每增加1页加1元。"
                 wecom.send_text(external_user_id, reply, open_kfid)
                 db.add_chat_message(user_id, "wecom", session_id, "assistant", reply)
                 return {"state": state, "reply": reply}
 
             pages = int(match.group(1))
-            edition = "physical" if re.search(r"实物|纸质|印刷|邮寄|快递", normalized) else "electronic"
+            if re.search(r"实物|纸质|印刷|邮寄|快递", normalized):
+                reply = "当前仅提供电子绘本，请只回复页数继续下单。"
+                wecom.send_text(external_user_id, reply, open_kfid)
+                db.add_chat_message(user_id, "wecom", session_id, "assistant", reply)
+                return {"state": state, "reply": reply}
+            edition = "electronic"
             price = get_book_price(pages, edition=edition)
             draft = dict(context.get("collected_info") or {})
             draft["edition"] = edition
@@ -318,8 +323,7 @@ def create_production_blueprint(
             payment = payments.create_h5_payment(order, client_ip or "127.0.0.1")
             context.update({"order_id": order_id, "payment_url": payment.payment_url})
             db.update_chat_session("wecom", session_id, state="pending_payment", context=context)
-            edition_desc = "实物版+电子版，已含运费" if edition == "physical" else "电子版"
-            reply = f"已确认{pages}页{edition_desc}，价格{price.amount_cents / 100:.2f}元。页数和版本支付后不能修改，请点击支付：{payment.payment_url}"
+            reply = f"已确认{pages}页电子绘本，价格{price.amount_cents / 100:.2f}元。页数支付后不能修改，请点击支付：{payment.payment_url}"
             wecom.send_text(external_user_id, reply, open_kfid)
             db.add_chat_message(user_id, "wecom", session_id, "assistant", reply)
             return {"state": "pending_payment", "reply": reply, "order_id": order_id}
@@ -347,7 +351,7 @@ def create_production_blueprint(
         context["can_generate"] = bool(result.get("can_generate"))
         next_state = "awaiting_page_count" if result.get("can_generate") else "collecting"
         if next_state == "awaiting_page_count":
-            reply += "\n\n请选择页数和版本：12页（电子19.9/实物109.9）、20页（电子29.9/实物159.9）、32页（电子39.9）；电子版32页以上每增加1页加1元，纸质版沿用原有定价。直接输入页数默认电子版，需要实物请同时回复“实物”。"
+            reply += "\n\n请选择电子绘本页数：12页、20页、32页，或输入33至50页。32页以上每增加1页加1元。"
         db.update_chat_session("wecom", session_id, state=next_state, context=context)
         db.add_chat_message(user_id, "wecom", session_id, "assistant", reply)
         wecom.send_text(external_user_id, reply, open_kfid)
@@ -877,7 +881,6 @@ def create_production_blueprint(
             selected_view=selected_view,
             date_error=date_error,
             alerts=db.list_admin_alerts("", 50),
-            print_shops=db.list_print_shops(active_only=True),
         )
 
     @bp.get("/internal/admin/voice-clone")
@@ -908,6 +911,9 @@ def create_production_blueprint(
     @bp.post("/internal/admin/orders/<int:order_id>/retry")
     @admin_required
     def admin_retry(order_id: int):
+        order = db.get_order(order_id)
+        if order and order.get("edition") != "electronic":
+            return jsonify({"success": False, "error": "Only digital storybooks are available."}), 410
         task = db.get_book_task_by_order(order_id)
         if not task:
             return jsonify({"success": False, "error": "订单没有生成任务"}), 404

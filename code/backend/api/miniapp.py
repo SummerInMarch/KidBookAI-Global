@@ -1,4 +1,4 @@
-﻿# src/api/miniapp.py
+# src/api/miniapp.py
 # 微信小程序专用 API（第五阶段）
 # ===================================================
 # 说明：所有新增接口在此文件中实现，不修改已有 API。
@@ -2032,11 +2032,9 @@ def create_miniapp_blueprint(
         except (TypeError, ValueError):
             return jsonify({"error": "页数必须是数字"}), 400
         edition = str(data.get("edition", "electronic"))
-        if edition not in ("electronic", "physical"):
-            edition = "electronic"
-        binding_type = str(data.get("binding_type", "") or "").strip().lower()
-        if edition == "physical" and not binding_type:
-            return jsonify({"error": "请选择装订方式：普通胶装或蝴蝶精装"}), 400
+        if edition != "electronic":
+            return jsonify({"error": "Only digital storybooks are available."}), 400
+        binding_type = ""
         child_id = data.get("child_id")
         photo_paths = []
         child_profile = {}
@@ -2228,7 +2226,9 @@ def create_miniapp_blueprint(
         from core.datastore import Order
         with db.session_scope() as session:
             rows = session.scalars(
-                select(Order).where(Order.user_id == _user_id).order_by(Order.created_at.desc())
+                select(Order)
+                .where(Order.user_id == _user_id, Order.edition == "electronic")
+                .order_by(Order.created_at.desc())
             ).all()
             orders = [db._as_dict(row) for row in rows]
         return jsonify({"orders": [_order_view(order, _user_id) for order in orders]})

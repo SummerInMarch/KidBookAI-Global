@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from book import ScriptAgent, StoryboardAgent, ImageAgent
 from book import PDFGenerator
 from config import BASE_DIR, DATA_DIR
+from book.education import validate_education_script
 
 
 def _load_checkpoint(path: str) -> dict:
@@ -328,6 +329,8 @@ def generate_book(
     generate_pdf: bool = True,
     auto_generate_title: bool = False,
     content_language: str = "en",
+    book_type: str = "story",
+    education: dict = None,
 ) -> str:
     """
     生成绘本的完整流程
@@ -365,7 +368,7 @@ def generate_book(
     from config import BASE_DIR
 
     # 如果没有 child_name，从 chat_history 中让 AI 不需要也能正常工作，目录名用 task_id
-    display_name = child_name if child_name else "宝贝"
+    display_name = child_name or ("Little Explorer" if book_type == "education" else "宝贝")
     final_book_title = str(book_title or "").strip()
     _update_web_progress(task_id, 2, "🔧 正在初始化...", child_name=display_name)
 
@@ -401,7 +404,10 @@ def generate_book(
             "prepared_ref_image_paths": prepared_ref_image_paths,
             "recent_event": recent_event,
             "mood": mood,
-            "upcoming": upcoming
+            "upcoming": upcoming,
+            "book_type": book_type,
+            "education": education or {},
+            "content_language": content_language,
         },
         "script": "",
         "pages": [],
@@ -621,7 +627,48 @@ def generate_book(
             scene_count=scene_count,
             chat_history=chat_history,
             content_language=content_language,
+            book_type=book_type,
+            education=education,
         )
+    if book_type == "education":
+        issues = validate_education_script(script, education or {}, scene_count)
+        if issues:
+            retry_config = {
+                **(education or {}),
+                "retry_instruction": (
+                    "The previous draft failed the child-safety or structure check. "
+                    "Include every required page, stay focused on the learning topic, and output only the storybook."
+                ),
+            }
+            script = script_agent.generate(
+                child_name=child_name,
+                child_age=child_age,
+                gender=gender,
+                personality=personality,
+                interests=interests,
+                favorite_animal=favorite_animal,
+                values=values,
+                scene=scene,
+                family_members=family_members,
+                special_wish=special_wish,
+                other_info=other_info,
+                recent_event=recent_event,
+                mood=mood,
+                upcoming=upcoming,
+                character_pronouns=character_pronouns,
+                cultural_setting=cultural_setting,
+                topics_to_avoid=topics_to_avoid,
+                style_prompt=style_prompt,
+                scene_count=scene_count,
+                chat_history=chat_history,
+                content_language=content_language,
+                book_type=book_type,
+                education=retry_config,
+            )
+            issues = validate_education_script(script, education or {}, scene_count)
+            if issues:
+                raise ValueError(f"Educational storybook validation failed: {'; '.join(issues[:3])}")
+
     
     if not script:
         print("❌ 剧本生成失败")

@@ -73,14 +73,14 @@ def get_electronic_price(page_count: int) -> BookPrice:
 
 
 def get_book_price(page_count: int, edition: str = "electronic", binding_type: str = "") -> BookPrice:
-    """Return an authoritative USD price; client-side amounts are never trusted."""
-    if edition == "physical":
-        return get_physical_price(page_count, binding_type=binding_type)
+    """Return the authoritative electronic-book price."""
+    if edition != "electronic":
+        raise ValueError("Only digital storybooks are available.")
     return get_electronic_price(page_count)
 
 
 def list_book_prices() -> List[dict]:
-    """List public USD prices for the web checkout."""
+    """List public USD prices for electronic-book checkout."""
     result = []
     for pages in [12, 20, 32]:
         electronic = get_electronic_price(pages)
@@ -91,24 +91,13 @@ def list_book_prices() -> List[dict]:
             "label": f"{pages} pages",
             "currency": "USD",
         }
-        if pages >= 20:
-            item["binding_prices"] = {
-                key: get_physical_price(pages, binding_type=key).amount_cents
-                for key in NEW_PHYSICAL_BINDING_PRICES
-            }
-            item["physical_shipping_collect"] = True
         result.append(item)
     result.append({
         "page_count_min": 33,
         "page_count_max": 50,
         "electronic_base_amount_cents": ELECTRONIC_CUSTOM_BASE_CENTS,
         "electronic_extra_per_page_cents": ELECTRONIC_CUSTOM_EXTRA_PER_PAGE_CENTS,
-        "binding_prices": {
-            key: {"base_amount_cents": value["base_32"], "extra_per_page_cents": value["extra"]}
-            for key, value in NEW_PHYSICAL_BINDING_PRICES.items()
-        },
         "label": "33-50 pages",
         "currency": "USD",
-        "physical_shipping_collect": True,
     })
     return result
