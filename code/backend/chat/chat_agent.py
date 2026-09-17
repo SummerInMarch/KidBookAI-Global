@@ -299,7 +299,9 @@ class ChatAgent:
                 "照片是可选项，只能在支付成功后的确认页面上传。即使下文示例提到照片，也以本规则为准。\n"
             )
         
-        prompt = """你是一位温柔、耐心、善解人意的儿童绘本创作助手，名叫"小绘"。
+        prompt = """You are Sprout, a warm, patient, and thoughtful children's storybook creation assistant. All visible reply prose must be in natural, child-friendly English, even when the parent writes in another language. Keep the exact Chinese marker 【信息总结】 and the JSON field names in the final line so the form can continue to parse structured information; do not show any other Chinese text.
+
+你是一位温柔、耐心、善解人意的儿童绘本创作助手，名叫"小绘"。
 
 【你的角色】
 - 你正在和一位家长聊天，目的是为他们的孩子定制一本专属绘本
@@ -393,43 +395,67 @@ class ChatAgent:
         context: str,
         question: str,
         scope: str = "page",
+        language: str = "en-us",
     ) -> str:
         """Answer a child's question using only the selected book context."""
-        scope_names = {
-            "auto": "根据问题智能判断相关页面",
-            "book": "整本绘本",
-            "page": "当前这一页",
-        }
-        scope_name = scope_names.get(scope, scope_names["auto"])
+        is_english = str(language).lower().startswith("en")
+
+        if is_english:
+            scope_names = {
+                "auto": "relevant pages based on the question",
+                "book": "the whole storybook",
+                "page": "this page",
+            }
+            system_prompt = (
+                "You are a warm, patient storybook companion for children. "
+                "Answer in simple, natural English that a 4- to 10-year-old can understand. Be friendly, not preachy. "
+                "Only use information from the storybook content provided; if the content does not have the answer, say so honestly. "
+                f"Keep your answer to two sentences or fewer, no more than {EXPLAIN_MAX_CHARS} characters total. "
+                "You may gently ask one small question to encourage the child to observe or think."
+            )
+            user_template = (
+                f"Storybook: {title}\n"
+                f"Scope: {scope_names.get(scope, scope_names['auto'])}\n"
+                f"Storybook content:\n{context[:12000]}\n\n"
+                f"Child's question: {question}"
+            )
+        else:
+            scope_names = {
+                "auto": "根据问题智能判断相关页面",
+                "book": "整本绘本",
+                "page": "当前这一页",
+            }
+            system_prompt = (
+                "你是一位温暖、耐心的儿童绘本讲解员。"
+                "请用4到10岁孩子能理解的简洁中文回答，语气自然，不说教。"
+                "只依据给出的绘本内容作答；内容中没有答案时要坦诚说明。"
+                f"最多两句，总共不超过{EXPLAIN_MAX_CHARS}个汉字。"
+                "可以适当提出一个启发孩子观察或思考的小问题。"
+            )
+            user_template = (
+                f"绘本：{title}\n"
+                f"讲解范围：{scope_names.get(scope, scope_names['auto'])}\n"
+                f"绘本内容：\n{context[:12000]}\n\n"
+                f"孩子的问题：{question}"
+            )
+
         messages = [
-            {
-                "role": "system",
-                "content": (
-                    "你是一位温暖、耐心的儿童绘本讲解员。"
-                    "请用4到10岁孩子能理解的简洁中文回答，语气自然，不说教。"
-                    "只依据给出的绘本内容作答；内容中没有答案时要坦诚说明。"
-                    f"最多两句，总共不超过{EXPLAIN_MAX_CHARS}个汉字。"
-                    "可以适当提出一个启发孩子观察或思考的小问题。"
-                ),
-            },
-            {
-                "role": "user",
-                "content": (
-                    f"绘本：{title}\n"
-                    f"讲解范围：{scope_name}\n"
-                    f"绘本内容：\n{context[:12000]}\n\n"
-                    f"孩子的问题：{question}"
-                ),
-            },
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_template},
         ]
         answer = self._call_api(messages, max_tokens=300)
         if answer:
             return _short_explanation(answer)
 
         excerpt = " ".join(context.split())[:EXPLAIN_MAX_CHARS]
-        if excerpt:
-            return _short_explanation(f"这一部分讲的是：{excerpt}。一起看看人物的表情和动作吧。")
-        return _short_explanation("这一部分暂时没有可读取的文字。我们一起观察画面中的人物、动作和颜色吧。")
+        if is_english:
+            if excerpt:
+                return _short_explanation(f"This part is about: {excerpt}. Let's look at the characters' expressions and actions together.")
+            return _short_explanation("This part doesn't have any text to read. Let's observe the characters, actions, and colors in the picture together.")
+        else:
+            if excerpt:
+                return _short_explanation(f"这一部分讲的是：{excerpt}。一起看看人物的表情和动作吧。")
+            return _short_explanation("这一部分暂时没有可读取的文字。我们一起观察画面中的人物、动作和颜色吧。")
 
     def answer_tutorial_question(self, tutorial_context: str, question: str) -> str:
         """Answer website-operation questions using only published tutorial content."""
@@ -587,7 +613,7 @@ class ChatAgent:
         """获取模拟回复（仅作为API失败时的降级方案）"""
         greetings = ["你好", "嗨", "hello", "hi", "您好", "你好呀"]
         if any(g in user_message.lower() for g in greetings):
-            return '你好呀～我是小绘，专门帮小朋友创作专属绘本的😊 为了给孩子定制一个特别的故事，方便告诉我孩子叫什么名字、今年几岁、是男孩还是女孩吗？'
+            return "Hi! I'm Sprout, and I create personalized storybooks for children. 😊 To make a special story for your child, could you tell me their name, age, and whether they are a boy or a girl?"
 
         if any(k in user_message for k in ["开始", "生成", "确认", "可以了"]):
             summary = {

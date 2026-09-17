@@ -2145,16 +2145,14 @@ def web_upload():
 
 @app.route('/api/web/generate', methods=['POST'])
 def web_generate():
-    """Create a USD PayPal storybook order; payment completion starts generation."""
+    """Create a storybook order; free grants bypass payment, otherwise PayPal starts generation."""
     try:
-        if GLOBAL_FREE_BETA:
-            return jsonify({"success": False, "error": "Free beta must be disabled before PayPal sales are available."}), 503
-        if not PAYPAL_ENABLED:
-            return jsonify({"success": False, "error": "PayPal is not configured yet. Please contact support."}), 503
         data = request.get_json(silent=True) or {}
         user_id = session.get("web_user_id")
         if not user_id:
             return jsonify({"success": False, "error": "Please sign in before checkout."}), 401
+        if GLOBAL_FREE_BETA and not app_db.get_free_purchase_summary(user_id).get("remaining_uses", 0):
+            return jsonify({"success": False, "error": "Free beta must be disabled before PayPal sales are available."}), 503
 
         chat_session_id = str(data.get("session_id", "")).strip()
         chat_context = {"photo_paths": [], "collected_info": {}}
@@ -2395,6 +2393,28 @@ def web_generate():
             )
 
         order = app_db.get_order(order_id)
+        free_purchase = _redeem_free_purchase(user_id, order_id)
+        if free_purchase:
+            prepared = book_service.prepare_paid_generation(
+                user_source="web",
+                external_user_id=str(user_id),
+                order_id=order_id,
+                book_request=order.get("draft") or {},
+                user_id=user_id,
+            )
+            queue_details = generation_queue.enqueue(prepared.task_id)
+            return jsonify({
+                "success": True,
+                "requires_payment": False,
+                "free_purchase_used": True,
+                "order_id": order_id,
+                "order_no": order["order_no"],
+                "task_id": prepared.task_id,
+                **queue_details,
+            })
+
+        if not PAYPAL_ENABLED:
+            return jsonify({"success": False, "error": "PayPal is not configured yet. Please contact support."}), 503
         link = _create_paypal_payment(order)
         return jsonify({
             "success": True,
@@ -3453,13 +3473,15 @@ def web_book_explain(task_id):
             f"第{page['page_num']}页{current_mark}：{content or '本页没有可读取的文字'}"
         )
 
-    title, _ = _book_title_and_input(task)
+    title, user_input = _book_title_and_input(task)
+    book_language = user_input.get("book_language", "en-us")
     try:
         answer = chat_agent.explain_book(
             title=title,
             context="\n\n".join(context_parts),
             question=question,
             scope=scope,
+            language=book_language,
         )
     except Exception as exc:
         logger.exception("网页绘本讲解失败 task=%s", task_id)
@@ -3908,20 +3930,23 @@ def admin_retry_voice_clone_request(request_id: int):
 @app.route('/api/admin/users/lookup', methods=['GET'])
 @_admin_api_required
 def admin_lookup_user():
-    """按管理员选择的标识类型查找账号，不返回联系方式。"""
-    account_id = str(request.args.get("account_id", "") or "").strip()
+    """仅按注册邮箱精确查找海外站用户。"""
     lookup_type = str(request.args.get("lookup_type", "") or "").strip()
-    if lookup_type not in {"internal_id", "public_id", "account", "phone"}:
-        return jsonify({"success": False, "error": "请选择有效的搜索方式"}), 400
-    user = app_db.find_user_by_account_id(account_id, lookup_type)
+    if lookup_type != "email":
+        return jsonify({"success": False, "error": "仅支持按注册邮箱查询"}), 400
+    try:
+        email = _normalized_email(request.args.get("email", ""))
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    user = app_db.get_identity_user("email", email)
     if not user:
-        return jsonify({"success": False, "error": "未找到该账号"}), 404
+        return jsonify({"success": False, "error": "未找到该注册邮箱"}), 404
     free_purchase = app_db.get_free_purchase_summary(user["id"])
     return jsonify({
         "success": True,
         "user": {
             "id": user["id"],
-            "public_id": user.get("public_id", ""),
+            "email": email,
             "status": user.get("status", ""),
         },
         "free_purchase": free_purchase,
@@ -3987,7 +4012,11 @@ def admin_grant_free_purchase():
         "success": True,
         "created": True,
         "granted_uses": quantity,
-        "user": {"id": user["id"], "public_id": user.get("public_id", "")},
+        "user": {
+            "id": user["id"],
+            "email": app_db.get_user_identity_value(user["id"], "email"),
+            "status": user.get("status", ""),
+        },
         "free_purchase": app_db.get_free_purchase_summary(user["id"]),
     })
 
