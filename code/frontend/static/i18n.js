@@ -147,7 +147,7 @@
     '网络异常，请稍后重试': 'Network error. Please try again later.',
     '绘芽的故事': 'A StorySprout story',
     '不能给自己送花': 'You cannot send flowers to yourself',
-    '来自 ': 'By ', '已送 ': 'Sent ', '送 1 朵花（': 'Send 1 flower (',
+    '来自 ': 'By ', '页完整绘本': 'page storybook', '已送 ': 'Sent ', '送 1 朵花（': 'Send 1 flower (',
     ' 页完整绘本': ' page storybook',
     '送出 1 朵花支持这本绘本吗？': 'Send 1 flower to support this storybook?',
     '加载失败': 'Unable to load',
