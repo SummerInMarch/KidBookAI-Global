@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/static/style.css?v=20260816-community-reader-1">
 <link rel="stylesheet" href="/static/ui-refresh.css?v=20260919-global-1">
 <link rel="stylesheet" href="/static/academy.css?v=20260914-global-academy-2">
-<script src="/static/i18n.js?v=20260920-membership-expiry-1" defer></script>
+<script src="/static/i18n.js?v=20260920-english-copy-1" defer></script>
 </head>
 <body class="page-{{ active_page|default('home') }}{% if not web_session_authenticated %} auth-required{% endif %}">
 <a class="brand-corner-character global-brand-character" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
@@ -2100,18 +2100,19 @@ function setBookCommunityVisibility(taskId,isPublic){
 }
 
 function communityCard(book){
+  var T=window.KidBookI18n?window.KidBookI18n.translate:function(x){return x;};
   var id=E(String(book.id||'')), taskId=E(book.task_id||''), title=E(book.title||'绘芽的故事');
   var flowerLimit=Math.max(1,Number(book.flower_limit||1)), flowersSent=Math.max(0,Number(book.flowers_sent||0));
   var flowerButton=book.is_owner
-    ? '<button type="button" disabled>不能给自己送花</button>'
+    ? '<button type="button" disabled>'+E(T('不能给自己送花'))+'</button>'
     : flowersSent>=flowerLimit
-      ? '<button type="button" disabled>已送 '+flowersSent+' / '+flowerLimit+' 朵</button>'
-      : '<button type="button" data-community-flower="'+id+'">送 1 朵花（'+flowersSent+' / '+flowerLimit+'）</button>';
+      ? '<button type="button" disabled>'+E(T('已送 '))+flowersSent+' / '+flowerLimit+' '+E(T('朵'))+'</button>'
+      : '<button type="button" data-community-flower="'+id+'">'+E(T('送 1 朵花（'))+flowersSent+' / '+flowerLimit+E(T('）'))+'</button>';
   return '<article class="community-card book-card">'
-    +'<div class="book-cover cover-tone-'+(Number(book.id||0)%4)+'" data-community-open="'+taskId+'" role="button" tabindex="0" aria-label="阅读 '+title+'"><span class="book-cover-spark">✦</span><strong>'+title+'</strong><small>绘芽社区</small></div>'
-    +'<div class="book-info"><span class="book-kicker">COMMUNITY STORY</span><h4>'+title+'</h4><p>来自 '+E(book.author_name||'绘芽小画家')+' · '+E(book.page_count||12)+' 页完整绘本</p>'
-    +'<div class="book-badges"><span class="book-status done">✓ 已公开</span><span>🌼 '+(book.flower_count||0)+' 朵花</span></div><div class="community-stats"><button type="button" class="'+(book.liked?'is-liked':'')+'" data-community-like="'+id+'">♥ '+(book.like_count||0)+'</button>'+flowerButton+'</div></div>'
-    +'<div class="book-actions"><button type="button" class="btn btn-sm-rose community-read" data-community-open="'+taskId+'">打开绘本</button></div></article>';
+    +'<div class="book-cover cover-tone-'+(Number(book.id||0)%4)+'" data-community-open="'+taskId+'" role="button" tabindex="0" aria-label="'+E(T('阅读'))+' '+title+'"><span class="book-cover-spark">✦</span><strong>'+title+'</strong><small>'+E(T('绘芽社区'))+'</small></div>'
+    +'<div class="book-info"><span class="book-kicker">COMMUNITY STORY</span><h4>'+title+'</h4><p>'+E(T('来自 '))+E(book.author_name||T('绘芽小画家'))+' · '+E(book.page_count||12)+E(T(' 页完整绘本'))+'</p>'
+    +'<div class="book-badges"><span class="book-status done">✓ '+E(T('已公开'))+'</span><span>🌼 '+(book.flower_count||0)+' '+E(T('朵花'))+'</span></div><div class="community-stats"><button type="button" class="'+(book.liked?'is-liked':'')+'" data-community-like="'+id+'">♥ '+(book.like_count||0)+'</button>'+flowerButton+'</div></div>'
+    +'<div class="book-actions"><button type="button" class="btn btn-sm-rose community-read" data-community-open="'+taskId+'">'+E(T('打开绘本'))+'</button></div></article>';
 }
 
 function bindCommunityActions(container){
@@ -2223,7 +2224,8 @@ function renderBookRetention(data){
     banner.innerHTML='<strong>绘本容量需要处理</strong>：当前可保存 '+E(selection.quota)+' 本，还需选择删除 '+E(selection.required_delete_count)+' 本。请在 '+E(retentionTime(selection.deadline_at))+' 前处理；逾期将自动清理最早的绘本。 <button class="btn btn-sm-rose" type="button" onclick="openBookRetentionModal()" style="margin-left:8px">去选择</button>';
   }else if(memberNotice){
     banner.style.display='block';
-    banner.innerHTML='<strong>'+E(memberNotice.title)+'</strong>：'+E(memberNotice.message)+' <button class="btn btn-sm-rose" type="button" onclick="openBookRetentionModal()" style="margin-left:8px">查看</button>';
+    var T=window.KidBookI18n?window.KidBookI18n.translate:function(x){return x;};
+    banner.innerHTML='<strong>'+E(T(memberNotice.title))+'</strong>: '+E(T(memberNotice.message))+' <button class="btn btn-sm-rose" type="button" onclick="openBookRetentionModal()" style="margin-left:8px">'+E(T('查看'))+'</button>';
   }else{
     banner.style.display='none';
   }
@@ -2736,7 +2738,7 @@ function resumeReaderNarration(){
 function showVoiceNotice(message){
   var notice=document.getElementById('voiceNotice');
   if(!notice) return;
-  notice.textContent=message;
+  notice.textContent=window.KidBookI18n?window.KidBookI18n.translate(message):message;
   notice.style.display='block';
 }
 
