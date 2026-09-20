@@ -154,12 +154,8 @@ def create_production_blueprint(
         link = f"{PUBLIC_BASE_URL}/order/{order['order_no']}/confirm?token={order_token(order['order_no'])}"
         wecom.send_text(external_user_id, f"支付成功。请确认孩子信息，可修改文字并选择上传0至2张照片：{link}")
 
-    def activate_membership(order: Dict[str, Any]) -> None:
-        """会员订单支付成功 → 开通对应等级。
-
-        幂等性由调用方保证：record_payment_event 插入成功才会走到这里，
-        微信重复推送同一事件不会重复延长会员时长。
-        """
+    def activate_membership(order: Dict[str, Any]) -> bool:
+        """会员订单支付成功后开通对应等级，并返回是否成功。"""
         product_code = order.get("product_code", "")
         try:
             metadata = order.get("metadata") or {}
@@ -175,15 +171,15 @@ def create_production_blueprint(
                 order_id=order.get("id"),
                 user_id=order.get("user_id"),
             )
-            return
+            return False
         try:
             result = db.grant_membership(order["user_id"], plan.level, plan.days, plan.period)
             logger.info(
                 "订单 %s 开通会员成功 user=%s level=%s 到期=%s",
                 order.get("order_no"), order["user_id"], result.get("level"), result.get("expires_at"),
             )
+            return True
         except Exception:
-            # 已收款，开通失败必须留痕人工补偿，不能让回调返回失败导致微信重推
             logger.exception("订单 %s 已收款但会员开通失败", order.get("order_no"))
             db.create_admin_alert(
                 "membership_grant_failed",
@@ -191,6 +187,7 @@ def create_production_blueprint(
                 order_id=order.get("id"),
                 user_id=order.get("user_id"),
             )
+            return False
 
     def start_web_generation(order: Dict[str, Any]) -> Optional[str]:
         """网页/小程序渠道：信息在下单时已收集齐，支付成功后直接排队生成。
@@ -221,28 +218,41 @@ def create_production_blueprint(
             logger.exception("订单 %s 支付成功但自动入队失败，需人工介入", order.get("order_no"))
             return None
 
-    def fulfill_paid_order(order: Dict[str, Any]) -> None:
-        """按产品和来源完成已收款订单；调用方负责支付事件幂等。"""
-        if order.get("product_code") == "flower_pack_10":
-            db.grant_paid_flowers(order["id"])
-            return
-        if is_membership_product(order.get("product_code", "")):
-            activate_membership(order)
-            return
-        if is_voice_clone_product(order.get("product_code", "")):
-            # 加购资格以已支付订单为准，权益层会同时核验 VIP/SVIP 是否有效。
-            db.record_audit_event(
-                "payment", "voice_clone_purchased", order.get("user_id"),
-                "order", str(order.get("id", "")), {"order_no": order.get("order_no", "")},
-            )
-            return
-        if order.get("product_code") == "book_generation":
-            db.consume_flower_coupon_for_order(order["id"])
-        source = (order.get("metadata") or {}).get("source", "wecom")
-        if source in {"web", "miniapp"}:
-            start_web_generation(order)
-        else:
-            send_confirmation_link(order)
+    def fulfill_paid_order(order: Dict[str, Any]) -> bool:
+        """按产品完成已收款订单，并用订单元数据保证回调幂等。"""
+        order_id = order.get("id")
+        with _user_lock(f"paid-order:{order_id}"):
+            metadata = dict(order.get("metadata") or {})
+            if metadata.get("payment_fulfilled"):
+                return True
+
+            fulfilled = False
+            product_code = order.get("product_code")
+            if product_code == "flower_pack_10":
+                db.grant_paid_flowers(order["id"])
+                fulfilled = True
+            elif is_membership_product(product_code or ""):
+                fulfilled = activate_membership(order)
+            elif is_voice_clone_product(product_code or ""):
+                db.record_audit_event(
+                    "payment", "voice_clone_purchased", order.get("user_id"),
+                    "order", str(order.get("id", "")), {"order_no": order.get("order_no", "")},
+                )
+                fulfilled = True
+            else:
+                if product_code == "book_generation":
+                    db.consume_flower_coupon_for_order(order["id"])
+                source = metadata.get("source", "wecom")
+                if source in {"web", "miniapp"}:
+                    fulfilled = bool(start_web_generation(order))
+                else:
+                    send_confirmation_link(order)
+                    fulfilled = True
+
+            if fulfilled:
+                metadata["payment_fulfilled"] = True
+                db.update_order(order["id"], metadata=metadata)
+            return fulfilled
 
     def process_customer_text(
         external_user_id: str,
@@ -528,6 +538,43 @@ def create_production_blueprint(
             return "支付宝返回参数校验失败，请从“我的订单”查看支付状态", 400
 
 
+    def _validate_paypal_checkout(
+        order: Dict[str, Any], checkout: Dict[str, Any], capture_id: str = ""
+    ) -> str:
+        """校验 PayPal 返回的订单、金额和 capture，防止错单发放权益。"""
+        if str(checkout.get("status") or "").upper() != "COMPLETED":
+            raise ValueError("PayPal checkout order is not completed")
+        unit = (checkout.get("purchase_units") or [{}])[0]
+        order_no = str(unit.get("custom_id") or unit.get("reference_id") or "").strip()
+        if order_no != str(order.get("order_no") or ""):
+            raise ValueError("PayPal merchant order does not match")
+        metadata = order.get("metadata") or {}
+        paypal_order_id = str(metadata.get("paypal_order_id") or "").strip()
+        if str(checkout.get("id") or "") != paypal_order_id:
+            raise ValueError("PayPal checkout order does not match stored order")
+        amount = unit.get("amount") or {}
+        if (
+            str(order.get("currency") or "").upper() != "USD"
+            or str(amount.get("currency_code") or "").upper() != "USD"
+            or Decimal(str(amount.get("value") or "")) != Decimal(int(order["amount_cents"])) / Decimal(100)
+        ):
+            raise ValueError("PayPal amount or currency does not match the USD order")
+        if capture_id:
+            return capture_id
+        captures = (((unit.get("payments") or {}).get("captures") or [{}])[0])
+        capture_id = str(captures.get("id") or "").strip()
+        if not capture_id:
+            raise ValueError("PayPal checkout has no capture ID")
+        return capture_id
+
+    def _capture_paypal_order(order: Dict[str, Any]) -> str:
+        metadata = order.get("metadata") or {}
+        paypal_order_id = str(metadata.get("paypal_order_id") or "").strip()
+        if not paypal_order_id:
+            raise ValueError("订单缺少 PayPal order ID")
+        checkout = paypal.capture_checkout_order(paypal_order_id)
+        return _validate_paypal_checkout(order, checkout)
+
     @bp.post("/api/payments/paypal/webhook")
     def paypal_webhook():
         """Verify each PayPal webhook remotely before accepting a completed capture."""
@@ -554,18 +601,7 @@ def create_production_blueprint(
             order = db.get_order_by_no(order_no)
             if not order or order.get("provider") != "paypal":
                 raise ValueError("PayPal merchant order does not match")
-            metadata = order.get("metadata") or {}
-            if str(metadata.get("paypal_order_id") or "") != paypal_order_id:
-                raise ValueError("PayPal checkout order does not match stored order")
-            amount = unit.get("amount") or {}
-            if (
-                str(order.get("currency") or "").upper() != "USD"
-                or str(amount.get("currency_code") or "").upper() != "USD"
-                or Decimal(str(amount.get("value") or "")) != Decimal(int(order["amount_cents"])) / Decimal(100)
-            ):
-                raise ValueError("PayPal amount or currency does not match the USD order")
-            if str(checkout.get("status") or "").upper() != "COMPLETED":
-                raise ValueError("PayPal checkout order is not completed")
+            _validate_paypal_checkout(order, checkout, capture_id)
 
             books.mark_order_paid(order["id"], capture_id)
             inserted = db.record_payment_event(
@@ -590,15 +626,31 @@ def create_production_blueprint(
         expected = str((order.get("metadata") or {}).get("paypal_order_id") or "")
         if not token or not hmac.compare_digest(expected, token):
             return "PayPal return could not be verified", 400
+
+        if not cancelled:
+            try:
+                paid_states = {"paid", "submitted", "generating", "completed", "shipped"}
+                if order.get("status") not in paid_states and not order.get("paid_at"):
+                    capture_id = _capture_paypal_order(order)
+                    books.mark_order_paid(order["id"], capture_id)
+                # This also retries a previous payment whose webhook could not fulfill it.
+                fulfill_paid_order(db.get_order(order["id"]))
+            except (PermissionError, ValueError, InvalidOperation, RuntimeError) as exc:
+                logger.warning("PayPal return pending for order %s: %s", order_no, exc)
+                return redirect("/?" + urlencode({
+                    "pay": "pending",
+                    "provider": "paypal",
+                    "order_no": order_no,
+                }))
+
         return redirect("/?" + urlencode({
             "pay": "cancelled" if cancelled else "done",
             "provider": "paypal",
             "order_no": order_no,
         }))
-
     @bp.get("/api/payments/paypal/return")
     def paypal_pay_return():
-        """Return is informational only; the verified webhook remains authoritative."""
+        """PayPal return completes capture immediately; webhook remains a duplicate-safe fallback."""
         return _paypal_return_redirect(False)
 
     @bp.get("/api/payments/paypal/cancel")

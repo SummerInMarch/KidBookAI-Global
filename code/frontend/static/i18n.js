@@ -10,7 +10,7 @@
     '给童年，一本会发光的故事': 'A storybook made just for childhood',
     '把宝贝的奇思妙想，变成一本真的绘本': 'Turn your child\'s imagination into a real storybook',
     '把宝贝的奇思妙想，': 'Turn your child\'s imagination', '变成一本真的绘本': 'into a real storybook',
-    '只需说说孩子的名字、爱好和一个小愿望，绘芽就会为 TA 写故事、画插图，还能印成精装书收藏。': 'Share a name, a few favorites and a wish. We\'ll write the story, illustrate it, and make it ready to treasure.',
+    '只需说说孩子的名字、爱好和一个小愿望，绘芽就会为 TA 写故事、画插图，还能印成精装书收藏。': 'Share a name, a few hobbies, and a wish. We\'ll write the story, illustrate it, and make it ready to treasure.',
     '四位小朋友围着发光绘本一起阅读': 'Four children reading a glowing storybook together',
     '变出我们的故事': 'Create our story', '服务特点': 'Highlights', '7 分钟完成设定': 'Set up in minutes',
     '孩子专属主角': 'Your child is the hero', '可印刷收藏': 'Ready to print and treasure',
@@ -63,6 +63,7 @@
     '待支付草稿': 'Unpaid draft', '可继续编辑': 'Continue editing', '继续编辑': 'Continue editing',
     '历史绘本': 'Past storybook', '已过期': 'Expired', '暂不可读': 'Not currently available', '查看订单': 'View order',
     '绘芽专属故事': 'A StorySprout original', '水彩绘本': 'Watercolor storybook', '已完成': 'Complete', '可共读': 'Ready to read together',
+    '大思子绘本': 'Dasi\'s Storybook',
     '下载': 'Download', '公开到社区': 'Share with community', '取消公开': 'Remove from community',
     '还没有可共读的绘本': 'No storybooks ready to read together', '创作完成后，就可以和孩子一起读故事啦。': 'Once your story is ready, you can read it with your child.',
     '还没有过期绘本': 'No expired storybooks', '过期的绘本会保留在这里，方便查看历史订单。': 'Expired storybooks stay here for reviewing past orders.',
@@ -167,6 +168,8 @@
     '确认删除所选绘本': 'Delete selected storybooks',
     '会员到期提醒': 'Membership expiry notice',
     '会员权益即将到期。': 'Your membership benefits are about to expire.',
+    '到期后语音等会员功能将恢复普通用户权益；绘本容量会按原会员额度额外保留 7 天。建议及时续费或下载需要长期留存的 PDF。': 'After your membership expires, voice and other membership features will return to free-plan limits. Your storybooks will remain available for 7 extra days based on your former membership quota. Please renew in time or download any PDFs you want to keep long term.',
+    '到期后，语音等会员功能会恢复普通用户权益；原会员的绘本容量会额外保留 7 天。建议续费，或先下载重要绘本的 PDF。': 'After expiry, voice and other membership features will return to free-plan limits. Storybooks stored under your former membership quota will remain available for 7 extra days. We recommend renewing or downloading important storybook PDFs first.',
     '续费会员': 'Renew membership',
     '查看我的绘本': 'View my storybooks',
     '请恰好选择 ': 'Please select exactly ',
@@ -209,7 +212,7 @@
     '系统将根据收货地址和合作门店服务能力自动匹配承印门店；固定运费报价有效期至 ': 'We will match a print partner based on your address and service availability. This shipping quote is valid until ',
     '网络错误，暂时无法计算运费': 'Network error. Unable to calculate shipping right now.', '抽取中…': 'Drawing...', '本次抽到：': 'You drew: ', '，正在重新计算运费…': '. Recalculating shipping...',
     '重新抽签': 'Draw again', '我没有听清，可以再说一次吗？': 'I did not catch that. Could you say it again?', '我没有听清，再说一次吧': 'I did not catch that. Please say it again.', '准备回答...': 'Getting ready to answer...',
-    '请选择收货地址': 'Please select a shipping address.', '请等待运费计算完成': 'Please wait for shipping to be calculated.', '请输入当前密码': 'Please enter your current password.',
+    '请选择收货地址': 'Please select a shipping address.', '请等待运费计算完成': 'Please wait for shipping to be calculated.', '请输入当前密码': 'Please enter your current password.', '当前密码不正确': 'Current password is incorrect.',
     '请输入“注销账号”确认操作': 'Type “Close account” to confirm.', '正在注销...': 'Closing account...', '注销失败': 'Could not close the account',
     '账号已注销。已完成订单及依法需保留的记录将按规则保存。': 'Your account has been closed. Completed orders and legally required records will be retained as required.', '确认永久注销': 'Permanently close account',
     '编辑地址': 'Edit address', '新增地址': 'Add address', '请填写收货人姓名': 'Please enter the recipient name.', '请填写正确的11位手机号': 'Please enter a valid phone number.', '请填写详细地址': 'Please enter the detailed address.',
@@ -511,7 +514,33 @@
     '播放 / 暂停朗读': 'Play / pause narration', '更换音色': 'Change voice', '返回反馈选项': '← Back to feedback options',
     '系统会自动创建账号 ID，你可在个人中心修改。': 'An account ID is created automatically and can be changed in My account.',
     '我的故事城堡': 'MY STORY CASTLE', '账号 ID': 'Account ID', '修改密码': '🔒 Change password',
-    '注销账号': 'Delete account', '访问 TrueMiwa': 'Visit TrueMiwa', '语言': 'Language'
+    '注销账号': 'Delete account', '访问 TrueMiwa': 'Visit TrueMiwa', '语言': 'Language',
+    // Voice names
+    '小雪姐姐 · 绘本朗读': 'Little Snow · Storybook Reading',
+    '温和清晰，适合日常绘本朗读': 'Gentle and clear, perfect for everyday reading',
+    '晚安妈妈 · 睡前故事': 'Goodnight Mom · Bedtime Stories',
+    '亲切柔和，适合安静的睡前时光': 'Warm and soft, perfect for quiet bedtime',
+    '暖暖姐姐 · 温馨陪读': 'Warm Sister · Cozy Reading',
+    '明亮温暖，适合亲子共读': 'Bright and warm, perfect for reading together',
+    '活力姐姐 · 趣味故事': 'Lively Sister · Fun Stories',
+    '活泼灵动，适合轻松有趣的故事': 'Playful and spirited, perfect for fun stories',
+    '阳光哥哥 · 冒险故事': 'Sunny Brother · Adventure Stories',
+    '清朗自然，适合勇气与冒险主题': 'Clear and natural, perfect for courage and adventure',
+    '知识哥哥 · 科普时间': 'Knowledge Brother · Learning Time',
+    '沉稳清楚，适合知识与发现主题': 'Steady and clear, perfect for learning and discovery',
+    '故事奶奶 · 经典童话': 'Grandma Story · Classic Tales',
+    '慈祥温暖，适合经典童话和民间故事': 'Kind and warm, perfect for classic tales and folktales',
+    'VIP 及以上可用': 'VIP and above',
+    'VIP 可用': 'VIP available',
+    '推荐': 'Recommended',
+    '适合儿童绘本陪读': 'Great for reading with children',
+    '我的定制音色': 'My custom voice',
+    '使用专属复刻声音陪读': 'Read with your personalized cloned voice',
+    '购买声音复刻后可用': 'Available after purchasing voice cloning',
+    '请先完成声音复刻并启用': 'Please complete voice cloning and activate it first',
+    'SVIP 专享': 'SVIP exclusive',
+    '暂时没有可用音色': 'No voices are available right now',
+    '当前账号暂不可使用音色': 'Voices are not available for this account'
   });
 
   /* BEGIN baseline-derived script translations */
@@ -802,6 +831,23 @@
     }, value);
   }
 
+  var englishProgressFragments = {
+    '\uD83C\uDFA8 \u6B63\u5728\u8BBE\u8BA1\u5361\u901A\u4E3B\u89D2': '\uD83C\uDFA8 Designing your cartoon hero',
+    '\uD83D\uDCDD \u6B63\u5728\u751F\u6210\u6545\u4E8B\u5267\u672C': '\uD83D\uDCDD Writing your story',
+    '\uD83C\uDFAC \u6B63\u5728\u62C6\u89E3\u5206\u955C': '\uD83C\uDFAC Planning the scenes',
+    '\uD83C\uDFA8 \u6B63\u5728\u751F\u6210\u56FE\u50CF': '\uD83C\uDFA8 Creating illustrations',
+    '\uD83D\uDCC4 \u6B63\u5728\u5408\u6210 PDF': '\uD83D\uDCC4 Assembling your PDF',
+    '\u7B49\u5F85\u65F6\u6536\u96C6\u9B54\u6CD5\u661F\u5C18': 'Collect magic dust while you wait',
+    '\u70B9\u4E00\u70B9\u661F\u661F\uFF0C\u8BA9\u6545\u4E8B\u66F4\u95EA\u4EAE': 'Tap a star to make the story sparkle',
+    '\u5DF2\u7ECF\u6536\u96C6 ': 'Collected ',
+    ' \u70B9\u661F\u5C18 \u2726': ' magic dust \u2726'
+  };
+  function translateEnglishProgressFragments(value) {
+    return Object.keys(englishProgressFragments).sort(function (a, b) { return b.length - a.length; }).reduce(function (result, chinese) {
+      return result.split(chinese).join(englishProgressFragments[chinese]);
+    }, value);
+  }
+
   var textState = new WeakMap();
   var attrState = new WeakMap();
   var locale = localStorage.getItem('kidbook_locale') || 'en';
@@ -814,6 +860,7 @@
     var trailing = match ? match[3] : '';
     var translation = targetLocale === 'zh-CN' ? (runtimeTranslations[source] || reverseTranslations[source]) : translations[source];
     if (!translation && targetLocale === 'zh-CN') translation = translateRuntimeFragments(source);
+    if (!translation && targetLocale === 'en') translation = translateEnglishProgressFragments(source);
     if (!translation && targetLocale === 'en' && /^\d+(?:-\d+)? 页$/.test(source)) {
       translation = source.replace(' 页', ' pages');
     }

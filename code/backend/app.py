@@ -101,6 +101,7 @@ from user import (
 )
 from user.sms_service import PhoneVerificationService, SmsError
 from user.email_service import EmailError, EmailVerificationService
+from user.password_policy import PASSWORD_POLICY_MESSAGE, password_meets_policy
 
 # 创建 Flask 应用
 app = Flask(
@@ -225,7 +226,7 @@ else:
 logger = logging.getLogger(__name__)
 SVIP_TECH_SUPPORT_EMAIL = "488995771@qq.com"
 WEB_FLOWER_PACK_USD_CENTS = max(
-    1, int(os.environ.get("PRICE_USD_FLOWER_PACK_CENTS", "99"))
+    1, int(os.environ.get("PRICE_USD_FLOWER_PACK_CENTS", "10"))
 )
 
 # 初始化 ChatAgent
@@ -3475,6 +3476,7 @@ def web_book_explain(task_id):
 
     title, user_input = _book_title_and_input(task)
     book_language = user_input.get("book_language", "en-us")
+    logger.info(f"📖 Explaining book: task_id={task_id}, title={title}, book_language={book_language}, question={question[:50]}")
     try:
         answer = chat_agent.explain_book(
             title=title,
@@ -3662,7 +3664,7 @@ def web_voice_clone_recording():
 
 @app.route('/api/web/voice-clone/discount-draw', methods=['POST'])
 def web_voice_clone_discount_draw():
-    """为 SVIP 签发一次 9/8/7 折的复刻优惠券。"""
+    """为 SVIP 签发一次声音复刻优惠券。"""
     user_id = session.get('web_user_id')
     if not user_id:
         return jsonify({"success": False, "error": "请先登录"}), 401
@@ -3962,8 +3964,8 @@ def admin_create_user():
     password = str(data.get("password", "") or "")
     if not 3 <= len(account) <= 40 or any(char.isspace() or ord(char) < 32 for char in account):
         return jsonify({"success": False, "error": "账号长度应为 3 至 40 个字符，且不能包含空格"}), 400
-    if len(password) < 6:
-        return jsonify({"success": False, "error": "密码至少需要 6 位"}), 400
+    if not password_meets_policy(password):
+        return jsonify({"success": False, "error": PASSWORD_POLICY_MESSAGE}), 400
     salt = secrets.token_hex(16)
     profile = {
         "password_salt": salt,
@@ -4441,7 +4443,9 @@ def _verify_web_password(profile: dict, password: str) -> bool:
     stored_hash = str(profile.get("password_hash") or "")
     if not stored_hash:
         return False
-    if profile.get("password_hash_scheme") == "werkzeug":
+    # Support both explicit scheme metadata and Werkzeug hashes from older accounts.
+    is_werkzeug_hash = profile.get("password_hash_scheme") == "werkzeug" or stored_hash.startswith(("scrypt:", "pbkdf2:"))
+    if is_werkzeug_hash:
         try:
             return check_password_hash(stored_hash, password)
         except ValueError:
@@ -4571,7 +4575,7 @@ def web_register():
     try:
         import secrets
         data = request.get_json(silent=True) or {}
-        password = data.get('password', '').strip()
+        password = str(data.get('password', ''))
         phone = data.get('phone', '').strip()
         verification_code = data.get('verification_code', '').strip()
         privacy_consent = data.get('privacy_consent') is True
@@ -4583,8 +4587,8 @@ def web_register():
             return jsonify({"success": False, "error": "请输入正确的11位手机号"}), 400
         if not re.fullmatch(r"[0-9]{6}", verification_code):
             return jsonify({"success": False, "error": "请输入6位短信验证码"}), 400
-        if len(password) < 6:
-            return jsonify({"success": False, "error": "密码至少6位"}), 400
+        if not password_meets_policy(password):
+            return jsonify({"success": False, "error": PASSWORD_POLICY_MESSAGE}), 400
         if app_db.get_identity_user("phone", phone):
             return jsonify({"success": False, "error": "该手机号已注册，请直接登录或找回密码"}), 409
         if not phone_verification_service.verify_code(phone, "register", verification_code):
@@ -4670,8 +4674,10 @@ def web_email_register():
         password = str(data.get("password", ""))
         if data.get("privacy_consent") is not True:
             return jsonify({"success": False, "error": "请阅读并同意用户协议和隐私政策"}), 400
-        if not re.fullmatch(r"\d{6}", code) or len(password) < 8 or len(password) > 128:
-            return jsonify({"success": False, "error": "请填写6位验证码和8-128位密码"}), 400
+        if not re.fullmatch(r"\d{6}", code):
+            return jsonify({"success": False, "error": "请填写6位验证码"}), 400
+        if not password_meets_policy(password):
+            return jsonify({"success": False, "error": PASSWORD_POLICY_MESSAGE}), 400
         if _email_user(email):
             return jsonify({"success": False, "error": "该邮箱已注册，请直接登录"}), 409
         if not email_verification_service.verify_code(email, "register", code):
@@ -4714,8 +4720,10 @@ def web_email_password_reset():
     try:
         data = request.get_json(silent=True) or {}
         email = _normalized_email(data.get("email")); code = str(data.get("verification_code", "")).strip(); password = str(data.get("new_password", ""))
-        if not re.fullmatch(r"\d{6}", code) or len(password) < 8 or len(password) > 128:
-            return jsonify({"success": False, "error": "请填写6位验证码和8-128位密码"}), 400
+        if not re.fullmatch(r"\d{6}", code):
+            return jsonify({"success": False, "error": "请填写6位验证码"}), 400
+        if not password_meets_policy(password):
+            return jsonify({"success": False, "error": PASSWORD_POLICY_MESSAGE}), 400
         user = _email_user(email)
         if not user or not email_verification_service.verify_code(email, "reset_password", code):
             return jsonify({"success": False, "error": "验证码错误或已过期"}), 401
@@ -4749,7 +4757,7 @@ def web_login():
     try:
         data = request.get_json(silent=True) or {}
         account = data.get('account', '').strip()
-        password = data.get('password', '').strip()
+        password = str(data.get('password', ''))
         if not account:
             return jsonify({"success": False, "error": "请输入账号或手机号"}), 400
         if not password:
@@ -4796,7 +4804,8 @@ def web_delete_account():
     if not user_id:
         return jsonify({"success": False, "error": "请先登录"}), 401
     data = request.get_json(silent=True) or {}
-    if data.get("confirm_text", "").strip() != "注销账号":
+    confirm_text = str(data.get("confirm_text", "")).strip()
+    if confirm_text.upper() != "DELETE ACCOUNT" and confirm_text != "注销账号":
         return jsonify({"success": False, "error": "请输入“注销账号”确认操作"}), 400
     user = app_db.get_user(user_id)
     profile = _read_profile(user)
@@ -5071,11 +5080,11 @@ def web_change_password():
             return jsonify({"success": False, "error": "请先登录"}), 401
         data = request.get_json(silent=True) or {}
         verification_method = data.get('verification_method', 'password').strip()
-        old_pwd = data.get('old_password', '').strip()
+        old_pwd = str(data.get('old_password', ''))
         verification_code = data.get('verification_code', '').strip()
-        new_pwd = data.get('new_password', '').strip()
-        if len(new_pwd) < 6:
-            return jsonify({"success": False, "error": "新密码至少6位"}), 400
+        new_pwd = str(data.get('new_password', ''))
+        if not password_meets_policy(new_pwd):
+            return jsonify({"success": False, "error": PASSWORD_POLICY_MESSAGE}), 400
 
         user = app_db.get_user(int(user_id))
         if not user:
@@ -5250,13 +5259,13 @@ def web_reset_password():
         data = request.get_json(silent=True) or {}
         phone = str(data.get("phone", "")).strip()
         verification_code = str(data.get("verification_code", "")).strip()
-        new_password = str(data.get("new_password", "")).strip()
+        new_password = str(data.get("new_password", ""))
         if not re.match(r"^1[0-9]{10}$", phone):
             return jsonify({"success": False, "error": "请输入正确的11位手机号"}), 400
         if not re.match(r"^[0-9]{6}$", verification_code):
             return jsonify({"success": False, "error": "请输入6位短信验证码"}), 400
-        if len(new_password) < 6:
-            return jsonify({"success": False, "error": "新密码至少6位"}), 400
+        if not password_meets_policy(new_password):
+            return jsonify({"success": False, "error": PASSWORD_POLICY_MESSAGE}), 400
         user = app_db.get_identity_user("phone", phone)
         if not user:
             return jsonify({"success": False, "error": "该手机号未绑定账号"}), 404
@@ -5426,8 +5435,8 @@ def admin_create_print_shop():
         return jsonify({"success": False, "error": "请求数据格式错误"}), 400
     username = str(data.get("username", "") or "").strip()
     password = str(data.get("password", "") or "")
-    if not username or len(username) > 64 or len(password) < 8 or len(password) > 128:
-        return jsonify({"success": False, "error": "新打印店必须设置账号，密码至少8位"}), 400
+    if not username or len(username) > 64 or len(password) < 8 or len(password) > 20:
+        return jsonify({"success": False, "error": "新打印店必须设置账号，密码长度应为 8 至 20 位"}), 400
     if username.casefold() == str(ADMIN_USERNAME).casefold():
         return jsonify({"success": False, "error": "打印店账号不能使用管理员账号"}), 400
     if app_db.print_shop_username_exists(username):
@@ -5464,8 +5473,8 @@ def admin_update_print_shop(shop_id):
             return jsonify({"success": False, "error": "打印店账号不能使用管理员账号"}), 400
         if app_db.print_shop_username_exists(username, exclude_shop_id=shop_id):
             return jsonify({"success": False, "error": "打印店账号已存在"}), 409
-    if password and (len(password) < 8 or len(password) > 128):
-        return jsonify({"success": False, "error": "密码至少8位"}), 400
+    if password and (len(password) < 8 or len(password) > 20):
+        return jsonify({"success": False, "error": "密码长度应为 8 至 20 位"}), 400
     if password and not username and not existing.get("username"):
         return jsonify({"success": False, "error": "设置密码前请先填写打印店账号"}), 400
     try:

@@ -1026,6 +1026,18 @@ class PlatformFlowTest(unittest.TestCase):
         self.assertEqual(deleted.status_code, 200)
         self.assertFalse(client.get("/api/web/user/me").get_json()["success"])
 
+    def test_web_account_deletion_accepts_english_confirmation(self):
+        client = app_module.app.test_client()
+        registered = self._register_phone_account(client, f"135{uuid.uuid4().int % 100_000_000:08d}")
+        self.assertEqual(registered.status_code, 200)
+
+        deleted = client.post(
+            "/api/web/user/delete-account",
+            json={"password": "secret123", "confirm_text": "DELETE ACCOUNT"},
+        )
+        self.assertEqual(deleted.status_code, 200)
+        self.assertFalse(client.get("/api/web/user/me").get_json()["success"])
+
     def test_task_execution_lease_prevents_duplicate_generation(self):
         task_id = f"lease_{uuid.uuid4().hex[:12]}"
         first = TaskExecutionLease(task_id, stale_seconds=60, heartbeat_seconds=10)

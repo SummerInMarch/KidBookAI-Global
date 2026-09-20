@@ -399,6 +399,7 @@ class ChatAgent:
     ) -> str:
         """Answer a child's question using only the selected book context."""
         is_english = str(language).lower().startswith("en")
+        logger.info(f"🗣️ explain_book called: language={language}, is_english={is_english}, title={title}")
 
         if is_english:
             scope_names = {

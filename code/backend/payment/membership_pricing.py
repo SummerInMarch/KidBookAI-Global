@@ -61,11 +61,11 @@ MEMBERSHIP_PLANS: Dict[str, MembershipPlan] = {
 
 # 海外网页使用独立的美元定价；人民币渠道继续读取 MembershipPlan.amount_cents。
 USD_MEMBERSHIP_PRICE_CENTS = {
-    "vip_daily": _cents("PRICE_USD_VIP_DAILY_CENTS", 99),
-    "vip_monthly": _cents("PRICE_USD_VIP_MONTHLY_CENTS", 999),
-    "vip_yearly": _cents("PRICE_USD_VIP_YEARLY_CENTS", 9999),
-    "svip_monthly": _cents("PRICE_USD_SVIP_MONTHLY_CENTS", 1899),
-    "svip_yearly": _cents("PRICE_USD_SVIP_YEARLY_CENTS", 18999),
+    "vip_daily": _cents("PRICE_USD_VIP_DAILY_CENTS", 10),
+    "vip_monthly": _cents("PRICE_USD_VIP_MONTHLY_CENTS", 10),
+    "vip_yearly": _cents("PRICE_USD_VIP_YEARLY_CENTS", 10),
+    "svip_monthly": _cents("PRICE_USD_SVIP_MONTHLY_CENTS", 10),
+    "svip_yearly": _cents("PRICE_USD_SVIP_YEARLY_CENTS", 10),
 }
 
 # SVIP 需要声音复刻能力，复刻注册接口对接完成前不对外售卖
@@ -96,6 +96,9 @@ def membership_price_for_user(
             if currency == "USD"
             else vip_monthly.amount_cents
         )
+        # USD 测试价下所有套餐统一收费，升级差价不能降为 0。
+        if currency == "USD" and amount_cents == vip_amount_cents == 10:
+            return 10
         return max(0, amount_cents - vip_amount_cents)
     return amount_cents
 

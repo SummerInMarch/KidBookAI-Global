@@ -85,6 +85,7 @@ from user import (
     with_demo_url,
 )
 from user.sms_service import PhoneVerificationService, SmsError
+from user.password_policy import PASSWORD_POLICY_MESSAGE, password_meets_policy
 from explain import (
     DEFAULT_VOICE,
     AsrError,
@@ -1728,8 +1729,8 @@ def create_miniapp_blueprint(
                 return jsonify({"error": "invalid_phone", "message": "请输入正确的11位手机号"}), 400
             if not re.fullmatch(r"[0-9]{6}", verification_code):
                 return jsonify({"error": "invalid_code", "message": "请输入6位短信验证码"}), 400
-            if len(password) < 6:
-                return jsonify({"error": "invalid_password", "message": "密码至少需要6位"}), 400
+            if not password_meets_policy(password):
+                return jsonify({"error": "invalid_password", "message": PASSWORD_POLICY_MESSAGE}), 400
             if db.get_identity_user("phone", phone):
                 return jsonify({"error": "phone_in_use", "message": "该手机号已注册，请直接登录或找回密码"}), 409
             if not phone_verifier.verify_code(phone, "register", verification_code):
@@ -1763,8 +1764,8 @@ def create_miniapp_blueprint(
         error = _account_error(account)
         if error:
             return jsonify({"error": "invalid_account", "message": error}), 400
-        if len(password) < 6:
-            return jsonify({"error": "invalid_password", "message": "密码至少需要6位"}), 400
+        if not password_meets_policy(password):
+            return jsonify({"error": "invalid_password", "message": PASSWORD_POLICY_MESSAGE}), 400
         if _account_user(account):
             return jsonify({"error": "account_exists", "message": "该账号已被注册，请换一个账号"}), 409
 
@@ -1904,8 +1905,8 @@ def create_miniapp_blueprint(
             return jsonify({"error": "invalid_phone", "message": "请输入正确的11位手机号"}), 400
         if not re.fullmatch(r"[0-9]{6}", code):
             return jsonify({"error": "invalid_code", "message": "请输入6位短信验证码"}), 400
-        if len(password) < 6:
-            return jsonify({"error": "invalid_password", "message": "新密码至少需要6位"}), 400
+        if not password_meets_policy(password):
+            return jsonify({"error": "invalid_password", "message": PASSWORD_POLICY_MESSAGE}), 400
         user = db.get_identity_user("phone", phone)
         if not user:
             return jsonify({"error": "phone_not_bound", "message": "该手机号未绑定账号"}), 404
@@ -1922,8 +1923,8 @@ def create_miniapp_blueprint(
         data = request.get_json(silent=True) or {}
         old_password = str(data.get("old_password", "") or "")
         new_password = str(data.get("new_password", "") or "")
-        if len(new_password) < 6:
-            return jsonify({"error": "invalid_password", "message": "新密码至少需要6位"}), 400
+        if not password_meets_policy(new_password):
+            return jsonify({"error": "invalid_password", "message": PASSWORD_POLICY_MESSAGE}), 400
         profile = read_profile(_user)
         expected = str(profile.get("password_hash", "") or "")
         salt = str(profile.get("password_salt", "") or "")

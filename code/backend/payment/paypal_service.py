@@ -135,6 +135,43 @@ class PayPalService:
         if str(payload.get("id") or "") != str(paypal_order_id):
             raise ValueError("PayPal order ID mismatch")
         return payload
+
+    def capture_checkout_order(self, paypal_order_id: str) -> Dict[str, Any]:
+        """Capture an approved order and return PayPal's authoritative result."""
+        self._validate_config()
+        paypal_order_id = str(paypal_order_id or "").strip()
+        if not paypal_order_id:
+            raise ValueError("PayPal order ID is required")
+
+        checkout = self.get_checkout_order(paypal_order_id)
+        status = str(checkout.get("status") or "").upper()
+        if status == "COMPLETED":
+            return checkout
+        if status != "APPROVED":
+            raise RuntimeError(f"PayPal checkout order is not approved ({status or 'UNKNOWN'})")
+
+        response = requests.post(
+            f"{PAYPAL_API_BASE}/v2/checkout/orders/{paypal_order_id}/capture",
+            json={},
+            headers={
+                "Authorization": f"Bearer {self._access_token()}",
+                "Content-Type": "application/json",
+                "PayPal-Request-Id": f"truemiwa-capture-{paypal_order_id}",
+            },
+            timeout=20,
+        )
+        if response.status_code >= 400:
+            # A simultaneous webhook/return may have captured it already.
+            if response.status_code in {409, 422}:
+                latest = self.get_checkout_order(paypal_order_id)
+                if str(latest.get("status") or "").upper() == "COMPLETED":
+                    return latest
+            raise RuntimeError(f"PayPal order capture failed ({response.status_code})")
+        payload = response.json() or {}
+        if str(payload.get("id") or "") != paypal_order_id:
+            raise ValueError("PayPal capture order ID mismatch")
+        return payload
+
     def verify_webhook(self, headers: Mapping[str, str], event: Mapping[str, Any]) -> PayPalWebhookEvent:
         self._validate_config(webhook=True)
         required_headers = {

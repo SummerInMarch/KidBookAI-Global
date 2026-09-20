@@ -6,22 +6,28 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>TrueMiwa — Personalized Storybooks for Children</title>
 <link rel="stylesheet" href="/static/style.css?v=20260816-community-reader-1">
-<link rel="stylesheet" href="/static/ui-refresh.css?v=20260830-global-1">
+<link rel="stylesheet" href="/static/ui-refresh.css?v=20260919-global-1">
 <link rel="stylesheet" href="/static/academy.css?v=20260914-global-academy-2">
 <script src="/static/i18n.js?v=20260914-global-academy-2" defer></script>
 </head>
 <body class="page-{{ active_page|default('home') }}{% if not web_session_authenticated %} auth-required{% endif %}">
+<a class="brand-corner-character global-brand-character" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
+  <img src="/static/images/truemiwa-character.png?v=20260917-1" alt="TrueMiwa Character">
+</a>
 <a class="brand-corner-logo global-brand" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
   <img src="/static/images/truemiwa-wordmark.png?v=20260830-1" alt="TrueMiwa">
 </a>
 <style>
-  .brand-corner-logo{position:fixed;top:128px;left:max(24px,calc(50% - 870px));z-index:1000;display:flex;align-items:center;justify-content:center;width:142px;height:50px;opacity:.78;transition:opacity .2s ease,transform .2s ease}
+  .brand-corner-character{position:fixed;top:20px;left:max(24px,calc(50% - 870px));z-index:1001;display:flex;align-items:center;justify-content:center;width:80px;height:80px;opacity:.85;transition:opacity .2s ease,transform .2s ease;text-decoration:none}
+  .brand-corner-character:hover,.brand-corner-character:focus-visible{opacity:1;transform:scale(1.08)}
+  .global-brand-character img{display:block;width:100%;height:auto}
+  .brand-corner-logo{position:fixed;top:110px;left:max(24px,calc(50% - 870px));z-index:1000;display:flex;align-items:center;justify-content:center;width:142px;height:50px;opacity:.78;transition:opacity .2s ease,transform .2s ease}
   .brand-corner-logo:hover,.brand-corner-logo:focus-visible{opacity:1;transform:scale(1.04)}
   .global-brand{padding:7px 12px;border:1px solid rgba(49,92,73,.22);border-radius:999px;background:rgba(255,253,248,.9);box-shadow:0 7px 18px rgba(60,74,48,.1);text-decoration:none}
   .global-brand img{display:block;width:118px;height:auto}
-  body.auth-required .brand-corner-logo,body.auth-required .nav,body.auth-required #mainContent,body.auth-required .modal-overlay:not(#authModal){display:none!important}
+  body.auth-required .brand-corner-logo,body.auth-required .brand-corner-character,body.auth-required .nav,body.auth-required #mainContent,body.auth-required .modal-overlay:not(#authModal){display:none!important}
   body.auth-required #authModal{display:flex!important}
-  @media (max-width:640px){.brand-corner-logo{top:84px;left:12px;width:112px;height:40px}.global-brand{padding:5px 9px}.global-brand img{width:92px}}
+  @media (max-width:640px){.brand-corner-character{top:12px;left:12px;width:60px;height:60px}.brand-corner-logo{top:78px;left:12px;width:112px;height:40px}.global-brand{padding:5px 9px}.global-brand img{width:92px}}
 </style>
 
 <!-- 导航 -->
@@ -196,25 +202,25 @@
         </div>
 
       </div>
-      <button class="chat-fab" id="chatFab" type="button" title="打开小绘智能填表助手" aria-label="打开小绘智能填表助手" aria-expanded="false"><img src="/static/images/xiaohui-idle.png" alt="小绘，拿着画笔和调色盘的小精灵"></button>
+      <button class="chat-fab" id="chatFab" type="button" title="Open story helper" aria-label="Open story helper" aria-expanded="false"><img src="/static/images/xiaohui-idle.png" alt="Sprout, a little helper holding a paintbrush and palette"></button>
       <div class="fab-tip" id="fabTip" style="display:none">
-        <b>我是小绘</b>
-        <span>点我聊天，我会帮你整理孩子信息并自动填表。</span>
+        <b>I'm Sprout</b>
+        <span>Chat with me and I'll organize your details and fill in the form.</span>
       </div>
     </div>
 
     <!-- 聊天小窗 -->
     <div class="chat-modal" id="chatModal">
-      <div class="chat-modal-head" id="chatModalHead"><span class="chat-assistant-title"><img src="/static/images/xiaohui-idle.png" alt="" aria-hidden="true"><b>小绘</b><small>智能填表助手</small></span><button class="chat-close" type="button" onclick="closeChat()" title="关闭智能填表助手" aria-label="关闭智能填表助手"><span aria-hidden="true">✕</span><span class="chat-close-label">关闭</span></button></div>
+      <div class="chat-modal-head" id="chatModalHead"><span class="chat-assistant-title"><img src="/static/images/xiaohui-idle.png" alt="" aria-hidden="true"><b>Sprout</b><small>Story helper</small></span><button class="chat-close" type="button" onclick="closeChat()" title="Close story helper" aria-label="Close story helper"><span aria-hidden="true">✕</span><span class="chat-close-label">Close</span></button></div>
       <div class="chat-modal-body" id="chatBody">
       </div>
-      <div class="chat-back-form" id="chatBackForm"><button class="chat-back-form-btn" type="button" onclick="closeChat()"><span aria-hidden="true">←</span> 返回填表</button></div>
+      <div class="chat-back-form" id="chatBackForm"><button class="chat-back-form-btn" type="button" onclick="closeChat()"><span aria-hidden="true">←</span> Back to form</button></div>
       <div class="chat-modal-foot">
         <div class="chat-photo-previews" id="chatPhotoPreviews" style="display:none"></div>
         <div class="chat-composer">
           <input type="file" id="chatPhotoInput" accept="image/*" multiple style="display:none" onchange="uploadChatPhoto()">
-          <button class="chat-upload-btn" onclick="document.getElementById('chatPhotoInput').click()" title="上传照片">📎</button>
-          <input type="text" class="chat-input" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-upload-btn" onclick="document.getElementById('chatPhotoInput').click()" title="Upload photos">📎</button>
+          <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
           <button class="chat-send" onclick="sendChat()">Send</button>
         </div>
       </div>
@@ -337,7 +343,7 @@
     <div class="pg-inner library-page">
       <div class="library-hero">
         <div><span class="page-eyebrow">OUR STORY SHELF</span><h2>绘本馆</h2><p>每一个故事，都是我们一起收藏的童年。</p></div>
-        <div class="library-stats"><div><strong id="libraryBookCount">—</strong><span>本电子绘本</span></div></div>
+        <div class="library-stats"><div><strong id="libraryBookCount">—</strong><span>digital storybooks</span></div></div>
       </div>
       <div id="bookRetentionBanner" style="display:none;margin:0 0 16px;padding:13px 15px;border:1px solid #edc66d;border-radius:12px;background:#fff9e9;color:#6a4a08;font-size:.9rem;line-height:1.55"></div>
       <div class="library-toolbar">
@@ -605,7 +611,7 @@
     <header class="reader-header">
       <div class="reader-heading">
         <h2 id="readerTitle">Storybook</h2>
-        <span id="readerPageCounter">第 1 / 1 页</span>
+        <span id="readerPageCounter">Page 1 / 1</span>
       </div>
       <div class="reader-header-actions">
         <button class="reader-icon-btn" id="readerFeatureBtn" type="button" onclick="toggleReaderFeatureMenu()" title="Features" aria-label="Features" aria-expanded="false">☰</button>
@@ -693,7 +699,7 @@
       </div>
       <div style="padding:12px 10px;border:1px solid rgba(190,165,115,.4);border-radius:14px;background:rgba(255,252,246,.75);text-align:center">
         <strong style="display:block;font-size:.92rem">✉️ Contact by email</strong>
-        <div style="margin-top:7px;padding:7px 9px;border-radius:8px;background:rgba(190,165,115,.10);font-size:.82rem;line-height:1.5;color:var(--t2)">Please email <span style="font-weight:600;color:var(--text,#4b443c)">samoyeai@163.com</span></div>
+        <div style="margin-top:7px;padding:7px 9px;border-radius:8px;background:rgba(190,165,115,.10);font-size:.82rem;line-height:1.5;color:var(--t2)">Please email <span style="font-weight:600;color:var(--text,#4b443c)">rui@truemiwa.xyz</span></div>
       </div>
       <div style="padding:10px;border:1px solid rgba(120,120,135,.25);border-radius:14px;background:rgba(120,120,135,.06)">
         <button type="button" class="btn btn-ghost" style="width:100%;padding:12px" onclick="openSvipTechSupport()">🔒 SVIP support</button>
@@ -745,7 +751,7 @@
         <input type="text" id="forgotPasswordCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit verification code">
         <button class="btn btn-outline" id="forgotPasswordSendCodeBtn" type="button" onclick="sendForgotPasswordCode()">Get code</button>
       </div>
-      <input type="password" id="forgotPasswordNew" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="New password (at least 6 characters)">
+      <input type="password" id="forgotPasswordNew" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="New password (8 to 20 characters, two character types)">
       <input type="password" id="forgotPasswordConfirm" class="m-input" style="margin-top:8px" autocomplete="new-password" placeholder="Confirm new password">
       <button class="btn btn-submit btn-block" type="button" style="margin-top:12px" onclick="doForgotPasswordReset()">Reset password</button>
       <button class="btn btn-ghost btn-block" type="button" style="margin-top:6px" onclick="switchAuthTab('login')">Back to sign in</button>
@@ -756,7 +762,7 @@
         <input type="text" id="regVerificationCode" class="m-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit verification code">
         <button class="btn btn-outline" id="regSendCodeBtn" type="button" onclick="sendRegisterCode()">Get code</button>
       </div>
-      <input type="password" id="regPassword" class="m-input" style="margin-top:8px" placeholder="Set a password (at least 6 characters)">
+      <input type="password" id="regPassword" class="m-input" style="margin-top:8px" placeholder="Set a password (8 to 20 characters, two character types)">
       <input type="password" id="regPassword2" class="m-input" style="margin-top:8px" placeholder="Confirm your password">
       <p class="auth-hint" style="margin-top:8px">An account ID is created automatically and can be changed in My account.</p>
       <label class="auth-legal-consent"><input type="checkbox" id="regLegalConsent"> 我已阅读并同意<a href="/legal/agreement" target="_blank" rel="noopener noreferrer">用户协议</a>、<a href="/legal/privacy" target="_blank" rel="noopener noreferrer">隐私政策</a>及<a href="/legal/children" target="_blank" rel="noopener noreferrer">儿童隐私规则</a></label>
@@ -1157,7 +1163,7 @@ function toggleChat(){
   m.classList.toggle('open');
   document.body.classList.toggle('chat-open',opening);
   fab.classList.toggle('is-open',opening);
-  fab.title=opening?'关闭智能填表助手':'打开智能填表助手';
+  fab.title=opening?'Close story helper':'Open story helper';
   fab.setAttribute('aria-label',fab.title);
   fab.setAttribute('aria-expanded',opening?'true':'false');
   if(opening){
@@ -1167,7 +1173,7 @@ function toggleChat(){
     updateChatViewport();
     if(phase===0){
       phase=1;
-      addBubble('bot','你好呀！我是小绘～ 🎨\n\n先来认识一下宝贝吧！\n**宝贝叫什么名字？今年几岁？是小王子还是小公主呀？**');
+      addBubble('bot',"Hi! I'm Sprout~ 🎨\n\nLet's get to know your child!\n**What's their name, how old are they, and are they a boy or a girl?**");
     }
   }
 }
@@ -1805,7 +1811,7 @@ function resumePayPalReturn(){
   payOrderNo=orderNo;
   document.getElementById('payTitle').textContent='🅿️ PayPal Checkout';
   document.getElementById('payOrderNo').textContent=orderNo;
-  document.getElementById('payHint').textContent='Confirming your PayPal payment…';
+  document.getElementById('payHint').textContent=query.get('pay')==='done'?'Payment received. Activating your service…':'Confirming your PayPal payment…';
   document.getElementById('payModal').style.display='flex';
   startPayPolling();
   checkPayStatus();
@@ -1828,7 +1834,7 @@ function startPayPolling(){
     payElapsed += PAY_POLL_INTERVAL_MS / 1000;
     if(payElapsed > PAY_TIMEOUT_SECONDS){
       stopPayPolling();
-      document.getElementById('payHint').textContent = '⌛ 支付超时，可在「我的订单」中重新支付';
+      document.getElementById('payHint').textContent = 'Payment is still processing. Open My orders to retry or contact support.';
       return;
     }
     checkPayStatus();
@@ -2002,6 +2008,18 @@ function retryActiveTask(){
 }
 
 /* ===== 绘本 / 订单 ===== */
+function filterLibrary(kind, button){
+  var selectedKind=kind==='expired'||kind==='draft'?kind:'read';
+  document.querySelectorAll('.library-filter').forEach(function(item){
+    item.classList.toggle('active',item===button||item.getAttribute('data-filter')===selectedKind);
+  });
+  var grid=document.getElementById('booksGrid');
+  if(!grid) return;
+  grid.querySelectorAll('[data-library-kind]').forEach(function(card){
+    card.style.display=card.getAttribute('data-library-kind')===selectedKind?'':'none';
+  });
+}
+
 function loadBooks(){
   fetch('/api/web/books').then(function(r){return r.json()}).then(function(d){
     var bookCount=document.getElementById('libraryBookCount');
@@ -2026,12 +2044,12 @@ function loadBooks(){
           h+='<article class="book-card" data-library-kind="draft"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">✎</span><strong>'+safeTitle+'</strong><small>待支付草稿</small></div><div class="book-info"><span class="book-kicker">STORY DRAFT</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' 页 · 电子版</p><div class="book-badges"><span class="book-status">待支付</span><span>✎ 可继续编辑</span></div></div>';
           h+='<div class="book-actions"><button class="btn btn-sm-rose" type="button" data-edit-draft="'+E(b.order_no)+'">继续编辑</button></div>';
         }else if(b.expired){
-          h+='<article class="book-card" data-library-kind="expired"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">⌛</span><strong>'+safeTitle+'</strong><small>历史绘本</small></div><div class="book-info"><span class="book-kicker">EXPIRED STORY</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' 页 · 水彩绘本</p><div class="book-badges"><span class="book-status">已过期</span><span>暂不可读</span></div></div>';
+          h+='<article class="book-card" data-library-kind="expired"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">⌛</span><strong>'+safeTitle+'</strong><small>历史绘本</small></div><div class="book-info"><span class="book-kicker">EXPIRED STORY</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' pages · Watercolor storybook</p><div class="book-badges"><span class="book-status">已过期</span><span>暂不可读</span></div></div>';
           h+='<div class="book-actions"><button class="btn btn-sm-lav" type="button" onclick="go(\'orders\')">查看订单</button></div>';
         }else{
           var homeBookAttrs='';
           var isPublic=!!(b.community&&b.community.is_public);
-          h+='<article class="book-card"'+homeBookAttrs+' data-library-kind="read"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">✦</span><strong>'+safeTitle+'</strong><small>绘芽专属故事</small></div><div class="book-info"><span class="book-kicker">CUSTOM STORY</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' 页 · 水彩绘本</p><div class="book-badges"><span class="book-status done">✓ 已完成</span><span>🔊 可共读</span></div></div>';
+          h+='<article class="book-card"'+homeBookAttrs+' data-library-kind="read"><div class="book-cover cover-tone-'+(index%4)+'"><span class="book-cover-spark">✦</span><strong>'+safeTitle+'</strong><small>绘芽专属故事</small></div><div class="book-info"><span class="book-kicker">CUSTOM STORY</span><h4>'+safeTitle+'</h4><p>'+(b.page_count||12)+' pages · Watercolor storybook</p><div class="book-badges"><span class="book-status done">✓ Complete</span><span>🔊 Ready to read</span></div></div>';
           h+='<div class="book-actions"><button class="btn btn-sm-rose" type="button" data-open-book="'+E(b.task_id)+'">打开绘本</button>';
           if(b.download_url) h+='<a class="btn btn-sm-lav" href="'+E(b.download_url)+'" target="_blank">下载</a>';
           h+='<button class="btn btn-sm-lav" type="button" data-community-toggle="'+E(b.task_id)+'" data-community-public="'+(isPublic?'yes':'no')+'">'+(isPublic?'取消公开':'公开到社区')+'</button>';
@@ -2229,8 +2247,9 @@ function openBookRetentionModal(){
     var confirm=document.createElement('button'); confirm.className='btn btn-submit'; confirm.type='button'; confirm.textContent='确认删除所选绘本'; confirm.onclick=submitBookRetentionSelection; actions.appendChild(confirm);
   }else{
     var notice=(state.notifications||[]).find(function(item){return item.category==='membership_expiring';});
+    var T=window.KidBookI18n?window.KidBookI18n.translate:function(x){return x;};
     document.getElementById('bookRetentionTitle').textContent='会员到期提醒';
-    content.innerHTML='<p>'+E((notice&&notice.message)||'会员权益即将到期。')+'</p><p>到期后，语音等会员功能会恢复普通用户权益；原会员的绘本容量会额外保留 7 天。建议续费，或先下载重要绘本的 PDF。</p>';
+    content.innerHTML='<p>'+E(T((notice&&notice.message)||'会员权益即将到期。'))+'</p><p>'+E(T('到期后，语音等会员功能会恢复普通用户权益；原会员的绘本容量会额外保留 7 天。建议续费，或先下载重要绘本的 PDF。'))+'</p>';
     var renew=document.createElement('button'); renew.className='btn btn-submit'; renew.type='button'; renew.textContent='续费会员'; renew.onclick=function(){closeBookRetentionModal();openMembership();}; actions.appendChild(renew);
     var books=document.createElement('button'); books.className='btn btn-outline'; books.type='button'; books.textContent='查看我的绘本'; books.onclick=function(){closeBookRetentionModal();go('books');}; actions.appendChild(books);
   }
@@ -2267,12 +2286,12 @@ var readerAssistantFrameReady={}, readerAssistantFramePending={};
 var readerNarrationPlayback=null;
 var readerVisualReadyPromise=Promise.resolve(false);
 var readerAssistants={
-  wukong:{name:'悟空小队长',asset:'wukong'},
-  cat:{name:'橘猫故事官',asset:'cat'},
-  dog:{name:'小狗探险家',asset:'dog'},
-  rabbit:{name:'兔兔绘本员',asset:'rabbit'}
+  wukong:{name:'Wukong Captain',asset:'wukong'},
+  cat:{name:'Orange Cat Storyteller',asset:'cat'},
+  dog:{name:'Puppy Explorer',asset:'dog'},
+  rabbit:{name:'Bunny Companion',asset:'rabbit'}
 };
-var readerAssistant={name:'兔兔绘本员',asset:'rabbit'};
+var readerAssistant={name:'Bunny Companion',asset:'rabbit'};
 
 function openBookReader(taskId,isCommunity){
   if(!taskId) return;
@@ -2295,14 +2314,10 @@ function openBookReader(taskId,isCommunity){
     document.getElementById('readerDownload').style.display=readerIsCommunity?'none':'';
     return readerVoiceCatalogRequest;
   }).then(function(){
-    // 仅有语音朗读权益时保留首次音色选择；普通用户直接进入文字阅读。
-    if((voiceCatalogData||{}).can_use_voice){
-      prepareReaderAssistant();
-      document.getElementById('readerVoiceGate').style.display='block';
-      renderReaderVoiceGate();
-    } else {
-      enterBookReader(false);
-    }
+    // Always show voice selection gate for all users
+    prepareReaderAssistant();
+    document.getElementById('readerVoiceGate').style.display='block';
+    renderReaderVoiceGate();
   }).catch(function(error){
     document.getElementById('readerLoading').textContent=error.message||'绘本加载失败';
   });
@@ -2338,32 +2353,34 @@ window.addEventListener('resize',updateChatViewport);
 function renderReaderVoiceGate(){
   var box=document.getElementById('readerVoiceCards');
   var data=voiceCatalogData||{};
+  var T=window.KidBookI18n?window.KidBookI18n.translate:function(x){return x;};
   var cards=[];
   (data.voices||[]).forEach(function(voice){
     var allowed=!!voice.allowed;
-    var condition=voice.condition||'VIP 可用';
+    var condition=T(voice.condition||'VIP 可用');
     cards.push('<button type="button" class="reader-voice-card" '+(allowed?'':'disabled')+' '+(allowed?'onclick="chooseReaderVoice(\''+E(voice.id)+'\')"':'')+'>'+
-      '<span class="reader-voice-card-title"><span>'+E(voice.name)+'</span>'+(voice.recommended?'<small>推荐</small>':'')+'</span>'+
-      '<p>'+E(voice.description||'适合儿童绘本陪读')+'</p><span class="reader-voice-card-condition">'+E(condition)+'</span></button>');
+      '<span class="reader-voice-card-title"><span>'+E(T(voice.name))+'</span>'+(voice.recommended?'<small>'+T('推荐')+'</small>':'')+'</span>'+
+      '<p>'+E(T(voice.description||'适合儿童绘本陪读'))+'</p><span class="reader-voice-card-condition">'+E(condition)+'</span></button>');
   });
   if(data.custom_voice){
     var custom=data.custom_voice;
     cards.push('<button type="button" class="reader-voice-card" '+(custom.allowed?'onclick="chooseReaderVoice(\''+E(custom.id)+'\')"':'disabled')+'>'+
-      '<span class="reader-voice-card-title"><span>'+E(custom.name||'我的定制音色')+'</span><small>SVIP</small></span>'+
-      '<p>'+E(custom.description||'使用专属复刻声音陪读')+'</p><span class="reader-voice-card-condition">'+E(custom.condition||'SVIP 专享')+'</span></button>');
+      '<span class="reader-voice-card-title"><span>'+E(T(custom.name||'我的定制音色'))+'</span><small>SVIP</small></span>'+
+      '<p>'+E(T(custom.description||'使用专属复刻声音陪读'))+'</p><span class="reader-voice-card-condition">'+E(T(custom.condition||'SVIP 专享'))+'</span></button>');
   }
-  box.innerHTML=cards.length?cards.join(''):'<div class="reader-loading">暂时没有可用音色</div>';
+  box.innerHTML=cards.length?cards.join(''):'<div class="reader-loading">'+T('暂时没有可用音色')+'</div>';
 }
 
 function renderReaderVoiceOptions(){
   var box=document.getElementById('readerOptionList');
   if(!box) return;
   var data=voiceCatalogData||{}, options=[];
+  var T=window.KidBookI18n?window.KidBookI18n.translate:function(x){return x;};
   (data.voices||[]).forEach(function(voice){
-    if(voice.allowed) options.push('<button type="button" onclick="chooseReaderVoice(\''+E(voice.id)+'\')">'+E(voice.name)+'</button>');
+    if(voice.allowed) options.push('<button type="button" onclick="chooseReaderVoice(\''+E(voice.id)+'\')">'+E(T(voice.name))+'</button>');
   });
-  if(data.custom_voice&&data.custom_voice.allowed) options.push('<button type="button" onclick="chooseReaderVoice(\''+E(data.custom_voice.id)+'\')">'+E(data.custom_voice.name||'我的定制音色')+'</button>');
-  box.innerHTML=options.length?options.join(''):'<span>当前账号暂不可使用音色</span>';
+  if(data.custom_voice&&data.custom_voice.allowed) options.push('<button type="button" onclick="chooseReaderVoice(\''+E(data.custom_voice.id)+'\')">'+E(T(data.custom_voice.name||'我的定制音色'))+'</button>');
+  box.innerHTML=options.length?options.join(''):'<span>'+T('当前账号暂不可使用音色')+'</span>';
 }
 
 function toggleReaderFeatureMenu(){
@@ -2427,14 +2444,17 @@ function enterBookReader(withNarration){
   // 社区阅读沿用当前用户的音色与绘本员权益，不能使用作品作者的权益。
   readerCanUseAssistant=!!((voiceCatalogData||{}).can_use_reader_assistant);
   var canUseVoice=!!((voiceCatalogData||{}).can_use_voice);
-  document.querySelector('.reader-assistant').style.display=readerCanUseAssistant?'flex':'none';
+  document.querySelector('.reader-assistant').style.display='flex'; // Always show the assistant
   document.querySelector('.reader-manual-question').style.display=readerCanUseAssistant?'flex':'none';
   document.querySelectorAll('.reader-text-feature').forEach(function(item){ item.style.display=readerCanUseAssistant?'':'none'; });
   document.querySelectorAll('.reader-member-feature').forEach(function(item){ item.style.display=canUseVoice?'':'none'; });
   document.getElementById('holdToTalkBtn').setAttribute('aria-label',canUseVoice?'轻点暂停或继续讲解，Hold to speak':'轻点输入文字问题');
   if(!canUseVoice) document.getElementById('readerNarrationStatus').textContent='轻扫翻页，点击绘本员可以Ask a text question。';
   initReaderAudioStates();
-  if(readerCanUseAssistant){ pickReaderAssistant(); if(canUseVoice) setupHoldToTalk(); else setupReaderTextTap(); }
+  // Always initialize the assistant for all users
+  pickReaderAssistant();
+  document.getElementById('holdToTalkBtn').style.display='block'; // Always show the button
+  if(readerCanUseAssistant){ if(canUseVoice) setupHoldToTalk(); else setupReaderTextTap(); }
   renderReaderPage();
 }
 
@@ -2463,7 +2483,7 @@ function renderReaderPage(){
       if(visualToken===readerVisualLoadToken) resolveVisual(true);
     }); });
   }
-  loading.style.display='block'; loading.textContent='正在加载第 '+page.page_num+' 页...'; image.style.display='none';
+  loading.style.display='block'; loading.textContent='Loading page '+page.page_num+'...'; image.style.display='none';
   image.onload=function(){
     loading.style.display='none'; image.style.display='block';
     // 手机上的 onload 不保证已完成解码；解码和两帧绘制完成后才允许朗读。
@@ -2478,8 +2498,8 @@ function renderReaderPage(){
       preloadReaderPages(readerPageIndex+1);
     });
   };  image.onerror=function(){ loading.style.display='block'; loading.textContent='这一页加载失败，请稍后重试'; };
-  image.alt=(readerBook.title||'绘本')+'第 '+page.page_num+' 页'; image.src=page.image_url;
-  document.getElementById('readerPageCounter').textContent='第 '+page.page_num+' / '+readerBook.pages.length+' 页';
+  image.alt=(readerBook.title||'Storybook')+' page '+page.page_num; image.src=page.image_url;
+  document.getElementById('readerPageCounter').textContent='Page '+page.page_num+' / '+readerBook.pages.length;
   document.getElementById('readerPrev').disabled=readerPageIndex===0;
   document.getElementById('readerNext').disabled=readerPageIndex===readerBook.pages.length-1;
   renderReaderDots(); clearReaderAnswer(); playPageNarration(page);
@@ -2922,7 +2942,7 @@ function startReaderAssistantIdle(){
   showIdleFrame();
   readerAssistantTimer=setInterval(showIdleFrame,420);
   var hint=document.getElementById('readerAssistantHint');
-  if(hint) hint.textContent='我陪你一起看故事';
+  if(hint) hint.textContent='I will enjoy the story with you';
   var canUseVoice=!!((voiceCatalogData||{}).can_use_voice);
   var action=canUseVoice?'长按':'点击';
   var question=canUseVoice?'提问':'Ask a text question';
@@ -3777,7 +3797,8 @@ function setTalkLabel(text){
 
 function openReaderTextQuestion(){
   if(!readerCanUseAssistant) return;
-  var question=window.prompt('请输入想问绘本员的问题');
+  var promptText = window.KidBookI18n ? window.KidBookI18n.translate('请输入想问绘本员的问题') : '请输入想问绘本员的问题';
+  var question=window.prompt(promptText);
   if(!question || !question.trim()) return;
   document.getElementById('readerQuestion').value=question.trim();
   askBookExplanation();
@@ -4096,6 +4117,14 @@ function sendRegisterCode(){
 }
 
 function doRegister(){
+function meetsPasswordPolicy(password){
+  if(password.length<8||password.length>20) return false;
+  var categories=0;
+  if(/[A-Za-z]/.test(password)) categories++;
+  if(/[0-9]/.test(password)) categories++;
+  if(/[^A-Za-z0-9]/.test(password)) categories++;
+  return categories>=2;
+}
   var phone=document.getElementById('regPhone').value.trim();
   var code=document.getElementById('regVerificationCode').value.trim();
   var p1=document.getElementById('regPassword').value;
@@ -4103,7 +4132,7 @@ function doRegister(){
   if(!phone||!code||!p1){ alert('请填写手机号、验证码和密码'); return; }
   if(!/^1[0-9]{10}$/.test(phone)){ alert('Please enter a valid phone number.'); return; }
   if(!/^\d{6}$/.test(code)){ alert('Please enter a 6-digit verification code.'); return; }
-  if(p1.length<6){ alert('密码至少6位'); return; }
+  if(!meetsPasswordPolicy(p1)){ alert('密码须为 8 至 20 位，且至少包含字母、数字、特殊字符中的两种'); return; }
   if(p1!==p2){ alert('两次输入的密码不一致'); return; }
   if(!document.getElementById('regLegalConsent').checked){ alert('请阅读并同意用户协议和隐私政策'); return; }
   fetch('/api/web/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,verification_code:code,password:p1,privacy_consent:true})})
@@ -4178,7 +4207,7 @@ function doForgotPasswordReset(){
   var confirmation=document.getElementById('forgotPasswordConfirm').value;
   if(!/^1[0-9]{10}$/.test(phone)){ alert('Please enter a valid phone number.'); return; }
   if(!/^\d{6}$/.test(code)){ alert('Please enter a 6-digit verification code.'); return; }
-  if(password.length<6){ alert('Your new password must have at least 6 characters.'); return; }
+  if(!meetsPasswordPolicy(password)){ alert('Your new password must be 8 to 20 characters and include at least two of letters, numbers, and symbols.'); return; }
   if(password!==confirmation){ alert('The new passwords do not match.'); return; }
   fetch('/api/web/password/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,verification_code:code,new_password:password})})
   .then(function(r){return r.json()}).then(function(d){
@@ -4324,7 +4353,7 @@ function doChangePwd(){
   var confirmation=document.getElementById('newPwdConfirm').value;
   if(passwordChangeMethod==='password'&&!oldPassword){ alert('请输入原密码'); return; }
   if(passwordChangeMethod==='sms'&&!/^[0-9]{6}$/.test(verificationCode)){ alert('请输入 6 位短信验证码'); return; }
-  if(newPassword.length<6){ alert('Your new password must have at least 6 characters.'); return; }
+  if(!meetsPasswordPolicy(newPassword)){ alert('Your new password must be 8 to 20 characters and include at least two of letters, numbers, and symbols.'); return; }
   if(newPassword!==confirmation){ alert('The new passwords do not match.'); return; }
   var button=document.getElementById('pwdSubmitBtn');
   button.disabled=true;
@@ -4385,6 +4414,39 @@ function openBindPhone(){
 
 function closeBindPhone(){
   document.getElementById('bindPhoneModal').style.display='none';
+}
+
+function openDeleteAccount(){
+  document.getElementById('deleteAccountPassword').value='';
+  document.getElementById('deleteAccountConfirmText').value='';
+  document.getElementById('deleteAccountModal').style.display='flex';
+  document.getElementById('deleteAccountPassword').focus();
+}
+
+function closeDeleteAccount(){
+  document.getElementById('deleteAccountModal').style.display='none';
+}
+
+function deleteAccount(){
+  var password=document.getElementById('deleteAccountPassword').value;
+  var confirmText=document.getElementById('deleteAccountConfirmText').value.trim().toUpperCase();
+  if(!password){ alert('Please enter your current password.'); return; }
+  if(confirmText!=='DELETE ACCOUNT'){ alert('Please type "DELETE ACCOUNT" to confirm.'); return; }
+  var button=document.getElementById('deleteAccountSubmit');
+  button.disabled=true;
+  button.textContent='Deleting...';
+  fetch('/api/web/user/delete-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password,confirm_text:confirmText})})
+  .then(function(r){return r.json()}).then(function(d){
+    if(d.success){
+      alert('Your account has been permanently deleted.');
+      closeDeleteAccount();
+      doLogout();
+    }else{ throw new Error(d.error||'Unable to delete account.'); }
+  }).catch(function(err){ alert(err.message||'Network error. Please try again.'); })
+  .finally(function(){
+    button.disabled=false;
+    button.textContent='Permanently delete account';
+  });
 }
 
 function uploadAvatar(e){
@@ -4464,11 +4526,11 @@ const EMAIL_AUTH_MODE = {{ (auth_mode == "email") | tojson }};
     var forgotHint=document.querySelector('#authForgotPasswordPane .auth-hint'); if(forgotHint) forgotHint.textContent='Enter your email to verify and set a new password.';
     ['regPassword','regPassword2','forgotPasswordNew','forgotPasswordConfirm'].forEach(function(id){
       var field=document.getElementById(id);
-      if(field){ field.minLength=8; field.maxLength=128; }
+      if(field){ field.minLength=8; field.maxLength=20; }
     });
     var registerPassword=document.getElementById('regPassword'), forgotPassword=document.getElementById('forgotPasswordNew');
-    if(registerPassword) registerPassword.placeholder='Set a password (8 to 128 characters)';
-    if(forgotPassword) forgotPassword.placeholder='New password (8 to 128 characters)';
+    if(registerPassword) registerPassword.placeholder='Set a password (8 to 20 characters, two character types)';
+    if(forgotPassword) forgotPassword.placeholder='New password (8 to 20 characters, two character types)';
     var accountRow=document.getElementById('accAccountRow'), emailRow=document.getElementById('accEmailRow'), phoneRow=document.getElementById('accPhoneRow'), phoneMethod=document.getElementById('pwdMethodSms'), phonePane=document.getElementById('pwdSmsPane'), passwordHint=document.getElementById('pwdChangeHint'), bindPhone=document.getElementById('bindPhoneEntry');
     if(accountRow) accountRow.style.display='none';
     if(emailRow) emailRow.style.display='flex';
@@ -4492,7 +4554,8 @@ const EMAIL_AUTH_MODE = {{ (auth_mode == "email") | tojson }};
   };
   doRegister=function(){
     var emailAddress=document.getElementById('regPhone').value.trim(), code=document.getElementById('regVerificationCode').value.trim(), p1=document.getElementById('regPassword').value,p2=document.getElementById('regPassword2').value;
-    if(!email(emailAddress)||!/^\d{6}$/.test(code)||p1.length<8||p1.length>128||p1!==p2){alert('Enter a valid email, 6-digit code, and matching password (8 to 128 characters).');return;}
+    if(!email(emailAddress)||!/^\d{6}$/.test(code)||p1!==p2){alert('Enter a valid email, 6-digit code, and matching password.');return;}
+    if(!meetsPasswordPolicy(p1)){alert('Password must be 8 to 20 characters and include at least two of letters, numbers, and symbols.');return;}
     if(!document.getElementById('regLegalConsent').checked){alert('Please accept the terms and privacy policy.');return;}
     fetch('/api/web/email/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:emailAddress,verification_code:code,password:p1,privacy_consent:true})}).then(function(r){return r.json()}).then(function(d){if(d.success){afterAuthSuccess(emailAddress);alert('Registration successful!');}else alert(d.error||'Registration failed.');}).catch(function(){alert('Network error.');});
   };
@@ -4503,7 +4566,8 @@ const EMAIL_AUTH_MODE = {{ (auth_mode == "email") | tojson }};
   };
   doForgotPasswordReset=function(){
     var emailAddress=document.getElementById('forgotPasswordPhone').value.trim(),code=document.getElementById('forgotPasswordCode').value.trim(),password=document.getElementById('forgotPasswordNew').value,confirmation=document.getElementById('forgotPasswordConfirm').value;
-    if(!email(emailAddress)||!/^\d{6}$/.test(code)||password.length<8||password.length>128||password!==confirmation){alert('Enter a valid email, 6-digit code, and matching password (8 to 128 characters).');return;}
+    if(!email(emailAddress)||!/^\d{6}$/.test(code)||password!==confirmation){alert('Enter a valid email, 6-digit code, and matching password.');return;}
+    if(!meetsPasswordPolicy(password)){alert('Password must be 8 to 20 characters and include at least two of letters, numbers, and symbols.');return;}
     fetch('/api/web/email/password/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:emailAddress,verification_code:code,new_password:password})}).then(function(r){return r.json()}).then(function(d){if(!d.success)throw new Error(d.error);alert('Password reset successfully.');document.getElementById('loginAccount').value=emailAddress;switchAuthTab('login');}).catch(function(e){alert(e.message||'Password reset failed.');});
   };
 })();

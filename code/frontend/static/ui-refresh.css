@@ -190,6 +190,12 @@ html[lang="en"] .hero-text h1,html[lang="en"] .journey-head h2{font-family:Georg
 .fg input,.fg select,.fg textarea,.m-input{min-height:45px;padding:11px 13px;border:1px solid #e1d7c6;border-radius:13px;background:#fffdf8;color:var(--t)}
 .fg textarea{min-height:auto}
 .fg input:focus,.fg select:focus,.fg textarea:focus,.m-input:focus{border-color:#879a7d;box-shadow:0 0 0 4px rgba(120,145,112,.12)}
+
+/* Keep the three-column labels and controls aligned when one label wraps. */
+@media (min-width:821px){
+  .form-row > .fg:not(.full){display:flex;flex-direction:column}
+  .form-row > .fg:not(.full) label{min-height:2.5em}
+}
 .upload-box{padding:25px;border:1.5px dashed #cbbfa9;border-radius:18px;background:#fbf6eb}
 .upload-box:hover{border-color:#879a7d;background:#f7f4e9}
 .package-card{padding:18px 10px;border:1px solid #dfd5c4;border-radius:18px;background:#fffdf8}

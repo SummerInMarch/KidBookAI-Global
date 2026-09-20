@@ -64,6 +64,20 @@ class PayPalCheckoutTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             PayPalService().create_checkout_order({"order_no": "TM-101", "currency": "CNY", "amount_cents": 599})
 
+    def test_captures_approved_checkout_order(self):
+        service = PayPalService()
+        responses = [
+            _Response({"access_token": "token"}),
+            _Response({"access_token": "token"}),
+            _Response({"id": "PAYPAL-ORDER-2", "status": "COMPLETED"}),
+        ]
+        with patch.object(paypal_service.requests, "post", side_effect=responses) as post, patch.object(
+            paypal_service.requests, "get", return_value=_Response({"id": "PAYPAL-ORDER-2", "status": "APPROVED"})
+        ) as get:
+            result = service.capture_checkout_order("PAYPAL-ORDER-2")
+        self.assertEqual(result["status"], "COMPLETED")
+        self.assertTrue(get.called)
+        self.assertEqual(post.call_args_list[2].args[0], "https://paypal.test/v2/checkout/orders/PAYPAL-ORDER-2/capture")
     def test_verifies_webhook_before_returning_event(self):
         event = {"id": "WH-EVENT-1", "event_type": "PAYMENT.CAPTURE.COMPLETED", "resource": {"id": "CAP-1"}}
         headers = {

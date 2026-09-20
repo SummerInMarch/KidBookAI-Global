@@ -190,6 +190,47 @@ def _scenes_from_pages(pages: list) -> list:
     return scenes
 
 
+class IncompleteImageGenerationError(RuntimeError):
+    """Raised when a book still contains missing or placeholder illustrations."""
+
+
+def _image_generation_stats(pages: list, expected_total: int) -> dict:
+    """Summarize real, placeholder, and missing illustration results."""
+    scenes = _scenes_from_pages(pages)
+    result_total = len(scenes)
+    placeholder_count = sum(bool(scene.get("is_placeholder")) for scene in scenes)
+    image_success = sum(
+        bool(scene.get("local_image_path")) and not scene.get("is_placeholder")
+        for scene in scenes
+    )
+    expected_total = max(0, int(expected_total))
+    return {
+        "image_success": image_success,
+        "image_total": expected_total,
+        "image_result_total": result_total,
+        "placeholder_count": placeholder_count,
+        "complete": (
+            expected_total > 0
+            and result_total == expected_total
+            and image_success == expected_total
+            and placeholder_count == 0
+        ),
+    }
+
+
+def _require_complete_image_generation(stats: dict) -> None:
+    """Stop completion when any paid page lacks a real generated illustration."""
+    if stats.get("complete"):
+        return
+    success = int(stats.get("image_success", 0))
+    expected = int(stats.get("image_total", 0))
+    placeholders = int(stats.get("placeholder_count", 0))
+    returned = int(stats.get("image_result_total", 0))
+    raise IncompleteImageGenerationError(
+        f"插画未完整生成：成功 {success}/{expected}，占位图 {placeholders}，返回结果 {returned}/{expected}"
+    )
+
+
 def _write_storyboard_artifacts(session_dir: str, pages: list, issues: list) -> tuple[str, str]:
     """Persist the exact storyboard and its validation result before images are requested."""
     storyboard_file = os.path.join(session_dir, "02_storyboard.txt")
@@ -851,33 +892,13 @@ def generate_book(
     
     image_time = int(time.time() - t_image_start)
     
-    # 统计成功生成的图像数量（兼容 scenes 和 旧格式）
-    # 占位图（is_placeholder=True）虽然有本地路径，但不是真正成功的图，需要单独统计
-    image_success = 0
-    image_total = 0
-    placeholder_count = 0
-    for p in pages_with_images:
-        if "scenes" in p:
-            for scene in p["scenes"]:
-                image_total += 1
-                if scene.get("is_placeholder"):
-                    placeholder_count += 1
-                elif scene.get("local_image_path"):
-                    image_success += 1
-        elif "local_image_path" in p:
-            image_total += 1
-            if p.get("is_placeholder"):
-                placeholder_count += 1
-            elif p.get("local_image_path"):
-                image_success += 1
-
-    if image_total == 0:
-        image_total = len(pages)
+    image_stats = _image_generation_stats(pages_with_images, total_scenes)
+    image_success = image_stats["image_success"]
+    image_total = image_stats["image_total"]
+    placeholder_count = image_stats["placeholder_count"]
 
     session_data["stats"]["image_time"] = image_time
-    session_data["stats"]["image_success"] = image_success
-    session_data["stats"]["image_total"] = image_total
-    session_data["stats"]["placeholder_count"] = placeholder_count
+    session_data["stats"].update(image_stats)
     reader_pages_dir = os.path.join(user_dir, "reader_pages")
     retained_page_paths = _retain_reader_page_images(
         pages_with_images, user_pages_dir, reader_pages_dir
@@ -888,24 +909,25 @@ def generate_book(
         scene.get("reader_image_path") or scene.get("local_image_path")
         for scene in _scenes_from_pages(pages_with_images)
     ]
+    checkpoint["image_stats"] = image_stats
     checkpoint["book_title"] = final_book_title
     _save_checkpoint(checkpoint_path, checkpoint)
 
-    print(f"\n✅ 图像生成完成，成功 {image_success}/{image_total} 张 (用时 {image_time}秒)")
-
-    # 若存在占位图（成功率 < 100%），不静默当作完全成功：
-    # generate_book 不直接掌管任务状态（needs_manual_review 由 book_service 依据返回值决定），
-    # 这里明确打出 WARNING 并把占位数量写入进度，便于人工复核；同时不中断流程，仍产出 PDF。
-    if placeholder_count > 0:
-        print(f"⚠️  [需人工复核] 有 {placeholder_count}/{image_total} 张为占位图，绘本非完全成功，请人工复核")
+    if not image_stats["complete"]:
+        print(
+            f"⚠️ 插画未完整生成：成功 {image_success}/{image_total} 张，"
+            f"占位图 {placeholder_count} 张，准备自动重试"
+        )
         _update_web_progress(
             task_id, 92,
-            f"⚠️ 有 {placeholder_count} 张图片生成失败（占位图），建议人工复核",
+            "⚠️ 插画未完整生成，正在准备自动重试",
             child_name=display_name,
-            placeholder_count=placeholder_count,
-            image_success=image_success,
-            image_total=image_total,
+            **image_stats,
         )
+        # 检查点已保存，下一次尝试会复用真图，并重新生成仍标记为占位的页面。
+        _require_complete_image_generation(image_stats)
+
+    print(f"\n✅ 图像生成完成，成功 {image_success}/{image_total} 张 (用时 {image_time}秒)")
     
     # 保存图像信息
     image_file = f"{session_dir}/03_images.txt"

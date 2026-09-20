@@ -47,7 +47,35 @@ class EmailVerificationService:
                 self.redis.delete(cooldown_key)
                 raise EmailError("该邮箱今日验证码发送次数已达上限")
             code = f"{secrets.randbelow(1_000_000):06d}"
-            payload = {"from": self.sender, "to": [email], "subject": "Your KidBookAI verification code", "text": f"Your verification code is {code}. It expires in {self.ttl // 60} minutes."}
+            minutes = self.ttl // 60
+            payload = {
+                "from": self.sender,
+                "to": [email],
+                "subject": "Your MemoTale verification code",
+                "text": (
+                    "Use the verification code below to continue.\n\n"
+                    f"Your MemoTale verification code is {code}.\n\n"
+                    f"The code is valid for {minutes} minutes. Never share it with anyone.\n\n"
+                    "If you did not request this code, you can safely ignore this email."
+                ),
+                "html": f"""
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;background:#ffffff;color:#5d6b82;font-family:Arial,Helvetica,sans-serif;">
+    <div style="max-width:650px;margin:0 auto;padding:36px 40px 28px;box-sizing:border-box;">
+      <div style="font-size:28px;line-height:1.2;font-weight:700;color:#172033;margin-bottom:34px;">MemoTale</div>
+      <p style="font-size:20px;line-height:1.5;margin:0 0 28px;">Use the verification code below to continue.</p>
+      <div style="margin:0 auto 30px;max-width:325px;padding:20px 16px;background:#eef4ff;border:1px solid #c8dcff;border-radius:16px;text-align:center;box-sizing:border-box;">
+        <span style="font-size:42px;line-height:1;letter-spacing:10px;font-weight:700;color:#2167cf;">{code}</span>
+      </div>
+      <p style="font-size:18px;line-height:1.6;margin:0 0 14px;">The code is valid for <strong>{minutes} minutes</strong>. Never share it with anyone.</p>
+      <p style="font-size:18px;line-height:1.6;margin:0;">If you did not request this code, you can safely ignore this email.</p>
+    </div>
+    <div style="border-top:1px solid #e5eaf2;padding:22px 40px 30px;color:#91a0b8;font-size:16px;">&copy; MemoTale</div>
+  </body>
+</html>
+""",
+            }
             if self.reply_to:
                 payload["reply_to"] = self.reply_to
             response = requests.post("https://api.resend.com/emails", headers={"Authorization": f"Bearer {self.api_key}"}, json=payload, timeout=10)
