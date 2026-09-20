@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/static/style.css?v=20260816-community-reader-1">
 <link rel="stylesheet" href="/static/ui-refresh.css?v=20260919-global-1">
 <link rel="stylesheet" href="/static/academy.css?v=20260914-global-academy-2">
-<script src="/static/i18n.js?v=20260920-english-copy-2" defer></script>
+<script src="/static/i18n.js?v=20260920-english-copy-3" defer></script>
 </head>
 <body class="page-{{ active_page|default('home') }}{% if not web_session_authenticated %} auth-required{% endif %}">
 <a class="brand-corner-character global-brand-character" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
@@ -638,7 +638,7 @@
       <aside class="reader-explain-panel">
         <div class="reader-narration-status" id="readerNarrationStatus">Swipe to turn pages and start reading.</div>
         <div class="reader-assistant" aria-live="polite">
-          <button id="holdToTalkBtn" class="reader-assistant-sprite" type="button" style="display:none" aria-label="轻点暂停讲解，Hold to speak">
+          <button id="holdToTalkBtn" class="reader-assistant-sprite" type="button" style="display:none" aria-label="Tap to pause or continue narration; press and hold to speak">
             <span class="reader-assistant-idle-frames" id="readerAssistantIdleFrames" aria-hidden="true">
               <img alt=""><img alt=""><img alt=""><img alt=""><img alt=""><img alt="">
             </span>
@@ -680,7 +680,7 @@
     </div>
     <div class="reader-option-overlay" id="readerOptionOverlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="readerOptionTitle">
       <section class="reader-option-dialog">
-        <header><strong id="readerOptionTitle">Choose a feature</strong><button type="button" onclick="closeReaderOptionDialog()" aria-label="关闭">✕</button></header>
+        <header><strong id="readerOptionTitle">Choose a feature</strong><button type="button" onclick="closeReaderOptionDialog()" aria-label="Close">✕</button></header>
         <div id="readerOptionList" class="reader-option-list"></div>
       </section>
     </div>
@@ -2276,7 +2276,7 @@ function openCompletedBook(){
   else go('books');
 }
 
-var readerNarrationEnabled=false, readerNarrationVoice='', voiceCatalogData=null, readerAutoPlay=false, readerCanUseAssistant=false, readerIsCommunity=false;
+var readerNarrationEnabled=false, readerNarrationVoice='', voiceCatalogData=null, readerAutoPlay=true, readerCanUseAssistant=false, readerIsCommunity=false;
 var readerNarrationPollIntervalMs=1500;
 var readerAssistantTimer=null, readerAssistantTalkTimer=null;
 var readerAssistantAssetVersion='20260811-mobile-frame-decode-3';
@@ -2287,6 +2287,8 @@ var readerPreloadedImages={}, readerAssistantSwitchToken=0;
 var readerAssistantFrameReady={}, readerAssistantFramePending={};
 var readerNarrationPlayback=null;
 var readerVisualReadyPromise=Promise.resolve(false);
+function readerT(value){ return window.KidBookI18n ? window.KidBookI18n.translate(value) : value; }
+function readerIsEnglish(){ return !window.KidBookI18n || window.KidBookI18n.getLocale()==='en'; }
 var readerAssistants={
   wukong:{name:'Wukong Captain',asset:'wukong'},
   cat:{name:'Orange Cat Storyteller',asset:'cat'},
@@ -2398,20 +2400,20 @@ function openReaderOptionDialog(type){
   document.getElementById('readerFeatureMenu').style.display='none';
   document.getElementById('readerFeatureBtn').setAttribute('aria-expanded','false');
   if(type==='guide'){
-    title.textContent='绘本How it works';
+    title.textContent='How the story reader works';
     list.className='reader-option-list reader-guide-list';
-    list.innerHTML='<section><strong>1. 翻页阅读</strong><span>左右轻扫绘本，或点击左右箭头切换页面。</span></section>'+
-      '<section><strong>2. Ask a text question</strong><span>点击“功能 → Ask a text question”；普通用户可查看文字回答。</span></section>'+
-      '<section><strong>3. 播放与暂停</strong><span>有语音权益时，轻点绘本员可暂停或继续讲解。</span></section>'+
-      '<section><strong>4. Hold to speak</strong><span>有语音权益时，按住绘本员满 0.5 秒，听到提示音后开始说话；松开发送。</span></section>'+
-      '<section><strong>5. 连播、音色与伙伴</strong><span>在功能菜单中Enable continuous play，或更换讲解音色、绘本伙伴。</span></section>'+
-      '<section><strong>6. 权益说明</strong><span>普通用户支持Ask a text question和文字回答；语音朗读、语音提问需要会员。</span></section>';
+    list.innerHTML='<section><strong>1. Turn pages</strong><span>Swipe across the storybook or use the arrow buttons to change pages.</span></section>'+
+      '<section><strong>2. Ask a text question</strong><span>Choose “Ask a text question” from the feature menu to get a written answer.</span></section>'+
+      '<section><strong>3. Play and pause</strong><span>When narration is available, tap the companion to pause or resume reading.</span></section>'+
+      '<section><strong>4. Hold to speak</strong><span>When voice questions are available, hold the companion for 0.5 seconds, wait for the tone, then speak.</span></section>'+
+      '<section><strong>5. Continuous play, voices, and companions</strong><span>Use the feature menu to control continuous play or change the narration voice and companion.</span></section>'+
+      '<section><strong>6. Voice access</strong><span>Text questions and written answers are available to free users. Voice narration and voice questions require membership.</span></section>';
   } else if(type==='voice'){
-    title.textContent='选择讲解音色';
+    title.textContent='Choose a narration voice';
     list.className='reader-option-list';
     renderReaderVoiceOptions();
   } else {
-    title.textContent='选择绘本伙伴';
+    title.textContent='Choose a story companion';
     list.className='reader-option-list';
     list.innerHTML=Object.keys(readerAssistants).map(function(key){
       return '<button type="button" onclick="chooseReaderAssistant(\''+key+'\')">'+E(readerAssistants[key].name)+'</button>';
@@ -2450,9 +2452,10 @@ function enterBookReader(withNarration){
   document.querySelector('.reader-manual-question').style.display=readerCanUseAssistant?'flex':'none';
   document.querySelectorAll('.reader-text-feature').forEach(function(item){ item.style.display=readerCanUseAssistant?'':'none'; });
   document.querySelectorAll('.reader-member-feature').forEach(function(item){ item.style.display=canUseVoice?'':'none'; });
-  document.getElementById('holdToTalkBtn').setAttribute('aria-label',canUseVoice?'轻点暂停或继续讲解，Hold to speak':'轻点输入文字问题');
-  if(!canUseVoice) document.getElementById('readerNarrationStatus').textContent='轻扫翻页，点击绘本员可以Ask a text question。';
+  document.getElementById('holdToTalkBtn').setAttribute('aria-label',canUseVoice?readerT('轻点暂停或继续讲解，长按说话'):readerT('轻点输入文字问题'));
+  if(!canUseVoice) document.getElementById('readerNarrationStatus').textContent=readerT('轻扫翻页，点击绘本员可以文字提问。');
   initReaderAudioStates();
+  _setAutoPlayBtnState(readerAutoPlay);
   // Always initialize the assistant for all users
   pickReaderAssistant();
   document.getElementById('holdToTalkBtn').style.display='block'; // Always show the button
@@ -2569,15 +2572,15 @@ function _setAutoPlayBtnState(on){
     btn.style.borderColor=on?'#315C49':'rgba(255,255,255,.55)';
     btn.style.background=on?'#E5F0E8':'rgba(255,255,255,.76)';
     btn.setAttribute('aria-pressed',on);
-    btn.title=on?'顺序播放：开':'顺序播放：关';
-    btn.textContent=on?'关闭连播':'Enable continuous play';
+    btn.title=readerT(on?'顺序播放：开':'顺序播放：关');
+    btn.textContent=readerT(on?'关闭连播':'开启连播');
   }
 }
 function toggleReaderAutoPlay(){
   readerAutoPlay=!readerAutoPlay;
   _setAutoPlayBtnState(readerAutoPlay);
   var status=document.getElementById('readerNarrationStatus');
-  if(status) status.textContent=readerAutoPlay?'顺序播放已开启，朗读完毕将自动进入下一页。':'顺序播放已关闭。';
+  if(status) status.textContent=readerT(readerAutoPlay?'顺序播放已开启，朗读完毕将自动进入下一页。':'顺序播放已关闭。');
   if(readerAutoPlay){
     var audio=document.getElementById('readerNarrationAudio');
     if(audio && audio.paused && !audio.ended && audio.src){
@@ -2663,14 +2666,14 @@ function playPageNarration(page){
   var requestToken=++readerNarrationRequestToken;
   audio.pause(); audio.removeAttribute('src');
   if(!readerNarrationEnabled){
-    status.textContent=readerCanUseAssistant?'轻点小伙伴可暂停讲解，长按可以说话。':'Swipe to turn pages and start reading.';
+    status.textContent=readerCanUseAssistant?readerT('轻点小伙伴可暂停讲解，长按可以说话。'):readerT('轻扫翻页，开始阅读吧');
     if(readerCanUseAssistant) startReaderAssistantIdle();
     return;
   }
   showReaderAssistantClosed('正在准备这一页的讲解...');
   status.textContent=readerNarrationVoice===((voiceCatalogData||{}).default_voice||'')
-    ? '正在连接小雪姐姐的朗读...'
-    : '正在为你准备这个声音的朗读内容，小雪姐姐会更快开始。';
+    ? readerT('正在连接小雪姐姐的朗读...')
+    : readerT('正在为你准备这个声音的朗读内容，小雪姐姐会更快开始。');
   requestPageNarration(page, 0, requestToken);
 }
 
@@ -2681,7 +2684,7 @@ function requestPageNarration(page, attempt, requestToken){
   fetch('/api/web/books/'+encodeURIComponent(readerBook.task_id)+'/pages/'+page.page_num+'/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voice_id:readerNarrationVoice})})
     .then(function(r){return r.json();}).then(function(d){
       handlePageNarrationResult(page, d, attempt, requestToken);
-    }).catch(function(){ status.textContent='朗读准备中，你可以先看看画面。'; startReaderAssistantIdle(); });
+    }).catch(function(){ status.textContent=readerT('朗读准备中，你可以先看看画面。'); startReaderAssistantIdle(); });
 }
 
 function pollPageNarration(page, attempt, requestToken){
@@ -2692,7 +2695,7 @@ function pollPageNarration(page, attempt, requestToken){
       handlePageNarrationResult(page, d, attempt, requestToken);
     }).catch(function(){
       if(requestToken!==readerNarrationRequestToken) return;
-      document.getElementById('readerNarrationStatus').textContent='朗读状态查询失败，请稍后重试。';
+      document.getElementById('readerNarrationStatus').textContent=readerT('朗读状态查询失败，请稍后重试。');
       startReaderAssistantIdle();
     });
 }
@@ -2703,26 +2706,26 @@ function handlePageNarrationResult(page, d, attempt, requestToken){
   var audio=document.getElementById('readerNarrationAudio');
   if(d.audio_url){
     if(d.voice_quota) showVoiceNotice(voiceQuotaShort(d.voice_quota,'voice_playback'));
-    status.textContent='正在等待绘本和绘本员准备好...';
+    status.textContent=readerT('正在等待绘本和绘本员准备好...');
     readerVisualReadyPromise.then(function(ready){
       if(!ready || requestToken!==readerNarrationRequestToken || !readerBook || readerBook.pages[readerPageIndex]!==page) return;
       startReaderNarrationPlayback(page);
-      audio.src=d.audio_url; status.textContent='朗读准备好了。';
-      audio.onerror=function(){ status.textContent='这一页的朗读暂时无法播放，可以继续阅读或提问。'; };
-      audio.play().catch(function(){ status.textContent='点击页面后即可开始朗读这一页。'; });
+      audio.src=d.audio_url; status.textContent=readerT('朗读准备好了。');
+      audio.onerror=function(){ status.textContent=readerT('这一页的朗读暂时无法播放，可以继续阅读或提问。'); };
+      audio.play().catch(function(){ status.textContent=readerT('点击页面后即可开始朗读这一页。'); });
     });
   } else if(d.voice_locked){
-    status.textContent=d.message||'语音朗读体验次数已用完。'; if(!d.voice_quota_locked) showVoiceUpsell(d.voice_trial_remaining);
+    status.textContent=readerT(d.message||'语音朗读体验次数已用完。'); if(!d.voice_quota_locked) showVoiceUpsell(d.voice_trial_remaining);
     startReaderAssistantIdle();
   } else if(d.pending && attempt<12){
-    status.textContent=d.message||'正在准备朗读内容...';
+    status.textContent=readerT(d.message||'正在准备朗读内容...');
     // 翻到新页时立即由 POST 检查/启动；随后按 0、1.5、3 秒节奏轮询，GET 不消耗语音额度。
     setTimeout(function(){ pollPageNarration(page, attempt+1, requestToken); }, readerNarrationPollIntervalMs);
   } else if(d.pending){
-    status.textContent='朗读准备超时，请稍后重新进入这一页。';
+    status.textContent=readerT('朗读准备超时，请稍后重新进入这一页。');
     startReaderAssistantIdle();
   } else {
-    status.textContent=d.message||d.error||'朗读暂时无法准备，请稍后重试。';
+    status.textContent=readerT(d.message||d.error||'朗读暂时无法准备，请稍后重试。');
     startReaderAssistantIdle();
   }
 }
@@ -2731,7 +2734,7 @@ function resumeReaderNarration(){
   var audio=document.getElementById('readerNarrationAudio');
   if(!audio || !audio.src || !audio.paused || audio.ended) return;
   audio.play().catch(function(){
-    document.getElementById('readerNarrationStatus').textContent='朗读暂时无法继续，请翻页后重试。';
+    document.getElementById('readerNarrationStatus').textContent=readerT('朗读暂时无法继续，请翻页后重试。');
   });
 }
 
@@ -2772,9 +2775,9 @@ function askBookExplanation(){
   pauseReaderPlayback();
   showReaderAssistantClosed('我正在认真想一想...', '思考中...', 'thinking');
   button.disabled=true;
-  button.textContent='思考中';
+  button.textContent=readerT('思考中');
   answer.style.display='block';
-  answer.textContent='正在准备讲解...';
+  answer.textContent=readerT('正在准备讲解...');
   document.getElementById('readerAudioWrap').style.display='none';
   clearVoiceNotice();
   document.getElementById('voiceUpsell').style.display='none';
@@ -2894,7 +2897,7 @@ function setReaderAssistantLiveState(text, state){
   var live=document.getElementById('readerAssistantLiveState');
   var label=document.getElementById('readerAssistantLiveText');
   if(!live || !label) return;
-  label.textContent=text||'';
+  label.textContent=readerT(text||'');
   live.hidden=!text;
   live.className='reader-assistant-live-state'+(state?' is-'+state:'');
 }
@@ -2902,7 +2905,7 @@ function showReaderAssistantClosed(hintText, liveText, liveState){
   stopReaderAssistantAnimation();
   setReaderAssistantState('closed',0);
   var hint=document.getElementById('readerAssistantHint');
-  if(hint) hint.textContent=hintText||'我在认真听你说';
+  if(hint) hint.textContent=readerT(hintText||'我在认真听你说');
   setReaderAssistantLiveState(liveText||'', liveState||'');
 }
 function showReaderAssistantTalking(){
@@ -2921,7 +2924,7 @@ function showReaderAssistantTalking(){
     setReaderAssistantSpeakingFrame(mouthOpen);
   },500);
   var hint=document.getElementById('readerAssistantHint');
-  if(hint) hint.textContent='我正在讲故事...';
+  if(hint) hint.textContent=readerT('我正在讲故事...');
   setReaderAssistantLiveState('正在讲解...', 'talking');
 }
 function startReaderAssistantIdle(){
@@ -2946,9 +2949,10 @@ function startReaderAssistantIdle(){
   var hint=document.getElementById('readerAssistantHint');
   if(hint) hint.textContent='I will enjoy the story with you';
   var canUseVoice=!!((voiceCatalogData||{}).can_use_voice);
-  var action=canUseVoice?'长按':'点击';
-  var question=canUseVoice?'提问':'Ask a text question';
-  setReaderAssistantLiveState(action+readerAssistant.name+'可以'+question+'哦~', 'idle');
+  var liveText=readerIsEnglish()
+    ? (canUseVoice?'Press and hold '+readerAssistant.name+' to ask a question.':'Tap '+readerAssistant.name+' to ask a text question.')
+    : (canUseVoice?'长按'+readerAssistant.name+'可以提问哦~':'点击'+readerAssistant.name+'可以文字提问。');
+  setReaderAssistantLiveState(liveText, 'idle');
 }
 function pickReaderAssistant(){
   var keys=Object.keys(readerAssistants);
@@ -3077,7 +3081,7 @@ function chooseReaderAssistant(key){
       showReaderAssistantTalking();
       setReaderAssistantLiveState(id==='readerNarrationAudio'?'正在讲解...':'正在回答...', 'talking');
       var status=document.getElementById('readerNarrationStatus');
-      if(status) status.textContent=id==='readerNarrationAudio'?'正在讲解这一页...':'正在回答你的问题...';
+      if(status) status.textContent=readerT(id==='readerNarrationAudio'?'正在讲解这一页...':'正在回答你的问题...');
       if(id==='readerNarrationAudio'){ var pb=document.getElementById('readerPauseBtn'); if(pb){ pb.style.display=''; pb.textContent='⏸'; } }
     });
     audio.addEventListener('timeupdate',function(){
@@ -3093,7 +3097,7 @@ function chooseReaderAssistant(key){
     });
     audio.addEventListener('ended',function(){
       var status=document.getElementById('readerNarrationStatus');
-      if(status) status.textContent='讲解结束啦，可以翻页或继续提问。';
+      if(status) status.textContent=readerT('讲解结束啦，可以翻页或继续提问。');
       startReaderAssistantIdle();
       if(id==='readerNarrationAudio'){ reportReaderNarrationPlayback(true); var pb=document.getElementById('readerPauseBtn'); if(pb) pb.style.display='none'; }
       if(id==='readerNarrationAudio' && readerAutoPlay && readerBook && readerPageIndex < readerBook.pages.length-1){
@@ -3794,7 +3798,7 @@ function setupHoldToTalk(){
 
 function setTalkLabel(text){
   var el=document.getElementById('holdToTalkLabel');
-  if(el) el.textContent=text;
+  if(el) el.textContent=readerT(text);
 }
 
 function openReaderTextQuestion(){
@@ -3826,7 +3830,7 @@ function startRecording(){
   pauseReaderPlayback();
   showReaderAssistantClosed('我在认真听你说', '我在听...', 'listening');
   var narrationStatus=document.getElementById('readerNarrationStatus');
-  if(narrationStatus) narrationStatus.textContent='讲解已暂停，正在听你说话...';
+  if(narrationStatus) narrationStatus.textContent=readerT('讲解已暂停，正在听你说话...');
   navigator.mediaDevices.getUserMedia({audio:{channelCount:1, echoCancellation:true, noiseSuppression:true}}).then(function(stream){
     if(!isRecording){ stream.getTracks().forEach(function(t){t.stop()}); return; }
     mediaStream=stream;
@@ -3891,7 +3895,7 @@ function stopRecording(){
   releaseRecordingResources();
   showReaderAssistantClosed('正在识别你刚才说的话...', '思考中...', 'thinking');
   var narrationStatus=document.getElementById('readerNarrationStatus');
-  if(narrationStatus) narrationStatus.textContent='正在思考你的问题...';
+  if(narrationStatus) narrationStatus.textContent=readerT('正在思考你的问题...');
 
   if(duration<0.4 || !buffers.length){
     setTalkLabel('按住说话');

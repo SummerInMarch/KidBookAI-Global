@@ -23,11 +23,11 @@ from .reader_service import BookReaderService
 
 logger = logging.getLogger(__name__)
 NARRATION_ASSET_TYPE = "page_narration_audio"
-NARRATION_AUDIO_VERSION = "tail-trim-v6"
+NARRATION_AUDIO_VERSION = "full-page-v1"
 
 
 class BookNarrationService:
-    """Prepares short, page-level narration without delaying book delivery."""
+    """Prepares page-level narration without truncating the page text."""
 
     def __init__(self, db, tts_service: TtsService):
         self.db = db
@@ -144,7 +144,10 @@ class BookNarrationService:
             text = self._core_narration(pages[page_num - 1].get("text", ""))
             if not text:
                 return
-            path = self.tts_service.synthesize(text, voice_id=voice_id, user_id=user_id)
+            # 页面朗读必须提交完整正文；聊天讲解仍使用 TTS 的短文本默认上限。
+            path = self.tts_service.synthesize(
+                text, voice_id=voice_id, user_id=user_id, max_chars=None
+            )
             self.db.add_asset(
                 task["task_id"],
                 NARRATION_ASSET_TYPE,
@@ -166,7 +169,7 @@ class BookNarrationService:
 
     @staticmethod
     def _core_narration(text: str) -> str:
-        # TTS service applies the final 150-character cap; this only removes layout whitespace.
+        # 这里只清理排版空白，不截断页面正文。
         return " ".join(str(text or "").split())
 
     @staticmethod

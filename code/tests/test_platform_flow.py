@@ -3616,7 +3616,7 @@ class VolcanoTtsFlowTest(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp_dir, ignore_errors=True)
 
-    def _synthesize(self, text, speaker=voices.DEFAULT_VOICE):
+    def _synthesize(self, text, speaker=voices.DEFAULT_VOICE, max_chars=tts_service_module.EXPLAIN_MAX_CHARS):
         with patch.multiple(
             tts_service_module,
             VOLCANO_TTS_WS_URL=f"ws://127.0.0.1:{self.port}",
@@ -3624,7 +3624,7 @@ class VolcanoTtsFlowTest(unittest.TestCase):
             VOLCANO_TTS_SPEAKER=speaker,
         ), patch.object(TtsService, "_trim_audio_tail", side_effect=shutil.copyfile):
             svc = TtsService(mock=False, tts_data_dir=self.tmp_dir)
-            return svc.synthesize(text, user_id=99)
+            return svc.synthesize(text, user_id=99, max_chars=max_chars)
 
     def test_mp3_tail_trim_keeps_complete_frames(self):
         """裁尾不依赖 FFmpeg，且输出只能停在完整的 MP3 帧边界。"""
@@ -3667,6 +3667,13 @@ class VolcanoTtsFlowTest(unittest.TestCase):
         self._synthesize(text)
         task = next(p for e, p in self.requests if e == 200)
         self.assertEqual(task["req_params"]["text"], text)
+
+    def test_unlimited_text_is_sent_in_full_for_page_narration(self):
+        type(self).requests = []
+        text = "A very good question. " * 20
+        self._synthesize(text, max_chars=None)
+        task = next(p for e, p in self.requests if e == 200)
+        self.assertEqual(task["req_params"]["text"], text.strip())
 
     def test_cloned_speaker_switches_resource_id(self):
         """复刻音色要走 seed-icl 模型，走错模型会被服务端拒绝。

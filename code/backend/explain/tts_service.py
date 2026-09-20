@@ -42,7 +42,7 @@ from config import (
 logger = logging.getLogger(__name__)
 TTS_DATA_DIR = os.path.join(DATA_DIR, "tts")
 os.makedirs(TTS_DATA_DIR, exist_ok=True)
-TTS_AUDIO_PROCESSING_VERSION = "tail-trim-v6"
+TTS_AUDIO_PROCESSING_VERSION = "tail-trim-v7-full-page-narration"
 TTS_TAIL_TRIM_SECONDS = 0.5
 
 
@@ -132,9 +132,10 @@ class TtsService:
         text: str,
         voice_id: str = "",
         user_id: Optional[int] = None,
+        max_chars: Optional[int] = EXPLAIN_MAX_CHARS,
     ) -> str:
-        """将文字转为语音，返回语音文件路径。"""
-        text = self._limit_text(text)
+        """将文字转为语音；max_chars=None 时保留完整输入文本。"""
+        text = self._limit_text(text, max_chars=max_chars)
         if not text:
             raise ValueError("没有可合成的讲解内容")
         # 使用稳定的 sha256 摘要，避免 builtin hash() 因 PYTHONHASHSEED 随机化导致跨进程缓存失效
@@ -152,15 +153,16 @@ class TtsService:
         return self._real_synthesize(text, voice_id, output_path)
 
     @staticmethod
-    def _limit_text(text: str) -> str:
-        """无论调用方来源如何，合成文本都受统一字数上限保护。"""
+    def _limit_text(text: str, max_chars: Optional[int] = EXPLAIN_MAX_CHARS) -> str:
+        """压缩空白并按调用方指定的上限截断；None 表示不截断。"""
         compact = re.sub(r"\s+", " ", str(text or "")).strip()
-        if len(compact) <= EXPLAIN_MAX_CHARS:
+        if max_chars is None or len(compact) <= max_chars:
             return compact
-        boundary = max(compact.rfind(mark, 0, EXPLAIN_MAX_CHARS) for mark in "。！？；")
-        if boundary >= max(12, EXPLAIN_MAX_CHARS // 2):
+        max_chars = max(1, int(max_chars))
+        boundary = max(compact.rfind(mark, 0, max_chars) for mark in "。！？；")
+        if boundary >= max(12, max_chars // 2):
             return compact[:boundary + 1]
-        return compact[:EXPLAIN_MAX_CHARS - 1].rstrip("，、；：: ") + "。"
+        return compact[:max_chars - 1].rstrip("，、；：: ") + "。"
 
     def _mock_synthesize(self, text: str, output_path: str) -> str:
         """Mock 模式：生成一个极简的占位音频文件。"""
@@ -413,6 +415,7 @@ class TtsService:
             synthesis_request = json.loads(json.dumps(base_request))
             synthesis_request["event"] = protocols.EventType.TaskRequest
             synthesis_request["req_params"]["text"] = text
+            logger.info("TTS 请求发送 speaker=%s text_len=%d", speaker, len(text))
             await protocols.task_request(
                 websocket, json.dumps(synthesis_request).encode(), session_id
             )
