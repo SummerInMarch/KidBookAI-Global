@@ -502,12 +502,14 @@ class ImageAgent:
                 success_count += 1
 
         page_map = {}
+        page_modes = {
+            page.get("page_num", index + 1): "scenes" in page
+            for index, page in enumerate(pages)
+        }
         for result in results:
             page_num = result["page_num"]
-            if page_num not in page_map:
-                page_map[page_num] = {"page_num": page_num, "scenes": []}
-
-            if "scenes" in pages[0]:
+            if page_modes.get(page_num, False):
+                page_map.setdefault(page_num, {"page_num": page_num, "scenes": []})
                 page_map[page_num]["scenes"].append({
                     "scene_num": result["scene_num"],
                     "image_desc": result["image_desc"],

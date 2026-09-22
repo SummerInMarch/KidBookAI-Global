@@ -97,7 +97,8 @@ ARK_API_KEYS = [
 ARK_API_BASE = os.environ.get("ARK_API_BASE", "https://ark.cn-beijing.volces.com/api/v3/images/generations")
 ARK_MODEL = os.environ.get("ARK_MODEL", "doubao-seedream-5-0-pro-260628")
 
-MAX_PARALLEL = int(os.environ.get("MAX_PARALLEL", 10))
+# ARK 普通账号最多允许 10 个并发请求；保留环境变量用于降低并发，禁止超过上限。
+MAX_PARALLEL = min(10, max(1, int(os.environ.get("MAX_PARALLEL", 10))))
 
 # ================================
 # 项目路径配置
