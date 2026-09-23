@@ -870,7 +870,22 @@ def generate_book(
             image_page=page_num
         )
 
-    pages_for_generation = checkpoint.get("pages_with_images") or pages
+    checkpoint_pages = checkpoint.get("pages_with_images") or []
+    checkpoint_scenes = _scenes_from_pages(checkpoint_pages)
+    checkpoint_complete = (
+        (checkpoint.get("image_stats") or {}).get("complete")
+        and len(checkpoint_scenes) == total_scenes
+        and all(
+            scene.get("local_image_path") and os.path.isfile(str(scene.get("local_image_path")))
+            and not scene.get("is_placeholder") for scene in checkpoint_scenes
+        )
+    )
+    if checkpoint_complete:
+        pages_for_generation = checkpoint_pages
+    else:
+        # A partial result must never become the source of truth for a retry.
+        # Keep the complete storyboard and regenerate the incomplete batch.
+        pages_for_generation = pages
     generation_issues = StoryboardAgent.validate_pages(pages_for_generation)
     if generation_issues:
         summary = "；".join(generation_issues[:3])

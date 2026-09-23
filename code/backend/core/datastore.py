@@ -2395,6 +2395,21 @@ class AppDatabase:
             )
             return self._as_dict(row) if row else None
 
+    def get_open_admin_alert_for_task(
+        self, alert_type: str, task_id: str, order_id: Optional[int] = None
+    ) -> Optional[Dict[str, Any]]:
+        """Return the current open alert for one task/order pair."""
+        with self.session_scope() as session:
+            statement = select(AdminAlert).where(
+                AdminAlert.alert_type == str(alert_type),
+                AdminAlert.status == "open",
+                AdminAlert.task_id == str(task_id or ""),
+            )
+            if order_id is not None:
+                statement = statement.where(AdminAlert.order_id == int(order_id))
+            row = session.scalar(statement.order_by(AdminAlert.id.desc()))
+            return self._as_dict(row) if row else None
+
     def update_admin_alert(self, alert_id: int, *, message: str, severity: str, details: Dict[str, Any]) -> None:
         with self.session_scope() as session:
             row = session.get(AdminAlert, int(alert_id))

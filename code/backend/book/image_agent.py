@@ -636,7 +636,7 @@ class ImageAgent:
                         self.api_key_pool.release_key(key_id)
                         time.sleep(3)
                 except Exception as e:
-                    log_error(f"{key_id}号API请求异常")
+                    log_error(f"{key_id}号API请求异常: {type(e).__name__}: {e}")
                     # 网络/超时等瞬时异常：仅释放不计入永久禁用
                     self.api_key_pool.release_key(key_id)
                     time.sleep(3)
@@ -672,12 +672,25 @@ class ImageAgent:
 
         if parallel_count > 1:
             with concurrent.futures.ThreadPoolExecutor(max_workers=parallel_count) as executor:
-                futures = [executor.submit(_process_task, task) for task in tasks]
+                futures = {executor.submit(_process_task, task): task for task in tasks}
                 for future in concurrent.futures.as_completed(futures):
                     try:
                         results.append(future.result())
-                    except Exception as e:
-                        log_error(f"{user_info}-任务执行异常")
+                    except Exception as exc:
+                        task = futures[future]
+                        log_error(
+                            f"{user_info}-任务执行异常: {type(exc).__name__}: {exc}"
+                        )
+                        results.append({
+                            **task,
+                            "image_url": "",
+                            "local_image_path": self._create_placeholder_image(
+                                task.get("text", ""),
+                                task.get("scene_num", task.get("page_num", 0)),
+                            ),
+                            "is_placeholder": True,
+                            "generation_error": str(exc),
+                        })
         else:
             for task in tasks:
                 results.append(_process_task(task))

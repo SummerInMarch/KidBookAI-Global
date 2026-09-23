@@ -165,14 +165,30 @@ class AdminNotificationService:
         message: str,
         details: Optional[Dict[str, Any]] = None,
     ) -> int:
-        alert_id = self.db.create_admin_alert(
-            alert_type="generation_failed",
-            message=message,
-            order_id=order_id,
-            task_id=task_id,
-            user_id=user_id,
-            details=details,
-        )
+        existing = None
+        lookup = getattr(self.db, "get_open_admin_alert_for_task", None)
+        if lookup:
+            candidate = lookup("generation_failed", task_id, order_id)
+            existing = candidate if isinstance(candidate, dict) else None
+        if existing:
+            alert_id = int(existing["id"])
+            self.db.update_admin_alert(
+                alert_id,
+                message=message,
+                severity="error",
+                details=details or {},
+            )
+            created = False
+        else:
+            alert_id = self.db.create_admin_alert(
+                alert_type="generation_failed",
+                message=message,
+                order_id=order_id,
+                task_id=task_id,
+                user_id=user_id,
+                details=details,
+            )
+            created = True
         logger.error(
             "generation_failed alert_id=%s task_id=%s order_id=%s user_id=%s message=%s",
             alert_id,
@@ -181,7 +197,8 @@ class AdminNotificationService:
             user_id,
             message,
         )
-        self._send_group_webhook(alert_id, task_id, order_id, user_id, message)
+        if created:
+            self._send_group_webhook(alert_id, task_id, order_id, user_id, message)
         return alert_id
 
     def order_failed(
