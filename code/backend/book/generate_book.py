@@ -39,6 +39,34 @@ def _save_checkpoint(path: str, data: dict) -> None:
     os.replace(temp_path, path)
 
 
+def _script_structure_issues(script: str, scene_count: int) -> list[str]:
+    """Return structural problems before an incomplete script reaches image generation."""
+    text = str(script or "").strip()
+    if not text:
+        return ["剧本为空"]
+
+    expected = list(range(1, int(scene_count) + 1))
+    scene_matches = list(re.finditer(r"【场景\s*(\d+)】", text))
+    found = [int(match.group(1)) for match in scene_matches]
+    if found != expected:
+        return [f"场景编号不完整，期望 1-{scene_count}，实际为 {found or '无'}"]
+
+    issues = []
+    for index, match in enumerate(scene_matches):
+        scene_num = int(match.group(1))
+        section_end = scene_matches[index + 1].start() if index + 1 < len(scene_matches) else len(text)
+        section = text[match.start():section_end]
+        for label in ("标题", "画面", "文字"):
+            content_match = re.search(
+                rf"【{label}\s*{scene_num}】\s*(.+?)(?=【(?:标题|画面|文字)\s*{scene_num}】|$)",
+                section,
+                re.DOTALL,
+            )
+            if not content_match or not content_match.group(1).strip():
+                issues.append(f"第{scene_num}个场景缺少完整{label}")
+
+    return issues
+
 def _extract_generated_book_title(script: str) -> str:
     """提取 DeepSeek 在剧本首行返回的整本绘本标题。"""
     match = re.search(r"^\s*【绘本标题】\s*(.+?)\s*$", str(script or ""), re.MULTILINE)
@@ -93,87 +121,6 @@ def _safe_dir_name(value: str, fallback: str = "book") -> str:
     cleaned = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", (value or "").strip())
     cleaned = cleaned.strip(" ._")
     return (cleaned or fallback)[:50]
-
-
-def _fill_scenes(pages: list, target_count: int, style_prompt: str) -> list:
-    """
-    补齐场景数量到目标数量
-    
-    Args:
-        pages: 当前分镜页面列表
-        target_count: 目标场景数量
-        style_prompt: 风格提示词
-    
-    Returns:
-        补齐后的页面列表
-    """
-    from book.storyboard_agent import StoryboardAgent
-    
-    storyboard_agent = StoryboardAgent()
-    current_scene = 0
-    
-    for page in pages:
-        if "scenes" in page:
-            current_scene += len(page["scenes"])
-        else:
-            current_scene += 1
-    
-    needed = target_count - current_scene
-    if needed <= 0:
-        return pages
-    
-    print(f"   需要补齐 {needed} 个场景")
-    
-    # 创建新的场景
-    new_scenes = []
-    for i in range(needed):
-        scene_num = current_scene + i + 1
-        
-        # 生成补齐场景的描述（使用更具体的描述）
-        image_desc = f"温馨的儿童绘本场景，第{scene_num}个画面，温暖可爱的风格，柔和的色彩，适合儿童阅读"
-        text = f"故事继续发展，充满欢乐与想象..."
-        
-        image_prompt = storyboard_agent._enhance_prompt(
-            image_desc, style_prompt, 
-            title=f"场景{scene_num}", 
-            text=text,
-            use_ref_image=False
-        )
-        
-        new_scenes.append({
-            "scene_num": scene_num,
-            "image_desc": image_desc,
-            "image_prompt": image_prompt,
-            "text": text,
-            "title": f"场景{scene_num}"
-        })
-    
-    # 将新场景添加到现有页面或创建新页面
-    if pages:
-        last_page = pages[-1]
-        if "scenes" in last_page:
-            last_page["scenes"].extend(new_scenes)
-        else:
-            # 将旧格式页面转换为场景格式
-            old_scene = {
-                "scene_num": current_scene - needed,
-                "image_desc": last_page.get("image_desc", ""),
-                "image_prompt": last_page.get("image_prompt", ""),
-                "text": last_page.get("text", ""),
-                "title": last_page.get("title", "")
-            }
-            last_page["scenes"] = [old_scene] + new_scenes
-            last_page.pop("image_desc", None)
-            last_page.pop("image_prompt", None)
-            last_page.pop("text", None)
-            last_page.pop("title", None)
-    else:
-        pages.append({
-            "page_num": 1,
-            "scenes": new_scenes
-        })
-    
-    return pages
 
 
 def _scenes_from_pages(pages: list) -> list:
@@ -642,11 +589,8 @@ def generate_book(
     
     t_script_start = time.time()
     
-    script = checkpoint.get("script", "")
-    if script:
-        print("♻️ 复用已生成剧本")
-    else:
-        script = script_agent.generate(
+    def _generate_script(retry_instruction: str = "") -> str:
+        return script_agent.generate(
             child_name=child_name,
             child_age=child_age,
             gender=gender,
@@ -670,42 +614,53 @@ def generate_book(
             content_language=content_language,
             book_type=book_type,
             education=education,
+            retry_instruction=retry_instruction,
         )
+
+    script = checkpoint.get("script", "")
+    script_issues = _script_structure_issues(script, scene_count) if script else []
+    if script and script_issues:
+        print(f"⚠️ 已保存剧本不完整（{'；'.join(script_issues[:2])}），将重新生成")
+        checkpoint.pop("script", None)
+        checkpoint.pop("pages", None)
+        checkpoint.pop("pages_with_images", None)
+        checkpoint.pop("image_stats", None)
+        script = ""
+    elif script:
+        print("♻️ 复用已生成剧本")
+
+    for script_attempt in range(3):
+        if not script:
+            retry_instruction = ""
+            if script_attempt:
+                retry_instruction = (
+                    f"The previous response was incomplete. Output exactly {scene_count} complete "
+                    "scenes with every required title, image description, and narration label. "
+                    "Keep the story concise enough to finish in one response; do not stop early."
+                )
+                print(f"⚠️ 剧本不完整，正在第 {script_attempt + 1} 次生成完整剧本...")
+            script = _generate_script(retry_instruction)
+
+        script_issues = _script_structure_issues(script, scene_count)
+        if not script_issues:
+            break
+        print(f"⚠️ 剧本结构校验失败：{'；'.join(script_issues[:3])}")
+        script = ""
+    else:
+        message = "；".join(script_issues[:3]) or "剧本未完整生成"
+        print(f"❌ 剧本生成失败：{message}")
+        _update_web_progress(task_id, 10, "❌ 剧本不完整，未生成分镜", message=message)
+        return None
     if book_type == "education":
         issues = validate_education_script(script, education or {}, scene_count)
         if issues:
-            retry_config = {
-                **(education or {}),
-                "retry_instruction": (
-                    "The previous draft failed the child-safety or structure check. "
-                    "Include every required page, stay focused on the learning topic, and output only the storybook."
-                ),
-            }
-            script = script_agent.generate(
-                child_name=child_name,
-                child_age=child_age,
-                gender=gender,
-                personality=personality,
-                interests=interests,
-                favorite_animal=favorite_animal,
-                values=values,
-                scene=scene,
-                family_members=family_members,
-                special_wish=special_wish,
-                other_info=other_info,
-                recent_event=recent_event,
-                mood=mood,
-                upcoming=upcoming,
-                character_pronouns=character_pronouns,
-                cultural_setting=cultural_setting,
-                topics_to_avoid=topics_to_avoid,
-                style_prompt=style_prompt,
-                scene_count=scene_count,
-                chat_history=chat_history,
-                content_language=content_language,
-                book_type=book_type,
-                education=retry_config,
+            script = _generate_script(
+                "The previous draft failed the child-safety or structure check. "
+                "Include every required page, stay focused on the learning topic, and output only the storybook."
             )
+            script_issues = _script_structure_issues(script, scene_count)
+            if script_issues:
+                raise ValueError(f"Educational storybook structure validation failed: {'; '.join(script_issues[:3])}")
             issues = validate_education_script(script, education or {}, scene_count)
             if issues:
                 raise ValueError(f"Educational storybook validation failed: {'; '.join(issues[:3])}")

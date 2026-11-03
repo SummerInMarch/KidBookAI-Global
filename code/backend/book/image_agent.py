@@ -548,6 +548,31 @@ class ImageAgent:
         except (AttributeError, TypeError, IndexError):
             return "未知用户"
 
+    def _validate_image_file(self, path: str):
+        """Validate that a generated file is a real, correctly sized, non-blank image."""
+        if not path or not os.path.isfile(path):
+            return False, "文件不存在"
+        try:
+            from PIL import Image, ImageStat
+
+            with Image.open(path) as image:
+                image.verify()
+            with Image.open(path) as image:
+                expected = None
+                if self.image_size and "x" in self.image_size.lower():
+                    width, height = self.image_size.lower().split("x", 1)
+                    expected = (int(width), int(height))
+                if expected and image.size != expected:
+                    return False, f"尺寸错误：{image.size}，期望 {expected}"
+                sample = image.convert("RGB")
+                sample.thumbnail((96, 96))
+                deviation = max(ImageStat.Stat(sample).stddev)
+                if deviation < 1.0:
+                    return False, "图片为空白或几乎没有内容"
+            return True, ""
+        except Exception as exc:
+            return False, f"图片文件无效：{exc}"
+
     def _generate_parallel(self, tasks: list, progress_callback=None, total_count: int = 0):
         """
         并行生成图像
@@ -570,23 +595,28 @@ class ImageAgent:
             if not existing_path and os.path.isfile(deterministic_path):
                 existing_path = deterministic_path
             if existing_path and os.path.isfile(existing_path):
-                print(f"    ♻️ 复用已生成图片: {os.path.basename(existing_path)}")
-                with done_count_lock:
-                    done_count += 1
-                    if progress_callback:
-                        progress_callback(done_count, total_count, task["page_num"])
-                return {
-                    "index": task["index"],
-                    "filename": task["filename"],
-                    "page_num": task["page_num"],
-                    "scene_num": task.get("scene_num", 0),
-                    "image_prompt": task["image_prompt"],
-                    "image_desc": task.get("image_desc", ""),
-                    "text": task.get("text", ""),
-                    "image_url": "",
-                    "local_image_path": existing_path,
-                    "is_placeholder": False,
-                }
+                valid, reason = self._validate_image_file(existing_path)
+                if not valid:
+                    print(f"    ⚠️ 已有图片校验失败，重新生成：{reason}")
+                    existing_path = ""
+                else:
+                    print(f"    ♻️ 复用已生成图片: {os.path.basename(existing_path)}")
+                    with done_count_lock:
+                        done_count += 1
+                        if progress_callback:
+                            progress_callback(done_count, total_count, task["page_num"])
+                    return {
+                        "index": task["index"],
+                        "filename": task["filename"],
+                        "page_num": task["page_num"],
+                        "scene_num": task.get("scene_num", 0),
+                        "image_prompt": task["image_prompt"],
+                        "image_desc": task.get("image_desc", ""),
+                        "text": task.get("text", ""),
+                        "image_url": "",
+                        "local_image_path": existing_path,
+                        "is_placeholder": False,
+                    }
 
             max_retries = 3
             success = False
@@ -609,6 +639,7 @@ class ImageAgent:
                     image_url = self._try_generate(task["image_prompt"], task.get("scene_num", task["page_num"]), api_key, key_id)
 
                     if image_url and image_url not in ("RATE_LIMITED", "AUTH_FAILED"):
+                        save_path = None
                         if image_url.startswith("http"):
                             save_path = os.path.join(self.temp_dir, task["filename"])
                             response = requests.get(image_url, timeout=60)
@@ -619,6 +650,16 @@ class ImageAgent:
                             print(f"    ✅ [API_{key_id}] 图像生成并保存成功: {task['filename']}")
                         else:
                             local_path = image_url
+                        valid, reason = self._validate_image_file(local_path)
+                        if not valid:
+                            print(f"    ⚠️ 图像基础校验失败，准备重试：{reason}")
+                            log_error(f"{user_info}-{task['filename']}图片校验失败：{reason}")
+                            if local_path and local_path == save_path and os.path.isfile(local_path):
+                                os.remove(local_path)
+                            local_path = None
+                            self.api_key_pool.release_key(key_id)
+                            time.sleep(1)
+                            continue
                         success = True
                         break
                     elif image_url == "RATE_LIMITED":

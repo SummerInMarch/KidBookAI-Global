@@ -279,14 +279,15 @@ html[lang="en"] .hero-text h1,html[lang="en"] .journey-head h2{font-family:Georg
 .prog-bar{height:10px;flex:1;margin:0;background:rgba(255,255,255,.12)}
 .prog-fill{background:#f2bd55;box-shadow:0 0 14px rgba(242,189,85,.55)}
 .prog-pct{display:block;min-width:35px;color:#ffe0a0;font-size:.75rem;font-weight:800}
-.magic-play{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:rgba(255,255,255,.07)}
-.magic-play>div:first-child{display:flex;flex-direction:column;gap:3px}
+.magic-play{position:relative;padding:12px 13px 10px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:rgba(255,255,255,.07)}
+.magic-play-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
 .magic-play strong{color:#fff3cd;font-size:.75rem}.magic-play span{color:#bfc9cd;font-size:.64rem}
-.magic-buttons{display:flex;gap:5px}
-.magic-buttons button{width:34px;height:34px;border:1px solid rgba(255,228,158,.25);border-radius:12px;background:rgba(255,210,100,.1);color:#ffd774;font-size:1rem;cursor:pointer}
-.magic-buttons button:hover{background:rgba(255,210,100,.2)}
-.magic-buttons button.is-collected{animation:collectStar .55s ease}
-@keyframes collectStar{50%{transform:translateY(-15px) scale(1.55);opacity:.35}}
+/* Stars appear only inside this bounded play area. */
+.magic-star-field{position:relative;height:112px;margin-top:8px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 105%,rgba(255,203,90,.13),transparent 70%),radial-gradient(circle at 20% 35%,rgba(255,255,255,.08) 1px,transparent 2px) 0 0/34px 30px}
+.magic-star-button{position:absolute;display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(255,224,143,.42);border-radius:50%;background:radial-gradient(circle,rgba(255,228,149,.3),rgba(255,210,100,.06) 72%);color:#ffe18b;text-shadow:0 0 11px #ffd36c;box-shadow:0 0 16px rgba(255,198,68,.18);cursor:pointer;animation:magicStarAppear .25s ease-out,magicStarFloat 1.8s ease-in-out .25s infinite alternate}
+.magic-star-button:hover,.magic-star-button:focus-visible{border-color:#ffe29b;background:rgba(255,211,110,.3);outline:2px solid #fff3cd;outline-offset:1px}
+@keyframes magicStarAppear{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes magicStarFloat{to{transform:translateY(-5px) scale(1.08)}}
 #progDone,#progErr{position:relative;margin-top:14px}
 .task-toast .btn-dl{background:#f2bd55;color:#4c3818}
 
@@ -391,7 +392,8 @@ html[lang="en"] .hero-text h1,html[lang="en"] .journey-head h2{font-family:Georg
   .book-actions{gap:6px}.book-actions .btn{min-height:38px;padding:8px 10px;font-size:.7rem}
   .book-badges span:nth-child(2){display:none}
   .task-toast{left:12px;right:12px;bottom:86px;width:auto}.magic-brew-scene{height:105px}.magic-owl{font-size:2.8rem}.magic-pot{font-size:2rem}
-  .magic-play{align-items:flex-start;flex-direction:column}.magic-buttons{width:100%;justify-content:flex-end}
+  .task-toast-card{max-height:calc(100dvh - 104px);overflow-y:auto}
+  .magic-star-field{height:100px}
   .account-card{width:100%;height:100%;max-height:none;border-radius:0;padding:17px}
   .account-card>.acc-profile{min-height:132px;padding:23px 20px 20px 112px}.account-card .acc-avatar{left:22px;top:22px;width:70px;height:70px}
   .account-service-grid{gap:8px}.account-service-grid button{min-height:100px;padding:13px}.account-service-grid small{white-space:normal}

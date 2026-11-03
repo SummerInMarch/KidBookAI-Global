@@ -49,7 +49,8 @@ class ScriptAgent:
                  upcoming: str = "", character_pronouns: str = "", cultural_setting: str = "", topics_to_avoid: str = "",
                  style_prompt: str = "", scene_count: int = 12,
                  chat_history: list = None, content_language: str = "en",
-                 book_type: str = "story", education: dict = None) -> str:
+                 book_type: str = "story", education: dict = None,
+                 retry_instruction: str = "") -> str:
         """
         生成绘本剧本
 
@@ -81,6 +82,7 @@ class ScriptAgent:
                 child_name, child_age, personality, interests, favorite_animal,
                 recent_event, mood, character_pronouns, cultural_setting, topics_to_avoid,
                 scene_count, education or {}, content_language,
+                retry_instruction,
             )
         else:
             prompt = self._build_prompt(
@@ -88,6 +90,7 @@ class ScriptAgent:
                 favorite_animal, values, scene, family_members, special_wish,
                 other_info, recent_event, mood, upcoming, character_pronouns, cultural_setting, topics_to_avoid,
                 style_prompt, scene_count, chat_history, content_language,
+                retry_instruction,
             )
         return self._call_api(prompt)
 
@@ -106,6 +109,7 @@ class ScriptAgent:
         scene_count: int,
         education: dict,
         content_language: str,
+        retry_instruction: str = "",
     ) -> str:
         """Build an age-aware educational prompt while keeping parser labels stable."""
         knowledge_point = str(education.get("knowledge_point", "")).strip()
@@ -154,7 +158,7 @@ Topics to avoid: {topics_to_avoid}
                 "culture, or personal experience.\n"
             )
 
-        retry = str(education.get("retry_instruction", "")).strip()
+        retry = " ".join(value for value in (str(education.get("retry_instruction", "")).strip(), str(retry_instruction or "").strip()) if value)
         return f"""You are an excellent children's educational storybook author and a careful early-learning teacher.
 
 Create a {scene_count}-page educational storybook for ages {age_band} about one learning topic. The goal is not to recite a definition. Let the child understand the idea through a story, then feel curious enough to observe and ask more questions.
@@ -201,7 +205,8 @@ Output only the storybook. Do not output notes, a lesson plan, Markdown, JSON, o
                       mood: str = "", upcoming: str = "", character_pronouns: str = "",
                       cultural_setting: str = "", topics_to_avoid: str = "",
                       style_prompt: str = "", scene_count: int = 12,
-                      chat_history: list = None, content_language: str = "en") -> str:
+                      chat_history: list = None, content_language: str = "en",
+                      retry_instruction: str = "") -> str:
         """构建提示词（含深度寓意 + 近期经历的融入 + 聊天历史）"""
 
         # 如果没有 child_name，从聊天历史中让 AI 自己理解；用"宝贝"作为占位
@@ -434,6 +439,9 @@ Output only the storybook. Do not output notes, a lesson plan, Markdown, JSON, o
 
 请开始创作这部专属于{child_name}的、有想象力也有温度的绘本短篇小说！
 """
+        retry_note = str(retry_instruction or "").strip()
+        if retry_note:
+            base_prompt += "\n\n【重试要求】\n" + retry_note
         return language_rule + base_prompt
     
     def _call_api(self, prompt: str) -> str:
@@ -458,7 +466,7 @@ Output only the storybook. Do not output notes, a lesson plan, Markdown, JSON, o
                 }
             ],
             "temperature": 0.9,
-            "max_tokens": 8000,
+            "max_tokens": 10000,
             "reasoning_effort": "high"
         }
         
@@ -485,7 +493,12 @@ Output only the storybook. Do not output notes, a lesson plan, Markdown, JSON, o
                 result = response.json()
                 
                 if 'choices' in result and len(result['choices']) > 0:
-                    return result["choices"][0]["message"]["content"]
+                    choice = result["choices"][0]
+                    finish_reason = str(choice.get("finish_reason") or "").lower()
+                    if finish_reason in {"length", "max_tokens"}:
+                        print(f"⚠️ DeepSeek 返回被截断（finish_reason={finish_reason}），自动重试完整剧本")
+                        continue
+                    return choice["message"]["content"]
                 else:
                     print(f"❌ DeepSeek API Key #{key_index} 返回格式错误: {result}")
                     if attempt < max_attempts - 1:

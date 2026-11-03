@@ -70,7 +70,7 @@ DEEPSEEK_API_KEYS = [
 
 DEEPSEEK_API_KEY = DEEPSEEK_API_KEY_0
 DEEPSEEK_API_BASE = os.environ.get("DEEPSEEK_API_BASE", "https://api.deepseek.com/v1")
-DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-flash")
+DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
 
 # ================================
 # 火山方舟 Doubao-Seedream API 配置（图像生成）

@@ -3,8 +3,8 @@
   'use strict';
 
   var translations = {
-    '绘芽 - 儿童绘本定制': 'StorySprout - Personalized Children\'s Books',
-    '绘芽': 'StorySprout', '书屋': 'Home', '创作': 'Create', '社区': 'Community',
+    '绘芽 - 儿童绘本定制': 'TrueMiwa - Personalized Children\'s Books',
+    '绘芽': 'TrueMiwa', '书屋': 'Home', '创作': 'Create', '社区': 'Community',
     '绘本馆': 'Library', '订单': 'Orders', '操作教程': 'How it works', '我的': 'My account',
     '反馈': 'Feedback', '你好呀，小画家': 'Hello, little creator',
     '给童年，一本会发光的故事': 'A storybook made just for childhood',
@@ -57,12 +57,12 @@
     '还没有绘本哦': 'No storybooks yet', '去创作': 'Start creating', '加载失败': 'Unable to load',
     '社区正在等待第一本公开绘本': 'The community is waiting for its first shared storybook',
     '在绘本馆中打开已完成绘本，选择“公开到社区”即可参与分享。': 'Open a finished storybook in your Library and choose “Share with community” to join in.',
-    '绘芽社区': 'StorySprout community', '已公开': 'Shared', '打开绘本': 'Open storybook', '阅读': 'Read', '绘芽小画家': 'StorySprout creator',
+    '绘芽社区': 'TrueMiwa community', '已公开': 'Shared', '打开绘本': 'Open storybook', '阅读': 'Read', '绘芽小画家': 'TrueMiwa creator',
     '来自': 'By', '完整绘本': 'complete storybook', '朵花': 'flowers', '不能给自己送花': 'You can\'t send flowers to yourself', '送花失败': 'Could not send the flower',
     '送出 1 朵花支持这本绘本吗？': 'Send 1 flower to support this storybook?', '点赞失败，请先登录': 'Please sign in to like this storybook',
     '待支付草稿': 'Unpaid draft', '可继续编辑': 'Continue editing', '继续编辑': 'Continue editing',
     '历史绘本': 'Past storybook', '已过期': 'Expired', '暂不可读': 'Not currently available', '查看订单': 'View order',
-    '绘芽专属故事': 'A StorySprout original', '水彩绘本': 'Watercolor storybook', '已完成': 'Complete', '可共读': 'Ready to read together',
+    '绘芽专属故事': 'A TrueMiwa original', '水彩绘本': 'Watercolor storybook', '已完成': 'Complete', '可共读': 'Ready to read together',
     '大思子绘本': 'Dasi\'s Storybook',
     '下载': 'Download', '公开到社区': 'Share with community', '取消公开': 'Remove from community',
     '还没有可共读的绘本': 'No storybooks ready to read together', '创作完成后，就可以和孩子一起读故事啦。': 'Once your story is ready, you can read it with your child.',
@@ -123,6 +123,7 @@
     '魔法故事正在酝酿': 'Your magical story is brewing',
     '查看绘本': 'View storybook',
     '收集星星': 'Collect stars',
+    '收集魔法星尘': 'Collect magic dust',
     '暂时收起': 'Dismiss for now',
     '暂时收起生成进度': 'Dismiss story creation progress',
     '初始化中...': 'Getting started...',
@@ -153,7 +154,7 @@
     '已通过系统基础筛选，绘本正在社区展示。': 'This storybook passed the basic review and is now shared with the community.',
     '已取消公开，绘本已从社区下架。': 'This storybook has been removed from the community.',
     '网络异常，请稍后重试': 'Network error. Please try again later.',
-    '绘芽的故事': 'A StorySprout story',
+    '绘芽的故事': 'A TrueMiwa story',
     '不能给自己送花': 'You cannot send flowers to yourself',
     '来自 ': 'By ', '页完整绘本': 'page storybook', '已送 ': 'Sent ', '送 1 朵花（': 'Send 1 flower (',
     ' 页完整绘本': ' page storybook',
@@ -199,7 +200,7 @@
     '选择绘本伙伴': 'Choose a story companion'
   });
   Object.assign(translations, {
-    '登录绘芽': 'Sign in to StorySprout', '注册绘芽账号': 'Create a StorySprout account', '找回密码': 'Reset password',
+    '登录绘芽': 'Sign in to TrueMiwa', '注册绘芽账号': 'Create a TrueMiwa account', '找回密码': 'Reset password',
     '登录后查看你的绘本': 'Sign in to view your storybooks', '登录后查看最近绘本': 'Sign in to view recent storybooks', '登录后查看你的订单': 'Sign in to view your orders',
     '确定退出当前账号吗？': 'Sign out of this account?', '退出失败': 'Sign-out failed', '请输入账号': 'Please enter your account', '请输入密码': 'Please enter your password',
     '登录成功，欢迎回来！🎉': 'Signed in successfully. Welcome back! 🎉', '登录失败': 'Sign-in failed',
@@ -288,7 +289,7 @@
   /* BEGIN baseline-derived homepage translations */
   // Derived from matching homepage elements against the pre-globalization template.
   Object.assign(translations, {
-  "绘芽 - 儿童绘本定制": "StorySprout — Personalized Storybooks for Children",
+  "绘芽 - 儿童绘本定制": "TrueMiwa — Personalized Storybooks for Children",
   "💬 反馈": "💬 Feedback",
   "把温暖的故事，": "Plant warm",
   "种进社区": "stories in the community",
@@ -315,7 +316,7 @@
   "✨ 提交并生成绘本": "✨ Create my storybook",
   "发送": "Send",
   "操作教程": "How it works",
-  "按模块了解绘芽的每一项功能，也可以查看绘本社区的分享与花朵使用说明。": "Explore each StorySprout feature and learn how sharing and flowers work in the community.",
+  "按模块了解绘芽的每一项功能，也可以查看绘本社区的分享与花朵使用说明。": "Explore each TrueMiwa feature and learn how sharing and flowers work in the community.",
   "从想了解的功能开始吧": "Start with what you would like to learn",
   "点击下方模块，查看清晰的操作步骤和使用提示。": "Choose a module below for clear steps and helpful tips.",
   "正在准备教程...": "Preparing the guide...",
@@ -327,7 +328,7 @@
   "花朵使用": "How flowers work",
   "声音复刻": "Use voice cloning",
   "下载 PDF": "Download PDF",
-  "输入操作问题": "Ask a question about using StorySprout",
+  "输入操作问题": "Ask a question about using TrueMiwa",
   "例如：怎样修改收货地址？": "For example: How do I edit a shipping address?",
   "询问教程助手": "Ask the guide",
   "＋ 创作新故事": "＋ Create a new story",
@@ -354,6 +355,8 @@
   "可各体验 3 次语音提问和语音讲解。": "Includes 3 trial uses each for voice questions and voice narration.",
   "不限次数使用语音提问、文字讲解和语音讲解，可选择讲解音色。": "Use voice questions, text explanations, and voice narration without limits, with VIP voice options.",
   "声音复刻功能暂未开放，首发阶段不包含在会员权益内。": "Voice cloning is not yet available as a membership benefit.",
+  "声音复刻目前暂不可用，已购买权益会保留在账号中。": "Voice cloning is temporarily unavailable. Your purchase remains on your account.",
+  "声音复刻目前暂不可用，请稍后再试。": "Voice cloning is temporarily unavailable. Please try again later.",
   "专属声音签 · VOICE FORTUNE": "PERSONAL VOICE · OFFER DRAW",
   "开启专属声音复刻": "Start personal voice cloning",
   "购买后即可提交录音，训练完成后用自己的声音讲绘本。": "Purchase to submit a recording, then tell storybooks in your own voice after training.",
@@ -425,7 +428,7 @@
   "联系方式（选填）": "Contact details (optional)",
   "SVIP 专属技术支持": "SVIP technical support",
   "如有技术问题，请发送邮件至：": "For technical help, please email:",
-  "登录绘芽": "Sign in to StorySprout",
+  "登录绘芽": "Sign in to TrueMiwa",
   "登录": "Sign in",
   "注册": "Create account",
   "👋 欢迎回来，请登录": "👋 Welcome back. Please sign in.",
@@ -513,7 +516,7 @@
   Object.assign(translations, {
     '✨ 会员': '✨ VIP', '✨ 会员中心': '✨ Membership', '🛍️ 商店': '🛍️ Store', '商店': 'Store', '浏览方案与增值服务': 'Browse plans & add-ons', '下载 PDF 文件': 'Download PDF', '我的故事城堡（账户）': 'My story castle', '故事花园': 'STORY GARDEN', '故事': 'Story',
     '领取今日花朵': "Claim today's flower", '探索故事': 'DISCOVER STORIES',
-    '如何使用 StorySprout': 'HOW TO USE STORYSPROUT', '下载 PDF': 'Download a PDF',
+    '如何使用 TrueMiwa': 'HOW TO USE TRUEMIWA', '下载 PDF': 'Download a PDF',
     '我们的故事书架': 'OUR STORY SHELF', '绘本旅程': 'BOOK JOURNEY', '创作中的故事': 'STORY IN THE MAKING',
     '查看会员权益': '📖 View membership benefits',
     '可无限创作绘本，最多保留 5 本。超过上限后，请在 3 天内选择要删除的绘本。': 'Create unlimited storybooks; keep up to 5 storybooks. If you exceed the limit, choose books to delete within 3 days.',

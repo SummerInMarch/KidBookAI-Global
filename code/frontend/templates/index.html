@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>TrueMiwa — Personalized Storybooks for Children</title>
-<link rel="stylesheet" href="/static/style.css?v=20260816-community-reader-1">
-<link rel="stylesheet" href="/static/ui-refresh.css?v=20260919-global-1">
+<link rel="icon" type="image/png" href="/static/images/truemiwa-character.png?v=20260917-1">
+<link rel="stylesheet" href="/static/style.css?v=20261007-reader-fit-1">
+<link rel="stylesheet" href="/static/ui-refresh.css?v=20261007-magic-stars-1">
 <link rel="stylesheet" href="/static/academy.css?v=20260914-global-academy-2">
-<script src="/static/i18n.js?v=20260920-english-copy-4" defer></script>
+<script src="/static/i18n.js?v=20261007-brand-1" defer></script>
 </head>
 <body class="page-{{ active_page|default('home') }}{% if not web_session_authenticated %} auth-required{% endif %}">
 <a class="brand-corner-character global-brand-character" href="https://truemiwa.xyz" target="_blank" rel="noopener noreferrer" aria-label="Visit TrueMiwa">
@@ -27,7 +28,18 @@
   .global-brand img{display:block;width:118px;height:auto}
   body.auth-required .brand-corner-logo,body.auth-required .brand-corner-character,body.auth-required .nav,body.auth-required #mainContent,body.auth-required .modal-overlay:not(#authModal){display:none!important}
   body.auth-required #authModal{display:flex!important}
-  @media (max-width:640px){.brand-corner-character{top:12px;left:12px;width:60px;height:60px}.brand-corner-logo{top:78px;left:12px;width:112px;height:40px}.global-brand{padding:5px 9px}.global-brand img{width:92px}}
+  body.reader-open .brand-corner-logo,body.reader-open .brand-corner-character{display:none}
+  /* Let account shortcuts wrap inside the narrow account dialog. */
+  .account-service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .account-service-grid small{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+  @media (max-width:900px){.account-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  /* Keep mobile branding in document flow so it cannot cover form controls. */
+  @media (max-width:640px){
+    .brand-corner-character{display:none}
+    .brand-corner-logo{position:relative;top:auto;left:auto;z-index:auto;opacity:1;margin:8px 0 4px 16px;width:112px;height:40px}
+    .global-brand{padding:5px 9px}
+    .global-brand img{width:92px}
+  }
 </style>
 
 <!-- 导航 -->
@@ -44,7 +56,7 @@
       <button class="nav-link nav-account-mobile" type="button" onclick="toggleAccount()"><span class="nav-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span>我的</span></button>
     </div>
     <div class="nav-right">
-      <label class="locale-switcher" title="Language"><span aria-hidden="true">🌐</span><select id="localeSelector" onchange="window.KidBookI18n.setLocale(this.value)"><option value="en">English</option><option value="zh-CN">中文</option></select></label>
+      <label class="locale-switcher" title="Language"><span aria-hidden="true">🌐</span><select id="localeSelector" onchange="window.KidBookI18n.setLocale(this.value);updPrice()"><option value="en">English</option><option value="zh-CN">中文</option></select></label>
       <button class="nav-pill nav-pill-vip" id="navStoreBtn" type="button" onclick="openMembership()">🛍️ Store</button>
       <button class="nav-pill" id="navUserBtn" onclick="toggleAccount()">👤 我的</button>
       <button class="nav-pill nav-pill-outline" onclick="toggleFeedback()">💬 Feedback</button>
@@ -304,9 +316,9 @@
   <section class="page {% if active_page == 'tutorial' %}active{% endif %}" id="pg-tutorial">
     <div class="pg-inner tutorial-page">
       <div class="tutorial-heading">
-        <span class="page-eyebrow">HOW TO USE STORYSPROUT</span>
+        <span class="page-eyebrow">HOW TO USE TRUEMIWA</span>
         <h2>How it works</h2>
-        <p>Explore each StorySprout feature and learn how sharing and flowers work in the community.</p>
+        <p>Explore each TrueMiwa feature and learn how sharing and flowers work in the community.</p>
       </div>
       <div class="tutorial-main">
         <div class="tutorial-content">
@@ -330,7 +342,7 @@
             <button type="button" onclick="askTutorialQuick('How do I use voice cloning?')">Use voice cloning</button>
             <button type="button" onclick="askTutorialQuick('How do I download a PDF?')">Download a PDF</button>
           </div>
-          <label class="sr-only" for="tutorialQuestion">Ask a question about using StorySprout</label>
+          <label class="sr-only" for="tutorialQuestion">Ask a question about using TrueMiwa</label>
           <textarea id="tutorialQuestion" maxlength="500" placeholder="For example: How do I create a storybook?"></textarea>
           <button id="tutorialAskButton" class="btn btn-submit tutorial-ask-button" type="button" onclick="askTutorialQuestion()">Ask the guide</button>
           <div id="tutorialAnswer" class="tutorial-answer" style="display:none" aria-live="polite"></div>
@@ -380,7 +392,7 @@
     <div class="magic-brew-scene" aria-hidden="true"><span class="magic-star star-one">✦</span><span class="magic-star star-two">✧</span><span class="magic-star star-three">✦</span><span class="magic-owl">🦉</span><span class="magic-pot">🫕</span></div>
     <div class="task-toast-copy"><span class="task-kicker">STORY IN THE MAKING</span><div class="modal-icon" id="progIcon">✦</div><h3 id="progTitle">魔法故事正在酝酿</h3><p id="progStep">初始化中...</p></div>
     <div class="prog-track"><div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div><p class="prog-pct" id="progPct">0%</p></div>
-    <div class="magic-play"><div><strong>等待时收集魔法星尘</strong><span id="magicDustLabel">点一点星星，让故事更闪亮</span></div><div class="magic-buttons" aria-label="收集魔法星尘"><button type="button" onclick="collectMagicDust(this)" aria-label="收集星星">✦</button><button type="button" onclick="collectMagicDust(this)" aria-label="收集星星">★</button><button type="button" onclick="collectMagicDust(this)" aria-label="收集星星">✧</button></div></div>
+    <div class="magic-play"><div class="magic-play-heading"><strong>等待时收集魔法星尘</strong><span id="magicDustLabel">点一点星星，让故事更闪亮</span></div><div class="magic-star-field" id="magicStarField" aria-label="收集魔法星尘" aria-live="off"></div></div>
     <div id="progDone" style="display:none">
       <a class="btn btn-dl" id="dlLink" href="#">📥 Download PDF</a>
       <button class="btn btn-outline" id="viewDoneBookBtn" onclick="openCompletedBook()">查看绘本</button>
@@ -730,7 +742,7 @@
 <div class="modal-overlay" id="authModal" style="display:none">
   <div class="modal-card" style="max-width:380px">
     <div class="m-head">
-      <h3 id="authTitle">Sign in to StorySprout</h3>
+      <h3 id="authTitle">Sign in to TrueMiwa</h3>
     </div>
     <div class="auth-tabs">
       <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign in</button>
@@ -1147,11 +1159,16 @@ function updPrice(){
   if(!s){ d.textContent='请选择绘本套餐后查看价格'; return; }
   var v=s.getAttribute('data-v');
   var prices=BOOK_PRICES.electronic;
+  var english=window.KidBookI18n&&window.KidBookI18n.getLocale()==='en';
   if(v==='custom'){
     var example=prices.customBase + 8 * prices.customExtra;
-    d.innerHTML='32-50页定制 · 电子版 · 32页基础 <b>'+money(prices.customBase)+'</b> · 超出 <b>'+money(prices.customExtra)+'/页</b><br><span style="font-size:.8rem">例：40页 = '+money(prices.customBase)+' + 8×'+money(prices.customExtra)+' = <b>'+money(example)+'</b></span>';
+    d.innerHTML=english
+      ? '32–50 custom pages · Digital edition · 32-page base <b>'+money(prices.customBase)+'</b> · Extra <b>'+money(prices.customExtra)+'/page</b><br><span style="font-size:.8rem">Example: 40 pages = '+money(prices.customBase)+' + 8×'+money(prices.customExtra)+' = <b>'+money(example)+'</b></span>'
+      : '32-50页定制 · 电子版 · 32页基础 <b>'+money(prices.customBase)+'</b> · 超出 <b>'+money(prices.customExtra)+'/页</b><br><span style="font-size:.8rem">例：40页 = '+money(prices.customBase)+' + 8×'+money(prices.customExtra)+' = <b>'+money(example)+'</b></span>';
   }else{
-    d.innerHTML='共 '+v+' 页 · 电子版 · <b>'+money(prices[v])+'</b> · 一次性制作';
+    d.innerHTML=english
+      ? v+' pages · Digital edition · <b>'+money(prices[v])+'</b> · One-time creation'
+      : '共 '+v+' 页 · 电子版 · <b>'+money(prices[v])+'</b> · 一次性制作';
   }
 }
 
@@ -1893,6 +1910,10 @@ function closePayModal(){
 /* ===== 进度 ===== */
 function showProg(id){
   if(!id) return;
+  if(activeTaskId!==id){
+    magicDustCount=0;
+    document.getElementById('magicDustLabel').textContent='点一点星星，让故事更闪亮';
+  }
   activeTaskId=id;
   localStorage.setItem('kb_active_task_id',id);
   localStorage.removeItem('kb_task_toast_dismissed');
@@ -1902,6 +1923,7 @@ function showProg(id){
   document.getElementById('progIcon').textContent='⏳';
   document.getElementById('progTitle').textContent='绘本正在后台生成';
   updProg(1,'初始化中...');
+  startMagicDust();
   if(poll) clearInterval(poll);
   startProgressDots('初始化中');
   pollStat(id);
@@ -1939,17 +1961,55 @@ function updProg(p,s){
   document.getElementById('progPct').textContent=Math.round(p2)+'%';
   if(s) startProgressDots(s);
 }
-var magicDustCount=0;
+var magicDustCount=0, magicDustSpawnTimer=null, magicDustActive=false, magicDustLifeTimers=new Map();
+function stopMagicDust(){
+  magicDustActive=false;
+  clearTimeout(magicDustSpawnTimer);
+  magicDustSpawnTimer=null;
+  magicDustLifeTimers.forEach(function(timer){ clearTimeout(timer); });
+  magicDustLifeTimers.clear();
+  document.getElementById('magicStarField').replaceChildren();
+}
+function spawnMagicDust(){
+  if(!magicDustActive) return;
+  var field=document.getElementById('magicStarField');
+  // Limit live stars while allowing each one to expire independently.
+  if(magicDustLifeTimers.size<20 && field.clientWidth>42 && field.clientHeight>42){
+    var button=document.createElement('button');
+    button.type='button';
+    button.className='magic-star-button';
+    button.textContent=['✦','★','✧'][Math.floor(Math.random()*3)];
+    button.setAttribute('aria-label','收集星星');
+    button.style.left=(4+Math.random()*(field.clientWidth-42))+'px';
+    button.style.top=(4+Math.random()*(field.clientHeight-42))+'px';
+    button.style.fontSize=(1.1+Math.random()*.45)+'rem';
+    button.addEventListener('click',function(){ collectMagicDust(button); });
+    field.appendChild(button);
+    var lifetime=2400+Math.random()*3600;
+    magicDustLifeTimers.set(button,setTimeout(function(){
+      magicDustLifeTimers.delete(button);
+      button.remove();
+    },lifetime));
+  }
+  magicDustSpawnTimer=setTimeout(spawnMagicDust,450+Math.random()*950);
+}
+function startMagicDust(){
+  stopMagicDust();
+  magicDustActive=true;
+  magicDustSpawnTimer=setTimeout(spawnMagicDust,250+Math.random()*450);
+}
 function collectMagicDust(button){
+  if(!magicDustActive || !magicDustLifeTimers.has(button)) return;
+  clearTimeout(magicDustLifeTimers.get(button));
+  magicDustLifeTimers.delete(button);
+  button.remove();
   magicDustCount++;
-  button.classList.remove('is-collected');
-  void button.offsetWidth;
-  button.classList.add('is-collected');
   var label=document.getElementById('magicDustLabel');
   if(label) label.textContent='已经收集 '+magicDustCount+' 点星尘 ✦';
 }
 function dismissTaskToast(){
   document.getElementById('progressModal').style.display='none';
+  stopMagicDust();
   if(poll){ clearInterval(poll); poll=null; }
   if(progressDotsTimer){ clearInterval(progressDotsTimer); progressDotsTimer=null; }
   localStorage.setItem('kb_task_toast_dismissed','1');
@@ -1962,6 +2022,7 @@ function resumeBackgroundTask(){
 function finishTaskPolling(clearTask){
   if(poll){ clearInterval(poll); poll=null; }
   if(progressDotsTimer){ clearInterval(progressDotsTimer); progressDotsTimer=null; }
+  stopMagicDust();
   if(clearTask!==false){
     localStorage.removeItem('kb_active_task_id');
     localStorage.removeItem('kb_task_toast_dismissed');
@@ -3302,6 +3363,10 @@ function refreshCloneState(){
     document.getElementById('cloneRefText').textContent=d.recording_text||d.demo_text||'';
     if(!d.can_clone){
       var purchase=d.purchase||{};
+      if(d.feature_enabled===false){
+        status.textContent=purchase.purchased?'声音复刻目前暂不可用，已购买权益会保留在账号中。':'声音复刻目前暂不可用，请稍后再试。';
+        return;
+      }
       if(purchase.eligible && !purchase.purchased){
         var isSvip=(purchase.svip_discount_options||[]).length>0;
         cloneDiscountDrawToken='';
@@ -3576,6 +3641,8 @@ function renderMembershipAddons(member,cloneState){
   var purchase=cloneState&&cloneState.purchase||{},card=document.createElement('div'); card.style.cssText='margin:4px 0 12px;padding:12px;border:1px solid rgba(145,105,255,.28);border-radius:12px;background:rgba(145,105,255,.06)';
   var title=document.createElement('strong'); title.textContent='🎙️ Add-on service'; card.appendChild(title);
   var description=document.createElement('div'); description.style.cssText='font-size:.84rem;line-height:1.6;margin:6px 0 10px;color:var(--t2)';
+  // Keep unavailable add-ons visible without offering a purchase or recording action.
+  if(cloneState&&cloneState.feature_enabled===false){ description.textContent=purchase.purchased?'Voice cloning is temporarily unavailable. Your purchase remains on your account.':'Voice cloning is temporarily unavailable.'; card.appendChild(description); box.appendChild(card); return; }
   if(!purchase.eligible){ description.textContent='Voice cloning can be purchased once with an active VIP or SVIP membership.'; card.appendChild(description); box.appendChild(card); return; }
   if(purchase.purchased){ description.textContent='Voice cloning is purchased. Open My voice to submit or manage recordings.'; card.appendChild(description); var manage=document.createElement('button'); manage.className='btn btn-outline'; manage.type='button'; manage.style.cssText='width:100%;padding:10px'; manage.textContent='Manage voice cloning'; manage.onclick=function(){closeMembership();openClone();}; card.appendChild(manage); box.appendChild(card); return; }
   description.textContent=member.level==='svip'?'SVIP members can draw once for a 10%, 20%, or 30% discount before purchasing.':'VIP price: '+money(Number(purchase.base_amount_cents||0))+'. Purchase once to submit a recording.'; card.appendChild(description);
@@ -4042,6 +4109,7 @@ function resetWebUserView(){
   localStorage.removeItem('kb_task_toast_dismissed');
   var prog=document.getElementById('progressModal');
   if(prog) prog.style.display='none';
+  stopMagicDust();
   if(typeof poll!=='undefined' && poll){ clearInterval(poll); poll=null; }
   activeTaskId=null;
   closePayModal();
